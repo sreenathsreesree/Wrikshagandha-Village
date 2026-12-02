@@ -145,7 +145,10 @@ When a milestone reaches a state that needs Godot or Android testing, implementa
 
 Corrected by T1 (2026-10-19) from the milestones below and their test records. **"Desktop verified"** means real
 Godot 4.7.2 runs on a desktop (headless or windowed probes, fixtures, simulations) — **no Android device test has been
-run yet** (M01.6 has never been played); a milestone moves to `[x]` only on the developer's device report. The
+run yet** (M01.6 has never been played); a milestone moves to `[x]` only on the developer's device report. *Update
+2026-12-02:* the developer's device results (exported APK of `4c81035`, OPPO Reno8 Pro 5G) are recorded under M01.6 and
+the Phase 16 gate. All 14 gate items are reported Pass and **the Phase 16 gate is satisfied**. M01.6 remains open, and
+the milestone statuses below are unchanged. The
 session-by-session device checks are in `docs/PLAYTEST_PACK.md`.
 
 Status words used below, in order: **implemented** (in code) → **desktop verified** / **desktop automated validation
@@ -173,7 +176,7 @@ M15.2, M15.3) and M00.1–M00.4.
 | Audio | Hooks; one generated placeholder | 11 empty `AudioStream` slots, no audio files in the repo; Rest Mode plays a code-generated **temporary technical placeholder** (`docs/AUDIO_ASSETS.md`); a licensed recording is pending |
 | Five Elements | Earth prototype only | Earth — Nurture (M11.1) desktop verified, Android pending; the other elements blocked on O-09 |
 | Five Rishis | Missing — design pending | — |
-| Full world | Intentionally missing | Stage A (A0 blueprint) not started — no large world expansion before the Phase 16 gate passes on Android |
+| Full world | Intentionally missing | Stage A (A0 blueprint) not started. The Phase 16 gate is satisfied (2026-12-02); each Stage A step (A1–A4) still needs its own approval |
 | Android build | Never built | Export preset exists (arm64-v8a, `com.wrikshagandha.village`); no export templates or SDK in the development environment |
 | Runtime testing | Desktop only | Desktop runtime checks in real Godot 4.7.2 (probes, fixtures, force-stop, the Rest Mode probe); **no Android device test yet** — `docs/PLAYTEST_PACK.md` |
 
@@ -482,6 +485,31 @@ Goal: comfortable, reliable movement in both modes on a real phone.
     - the grow and the shrink sampled every frame against the tweens' own clock: both follow Godot's back easing exactly and differ from the original curves (from and to zero) by at most 0.001 of full size; the scale never reaches zero;
     - `tools/run_all.sh` passes (the API check skipped as before); `tools/fixtures/run_collect_check.sh` 69/69 PASS on both copies (`det == 0` 13 → 0); `tools/fixtures/run_force_stop.sh` 18/18 on both.
   - **Not verified:** anything on a device — S0.4 and S1.1 (no errors, with Editor output) and S1.4 (collect a discovery) on an exported Godot 4.7.x build. M01.6 stays `[ ]`. No checker contract guards the minimum scale yet; a regression would show again as these boot errors.
+- **Device results — first report (developer, recorded 2026-12-02; partial).** Test numbers are `docs/PLAYTEST_PACK.md`'s.
+  - **Build and device:**
+    - Route B: exported Android APK `Wrikshagandha-4c81035-debug.apk`, built from `recovery/organic-world-nov-2026` at `4c81035` with Godot 4.7.2 (debug).
+    - SHA-256 `57f4dbf65b880920fda560aff95a6a66db249882efeb2df51beeaf63a4f90738`.
+    - Device: OPPO Reno8 Pro 5G, Android 14, display resolution setting "High"; the phone is normally locked to portrait.
+  - **Overall impression (developer):** "working great". Recorded as an impression only; no individual result below is inferred from it.
+  - **Pass (individually reported):**
+    - S1.1 Launch — the character spawns, the camera follows, the HUD appears. The "no errors or warnings" part is *Not tested — needs Editor output* (an installed APK has none).
+    - S1.2 Landscape and safe area — the game launches in landscape automatically although the phone is portrait-locked. Pass as reported. The notch, status-bar and gesture-bar clearance parts were not separately reported.
+    - S1.3 Move and tap — joystick movement, turning and stopping, and ground-tap movement.
+  - **Not tested — not reported:** S0.5, S1.4, S1.5, S2.1–S2.8, S3.1–S3.13, S4.1, S4.2, S7.2 (impression part), S7.3.
+    - The Phase 16 grouped results below overlap some of these; they are not counted as these tests' results.
+  - **Not tested — needs something an installed APK lacks:**
+    - S0.4 and S1.1's "no errors" part — needs Editor output.
+    - S2.9, S4.3, and the S7.1 figures — need the Remote debugger.
+    - S2.10 — PC keyboard only.
+    - S4.4 — (a) needs an older APK with a save; (b)–(e) need Save access.
+  - **Not yet measured or decided:**
+    - S2.11 load time — not measured.
+    - O-06 default movement mode — **decided by the developer (2026-12-02): Joystick** (D-72; closes O-06).
+  - **Device facts (S0.1–S0.3):**
+    - Recorded above.
+    - Screen aspect and cut-out or gesture bar not reported, so S0.1 is incomplete.
+    - No Pass or Fail was reported for S0.1–S0.3.
+  - **Status:** M01.6 stays `[ ]`. The default mode is now recorded (D-72), but its untested tests stay Not tested, and the S2.11 load time is still unmeasured. The milestones it covers keep their statuses.
 - **Done when:** the developer reports results; the default mode is recorded in `DESIGN_DECISIONS.md`.
 
 ---
@@ -1978,22 +2006,52 @@ gate on an exported Godot 4.7.x Android build (§7, §8).**
 ### PHASE 16 — VERTICAL SLICE GATE
 The small area must feel like a coherent real game. All must pass **on Android**:
 
-- [ ] enter the area
-- [ ] comfortable movement (both modes)
-- [ ] camera feels good
-- [ ] tap an object; it responds correctly
-- [ ] collect something
-- [ ] receive coins and progression
-- [ ] discovery appears in the journal
-- [ ] farming: plant, grow, harvest
-- [ ] approach and talk to an NPC
-- [ ] enter the house; the interior loads
-- [ ] a progression milestone
-- [ ] one elemental prototype
-- [ ] save/load
-- [ ] returning feels meaningful
+- [x] enter the area
+- [x] comfortable movement (both modes)
+- [x] camera feels good
+- [x] tap an object; it responds correctly
+- [x] collect something
+- [x] receive coins and progression
+- [x] discovery appears in the journal
+- [x] farming: plant, grow, harvest
+- [x] approach and talk to an NPC
+- [x] enter the house; the interior loads
+- [x] a progression milestone
+- [x] one elemental prototype
+- [x] save/load
+- [x] returning feels meaningful
 
 No large world expansion before this gate passes.
+
+**Gate results (developer reports, recorded 2026-12-02).** **All 14 items are reported Pass** on an exported Godot 4.7.x Android build: 11 in the first report, 3 in the second.
+- **Gate status: SATISFIED (developer, 2026-12-02).** Every item is reported Pass on an exported Godot 4.7.x Android build, by the developer's report (plan §7).
+- **What this does not do:** it authorises no construction. Each Stage A step (A1–A4) still needs its own approval (lock §11), and A3 also needs the OD-9 review (D-67). It does not complete M01.6 or move any `[~]` milestone to `[x]`.
+- **Build:** the same as M01.6's first report: Route B, the exported APK of `4c81035`, SHA-256 `57f4dbf6…0738`, OPPO Reno8 Pro 5G, Android 14.
+- **The developer's eight grouped checks, all reported Pass on this APK:**
+  1. collect an item and see it in the Journal;
+  2. plant, grow, water and harvest crops;
+  3. sell items and receive coins;
+  4. approach an NPC and complete a conversation;
+  5. enter and explore the house interior;
+  6. Earth — Nurture interaction;
+  7. save, close, reopen and retain progress;
+  8. progression milestone and meaningful return experience.
+- **How the items were ticked:**
+  - *enter the area:* M01.6 S1.1 Pass.
+  - *collect something* and *discovery appears in the journal:* group 1.
+  - *receive coins and progression:* groups 3 and 8.
+  - *farming:* group 2.
+  - *NPC:* group 4.
+  - *house:* group 5.
+  - *a progression milestone:* group 8.
+  - *one elemental prototype:* group 6 (Earth — Nurture).
+  - *save/load:* group 7.
+  - *returning feels meaningful:* group 8 (the developer's judgement).
+- **Second report (developer; same APK and device: `4c81035`, SHA-256 `57f4dbf6…0738`, OPPO Reno8 Pro 5G, Android 14):**
+  - *comfortable movement (both modes):* reported Pass (comfortable movement in both modes).
+  - *camera feels good:* reported Pass (camera bounds and zoom).
+  - *tap an object; it responds correctly:* reported Pass (object interaction and tap feedback).
+  - These are gate results, not results for M01.6's individual tests (S2.2, S2.6–S2.8 stay as recorded under M01.6).
 
 ### WORLD EXPERIENCE — PEACEFUL PLACES (Group E)
 The authored rest spots deferred by Phase 09's world-direction constraint start here, one small prototype at a time.
@@ -2192,9 +2250,8 @@ runtime component of its own).
   - **Automated validation passed; device acceptance pending.** Every `[~]` milestone — the Device Playtest Pack lists
     65 milestones (with the M01.6 gate and B0/B0.1) that owe a device test, among them W2 (S3.12), M13.1 (S3.2,
     S3.5, S4.1, S4.2) and M14.1 (S3.13, S4.1, S4.2) — plus the PC and Android visual reviews of B0, B0.1 and W1 and Rest Mode's licensed ambience and
-    listening validation. No Android build has been exported and no device test has been run.
-  - **Blocked.** M01.6 and the Phase 16 gate on an exported Godot 4.7.x Android build (§7); Stage A (A1–A4) on the
-    Phase 16 gate (§8); A3 and the Great Tree also on the OD-9 cultural review (D-67, a reconstructed prerequisite;
+    listening validation. *Update 2026-12-02:* the first exported build (`4c81035`) has been tested on an Android phone. The results are recorded under M01.6 and Phase 16; no `[~]` milestone has moved.
+  - **Blocked.** M01.6 on its remaining device results (§7). Stage A (A1–A4): the Phase 16 gate is satisfied (2026-12-02), and each step now waits on its own approval; A3 and the Great Tree also on the OD-9 cultural review (D-67, a reconstructed prerequisite;
     outstanding) and their own approval; M13.2 on O-04; M11.2–M11.5 on O-09; Phase 12 on R-01…R-07; M14.2 on Phases
     11–12; M15.1's remaining parts on O-04, O-09 and R-01…R-07.
   - **Not yet designed or implemented.** World changes, elemental progression
@@ -2208,7 +2265,7 @@ runtime component of its own).
 - **Also pending:** W1 and B0/B0.1 PC and Android visual review; Rest Mode's licensed ambience, listening validation and
   Android acceptance; W2's Android acceptance (S3.12); M13.1's device regression (S3.2, S3.5, S4.1, S4.2); M14.1's device acceptance (S3.13, S4.1,
   S4.2); the P0.3 discovery fix's device check (M01.6: S0.4, S1.1, S1.4).
-- **Not before Phase 16 passes on Android:** Stage A and any large world expansion (§8); the Great Tree (D-53) and the
+- **Phase 16 satisfied (2026-12-02):** Stage A may proceed one separately approved step at a time (A1 first). The Great Tree (D-53) and the
   waterfall stay future work.
 - **Recorded progress before T1 (kept as written):**
   - **Current phase:** 04 — Inventory. M04.0 (save versioning, P-01 → D-17) M04.1 (item definitions + item store), M04.2 (seeds and basket held as items; save v2) M04.3 (Inventory autoload, collectibles from discoveries; save v3) M04.4 (seed picker and basket as filtered views) and M04.5 (Inventory screen) implemented (`[~]`, runtime test pending); Phase 04 is complete in code. Phase 05: M05.1 (Wallet + ledger, save v4) M05.2 (repeat-reward protection, save v5) M05.3 (reward rules as data, once-ever discoveries) M05.4 (economy configuration) M05.5 (points and coins independent, D-24) and M05.6 (economy simulation, model only) implemented (`[~]`); Phase 05 is complete in code. Phase 06: M06.2 (selling produce for coins, O-01 → D-25; `Market` autoload) implemented (`[~]`; desktop runtime verified on Godot 4.7.2, Android pending); M06.3 (UI surfaces and HUD, D-26) implemented and verified statically (`[~]`, runtime layout check pending); M06.4 (farm milestones through one reward path, D-27) implemented and verified statically (`[~]`, runtime regression pending); M06.5 (farming frozen: ARCHITECTURE §8 boundary + checker contracts, no code change) completed `[x]`. Phase 06 is complete in code: M06.1 closed out `[~]` (achieved by M04.2–M04.3; device farm loop pending). Phase 07: M07.1 (vertical slice layout plan) approved by the developer `[x]`; M07.2 (the approved layout's placeholders placed in the Meadow) and M07.3 (slice navigation and bounds: camera arm, house carve, world rim, pond edge — O-07 → D-28, D-29) implemented and verified at runtime on desktop (`[~]`, Android pending); M07.4 (landscape orientation, D-30) implemented and verified on desktop (`[~]`, Android pending); M07.4a (landscape pass: Collection, Journal, Daily on the shared theme) implemented and verified on desktop (`[~]`, Android pending); M07.4b (SeedPicker landscape pass — no screen left on the old theme) implemented and verified on desktop (`[~]`, Android pending). Phase 08: M08.1 (area transition architecture and the house door — GameArea, AreaRouter, areas as data, AreaDoor ENTER/EXIT, the Meadow parked indoors, the fade; O-11 → D-31, O-12 → D-32, D-33–D-35) implemented and verified on desktop (`[~]`, Android pending); M08.2 (the furnished home interior — non-interactive placeholder furniture, HomeSlot markers, warm light; the low wall's collider fixed so taps reach the south of the room) implemented and verified on desktop (`[~]`, Android pending); M08.2a (the route stall near (-6, 1.4) and the mound stalls fixed in the navigation settings; O-15 recorded) implemented and verified on desktop (`[~]`, Android pending); M08.3 (the NPC framework — one placeholder villager at the NPC spot, a small wander, solid, TALK = 10 and one greeting in the speech panel; D-36) implemented and verified on desktop (`[~]`, Android pending); M08.4 (minimal data dialogue — a three-line conversation from `data/dialogues/` in the extended speech panel, Next/Goodbye, `conversation_ended` as the relationships hook; D-37) implemented and verified on desktop (`[~]`, Android pending); M08.5 (relationships — friendship per NPC id in the `Relationships` autoload, +1 for a completed conversation once a day, nothing shown; save v6; D-38) implemented and verified on desktop (`[~]`, Android pending); M08.6 (requests — one data-driven request, the villager's 2 River Stones; offer, pending, hand-over with "Give", 20 points once; save v7; D-39) implemented and verified on desktop (`[~]`, Android pending); M08.7 (services — the villager buys 3 River Stones for 6 coins after the request, repeatable, "Sell", `Market.trade()`; save v7; D-40) implemented and verified on desktop (`[~]`, Android pending). Phase 03: M03.1–M03.6 implemented (`[~]`; complete in code; player-facing transitions arrived with M08.1). Phase 02: M02.1–M02.6 implemented (`[~]`; M02.6 is an architecture proof). Phase 01: M01.1–M01.5 implemented (`[~]`; all await the M01.6 playtest). Phase 00's M00.5 still awaits the Godot 4.7.2 open check.
