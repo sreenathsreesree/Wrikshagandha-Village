@@ -29,12 +29,14 @@ assert "var desired_position := _clamp_to_bounds(target_position + look_ahead)" 
 assert "var smoothing := 1.0 - exp(-follow_speed * delta)" in PP and "global_position = global_position.lerp(desired_position, smoothing)" in PP
 LOOK_MIN_SPEED = float(re.search(r"if horizontal_speed > ([0-9.]+):", PP).group(1))
 assert re.search(r"global_position = _clamp_to_bounds\(target\.global_position\)\s*_has_last_position = false", _body(CAM, "snap_to_target"))
-# A1 Task 1: the ground plane is offset by its PlaneMesh center_offset; the bounds node sits at that offset.
+# A1 Task 1 / Stage A terrain: the ground is the generated terrain; its playable footprint (the generator's X0/X1/Z0/Z1)
+# is the bounds rectangle, and the bounds node sits at its centre.
 bnode = re.search(r'\[node name="CameraBounds" type="Node3D" parent="\."\]\n(?:position = Vector3\(([^)]*)\)\n)?script = ExtResource\("camera_bounds"\)\nsize = Vector2\(([^)]*)\)', MEADOW)
-ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)\n(?:center_offset = Vector3\(([^)]*)\)\n)?', MEADOW)
+_gen = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "art", "generate_terrain.gd"), encoding="utf-8").read()
+_fp = {k: float(v) for k, v in re.findall(r"^const (X0|X1|Z0|Z1) := (-?[0-9.]+)", _gen, re.M)}
 _v = lambda s, n: [float(v) for v in s.split(",")] if s else [0.0] * n
-assert bnode and ground and _v(bnode.group(2), 2) == _v(ground.group(1), 2) and _v(bnode.group(1), 3) == _v(ground.group(2), 3), \
-    "Meadow bounds = its ground plane (size and centre)"
+assert bnode and len(_fp) == 4 and _v(bnode.group(2), 2) == [_fp["X1"] - _fp["X0"], _fp["Z1"] - _fp["Z0"]] \
+    and _v(bnode.group(1), 3) == [(_fp["X0"] + _fp["X1"]) / 2, 0.0, (_fp["Z0"] + _fp["Z1"]) / 2], "Meadow bounds = the terrain's footprint (size and centre)"
 BW, BH = _v(bnode.group(2), 2)
 BX, _, BZ = _v(bnode.group(1), 3)
 MEADOW_RECT = (BX - BW / 2, BZ - BH / 2, BX + BW / 2, BZ + BH / 2)   # min x, min z, max x, max z (centred on the bounds node)

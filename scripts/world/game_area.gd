@@ -22,10 +22,14 @@ func _ready() -> void:
 func attach_player(_player: Node3D) -> void:
 	pass
 
+## Every NavigationRegion3D directly under the area is baked the same way (the
+## Meadow has two since the Stage A terrain: its own flat ground, and the terrain
+## west of it with a climb fit for smooth slopes; their bake boxes meet at x -32).
 func _bake_navigation() -> void:
-	var navigation_region := get_node_or_null("NavigationRegion3D") as NavigationRegion3D
-	if navigation_region == null or navigation_region.navigation_mesh == null:
-		return
-	if navigation_region.navigation_mesh.get_polygon_count() > 0:
-		return
-	navigation_region.bake_navigation_mesh(true)
+	for child in get_children():
+		var navigation_region := child as NavigationRegion3D
+		if navigation_region == null or navigation_region.navigation_mesh == null:
+			continue
+		if navigation_region.navigation_mesh.get_polygon_count() > 0:
+			continue
+		navigation_region.bake_navigation_mesh(true)

@@ -934,16 +934,35 @@ if re.search(r"\$(Player|FollowCamera|HUD)\b|\bFollowCamera\b|\bHUD\b", mcode) o
 NAV_PINS = {"geometry_parsed_geometry_type": "1", "geometry_source_geometry_mode": "1", "geometry_source_group_name": '&"navigation_source"',
             "cell_size": "0.25", "cell_height": "0.1", "agent_height": "1.3", "agent_radius": "0.35", "agent_max_climb": "0.0", "agent_max_slope": "37.0",
             "detail_sample_distance": "1.0", "detail_sample_max_error": "0.05"}
+# Stage A terrain (2026-12-02, developer-approved natural terrain): the Meadow's mesh keeps every setting above and only
+# gains a bake box ending at x -32.5, so it covers exactly the flat Meadow (its eroded edge lands on x -32). The terrain
+# west of it has its own region (TerrainNavigation) and mesh: the same settings except agent_max_climb 0.2 (smooth slopes
+# quantise into 0.1 m voxel steps that a climb of 0 splits into islands; there are no tiers there) and detail sampling
+# every 3 m (the 0.05 m height error unchanged; 1 m tripled the bake time on the slopes); its source is only the ground
+# and the rim walls (group terrain_navigation_source), and its box ends at x -31.5, so the two edges meet at x -32 on a
+# flat 2 m seam strip and connect. Desktop-checked: every walkable point reachable, real tap walks arrive.
+NAV_MEADOW_AABB = "AABB(-32.5, -5, -34, 66.5, 20, 68)"
+TERRAIN_NAV_PINS = dict(NAV_PINS, geometry_source_group_name='&"terrain_navigation_source"', agent_max_climb="0.2",
+                        detail_sample_distance="3.0", filter_baking_aabb="AABB(-66, -5, -34, 34.5, 20, 68)")
+def nav_shared(d):
+    """A NavigationMesh's settings without its bake box (only the Meadow's mesh has one)."""
+    return {k: v for k, v in d.items() if k != "filter_baking_aabb"}
 if not re.search(r"^\[navigation\]\n\n3d/default_cell_height=0\.1$", cfg, re.M) or re.search(r"^3d/default_cell_size=", cfg, re.M):
     err("project.godot: the navigation map's default cell height is the mesh's 0.1 m (cell size stays the 0.25 m default) — sim_nav_height checks the height budget")
 mead = open(MEADOW_SCENE, encoding="utf-8").read()
 navm = re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', mead, re.S)
 navsettings = dict(re.findall(r"^(\w+) = (.+)$", navm.group(1), re.M)) if navm else {}
-if navsettings != NAV_PINS or not re.search(r'\[node name="Meadow" type="Node3D" groups=\["navigation_source"\]\]', mead) \
+navterr = re.search(r'\[sub_resource type="NavigationMesh" id="NavigationMesh_terrain"\]\n(.*?)\n\n', mead, re.S)
+terrsettings = dict(re.findall(r"^(\w+) = (.+)$", navterr.group(1), re.M)) if navterr else {}
+if nav_shared(navsettings) != NAV_PINS or navsettings.get("filter_baking_aabb") != NAV_MEADOW_AABB or terrsettings != TERRAIN_NAV_PINS \
+   or not re.search(r'\[node name="TerrainNavigation" type="NavigationRegion3D" parent="\."\]\nnavigation_mesh = SubResource\("NavigationMesh_terrain"\)', mead) \
+   or sorted(re.findall(r'\[node name="(\w+)"[^\]]*groups=\["terrain_navigation_source"\]\]', mead)) != ["Ground", "WorldRim"] \
+   or "for child in get_children():" not in (func_body(scripts.get(GAME_AREA_GD, ""), "_bake_navigation") or "") or not re.search(r'\[node name="Meadow" type="Node3D" groups=\["navigation_source"\]\]', mead) \
    or not re.search(r'\[node name="NavigationRegion3D" type="NavigationRegion3D" parent="\."\]', mead) \
    or "NavigationAgent3D" not in open(SHELL["Player"], encoding="utf-8").read() or "_bake_navigation()" not in (func_body(scripts.get(GAME_AREA_GD, ""), "_ready") or "") \
    or not re.search(r"^extends GameArea\s*\nclass_name MeadowArea", scripts.get(MEADOW_GD, ""), re.M) or func_body(scripts.get(MEADOW_GD, ""), "_ready") is not None:
-    err("navigation: the Meadow keeps its NavigationRegion3D (settings unchanged, baked at load by GameArea from the navigation_source group); the Player keeps its NavigationAgent3D")
+    err("navigation: the Meadow keeps its NavigationRegion3D (settings unchanged, its bake box the flat Meadow) and the terrain its TerrainNavigation "
+        "(climb 0.2, ground and rim only), both baked at load by GameArea; the Player keeps its NavigationAgent3D")
 # M04.3 (O-14) added Inventory: after DiscoveryManager (it connects to it), before FarmManager and GameState.
 # M05.1 (D-20) added Wallet (coins + ledger), before SaveManager and GameState (which loads the save).
 # M06.2 (D-25) added Market (selling produce), after Inventory and Wallet, before GameState (which saves on a sale).
@@ -1139,27 +1158,28 @@ AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn"]  # M08.1: one Are
 if sorted(bounds_nodes) != sorted(AREA_SCENES) or any(len(v) != 1 for v in bounds_nodes.values()):
     err(f"camera bounds: exactly one AreaCameraBounds in each area {AREA_SCENES} (found {[(p, len(v)) for p, v in bounds_nodes.items()]}) — never in Main")
 else:
-    # A1 Task 1 (developer-approved, 2026-12-02): the ground plane is 96 x 64 m, offset 16 m west (x -64 ... 32,
-    # z -32 ... 32) by the PlaneMesh's center_offset and the matching collider position, so the bounds node now
-    # sits at that offset. Still checked: the bounds rectangle IS the ground plane (size and centre), unrotated,
-    # and the Terrain and Ground nodes themselves never move (the Meadow stays where it is).
+    # A1 Task 1 / Stage A terrain (developer-approved, 2026-12-02): the ground is the generated terrain (mesh + height-map
+    # collider, tools/art/generate_terrain.gd), whose playable footprint is x -64 ... 32, z -32 ... 32. Still checked: the
+    # bounds rectangle IS that footprint (the generator's X0/X1/Z0/Z1), the height-map collider sits at its centre at y 0,
+    # the bounds are unrotated, and the Terrain and Ground nodes themselves never move (the Meadow stays where it is).
     par, body = bounds_nodes[MEADOW_SCENE][0]
     size = re.search(r"^size = Vector2\(([^)]*)\)", body, re.M)
     bpos = re.search(r"^position = Vector3\(([^)]*)\)", body, re.M)
     mead = open(MEADOW_SCENE, encoding="utf-8").read()
-    ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)\n(?:center_offset = Vector3\(([^)]*)\)\n)?', mead)
-    gbox = re.search(r'\[sub_resource type="BoxShape3D" id="BoxShape3D_ground"\]\nsize = Vector3\(([^)]*)\)', mead)
-    gcol = re.search(r'\[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"\]\nposition = Vector3\(([^)]*)\)', mead)
+    gen = open("tools/art/generate_terrain.gd", encoding="utf-8").read() if os.path.exists("tools/art/generate_terrain.gd") else ""
+    fp = {k: float(v) for k, v in re.findall(r"^const (X0|X1|Z0|Z1) := (-?[0-9.]+)", gen, re.M)}
     vec = lambda s: [float(v) for v in s.split(",")]
-    g_off = vec(ground.group(2)) if ground and ground.group(2) else [0.0, 0.0, 0.0]
-    b_pos = vec(bpos.group(1)) if bpos else [0.0, 0.0, 0.0]
-    if par != "." or re.search(r"^(transform|rotation|rotation_degrees|scale) = ", body, re.M) or not size or not ground or not gbox or not gcol \
-       or vec(size.group(1)) != vec(ground.group(1)) or b_pos != [g_off[0], 0.0, g_off[2]] or g_off[1] != 0.0 \
-       or [vec(gbox.group(1))[0], vec(gbox.group(1))[2]] != vec(ground.group(1)) \
-       or [vec(gcol.group(1))[0], vec(gcol.group(1))[2]] != [g_off[0], g_off[2]] \
+    gcol = re.search(r'\[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"\]\nposition = Vector3\(([^)]*)\)\nshape = ExtResource\("terrain_heightmap"\)', mead)
+    ok = len(fp) == 4 and size and bpos and gcol and par == "." and not re.search(r"^(transform|rotation|rotation_degrees|scale) = ", body, re.M)
+    if ok:
+        cx, cz = (fp["X0"] + fp["X1"]) / 2, (fp["Z0"] + fp["Z1"]) / 2
+        ok = vec(size.group(1)) == [fp["X1"] - fp["X0"], fp["Z1"] - fp["Z0"]] and vec(bpos.group(1)) == [cx, 0.0, cz] and vec(gcol.group(1)) == [cx, 0.0, cz]
+    if not ok or '[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]' not in mead \
+       or '[ext_resource type="ArrayMesh" path="res://assets/organic/meshes/stage_a_terrain.res" id="terrain_mesh"]' not in mead \
+       or '[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Ground"]\nmesh = ExtResource("terrain_mesh")' not in mead \
        or re.search(r'\[node name="(Terrain|Ground)"[^\n]*\]\n(position|transform)', mead):
-        err(f"{MEADOW_SCENE}: the Meadow's camera bounds are its ground plane — the PlaneMesh_ground size, centred on its center_offset "
-            "(the ground collider the same size and offset), unrotated; Terrain and Ground never move")
+        err(f"{MEADOW_SCENE}: the Meadow's camera bounds are the terrain's playable footprint (generate_terrain.gd X0/X1/Z0/Z1), the "
+            "height-map collider centred on it at y 0, the terrain mesh on the ground, unrotated; Terrain and Ground never move")
 if re.search(r"\bMeadow|AreaCameraBounds|get_nodes_in_group|get_tree\(|\b(32|64)(\.0)?\b", code_only(cam_src)):
     err(f"{CAM_GD}: the camera knows no area — no Meadow sizes, no lookups; bounds come only from set_bounds()")
 cpp = code_only(func_body(cam_src, "_physics_process") or "")
@@ -2719,7 +2739,7 @@ for aid, fields in area_defs.items():
         err(f"{scene}: the root is a GameArea whose area_id is '{aid}' (its AreaDefinition)")
     if not re.search(r'^\[node name="[^"]+" type="Node3D" groups=\["navigation_source"\]\]', st, re.M) \
        or not re.search(r'\[node name="NavigationRegion3D" type="NavigationRegion3D" parent="\."\]', st) \
-       or dict(re.findall(r"^(\w+) = (.+)$", (re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', st, re.S) or re.search("()", "")).group(1), re.M)) != NAV_PINS:
+       or nav_shared(dict(re.findall(r"^(\w+) = (.+)$", (re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', st, re.S) or re.search("()", "")).group(1), re.M))) != NAV_PINS:
         err(f"{scene}: an area bakes its own navigation from the navigation_source group with the shared settings")
     if not re.search(r'type="WorldEnvironment"', st) or not re.search(r'type="DirectionalLight3D"', st):
         err(f"{scene}: an area brings its own WorldEnvironment and light (the parked Meadow's leave with it)")
@@ -4726,8 +4746,10 @@ notes.append(f"Android export preset (T2): one preset, arm64-v8a, all resources 
 # (W1, D-63, developer-approved: the one addition since is the PondEdge instance — its ext_resource line and its node
 #  block, exactly as below, are masked too; the "living pond edge" section checks them. Anything else still fails.)
 D61_MEADOW_REST = "644723524ad9b0dc"
-D61_MATERIALS = {"Material_ground": "res://shaders/organic_ground.gdshader", "Material_path": "res://shaders/organic_path.gdshader"}
+D61_MATERIALS = {"Material_ground": "res://shaders/organic_terrain.gdshader", "Material_path": "res://shaders/organic_path.gdshader"}   # ground: the terrain shader since Stage A (it includes organic_ground.gdshaderinc; identical on flat ground at 0)
 def d61_meadow_rest(text):
+    for new, old in TERRAIN_MEADOW_LINES:          # the Stage A terrain's lines, mapped back to their A1 Task 1 form
+        text = text.replace(new, old, 1)
     text = re.sub(r"\A\[gd_scene load_steps=\d+ format=3\]", "[gd_scene format=3]", text)
     text = re.sub(r'^\[ext_resource type="Shader" path="res://shaders/organic_(?:ground|path)\.gdshader" id="[^"]+"\]\n', "", text, flags=re.M)
     for mid in D61_MATERIALS:
@@ -4736,6 +4758,44 @@ def d61_meadow_rest(text):
     for new, old in A1_MEADOW_LINES:
         text = text.replace(new, old, 1)
     return text
+# Stage A natural terrain (developer-approved, 2026-12-02): the ground becomes the generated terrain (mesh, height-map
+# collider, organic_terrain.gdshader), the rim walls grow to 6 m (the terrain rises to ~4 m at the edges), and the terrain
+# gets its own navigation region (see the navigation pins). Exactly these lines are mapped back to their A1 Task 1 form
+# first, then the A1 lines below to their 3f2cfaf form; anything else in the Meadow still fails.
+TERRAIN_MEADOW_LINES = [
+    ('[gd_scene load_steps=61 format=3]\n',
+     '[gd_scene load_steps=60 format=3]\n'),
+    ('[ext_resource type="PackedScene" path="res://scenes/peaceful/RestSpot.tscn" id="44"]\n[ext_resource type="Shader" path="res://shaders/organic_terrain.gdshader" id="organic_terrain_shader"]\n[ext_resource type="ArrayMesh" path="res://assets/organic/meshes/stage_a_terrain.res" id="terrain_mesh"]\n[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]\n',
+     '[ext_resource type="PackedScene" path="res://scenes/peaceful/RestSpot.tscn" id="44"]\n[ext_resource type="Shader" path="res://shaders/organic_ground.gdshader" id="organic_ground_shader"]\n'),
+    ('\n[sub_resource type="ShaderMaterial" id="Material_ground"]\n',
+     '\n[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]\nsize = Vector2(96, 64)\ncenter_offset = Vector3(-16, 0, 0)\n\n[sub_resource type="ShaderMaterial" id="Material_ground"]\n'),
+    ('[sub_resource type="ShaderMaterial" id="Material_ground"]\nshader = ExtResource("organic_terrain_shader")\n',
+     '[sub_resource type="ShaderMaterial" id="Material_ground"]\nshader = ExtResource("organic_ground_shader")\n\n[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]\nsize = Vector3(96, 0.2, 64)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 6, 1)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 1.6, 1)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 6, 66)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 1.6, 66)\n'),
+    ('detail_sample_max_error = 0.05\nfilter_baking_aabb = AABB(-32.5, -5, -34, 66.5, 20, 68)\n\n[sub_resource type="NavigationMesh" id="NavigationMesh_terrain"]\ngeometry_parsed_geometry_type = 1\ngeometry_source_geometry_mode = 1\ngeometry_source_group_name = &"terrain_navigation_source"\ncell_size = 0.25\ncell_height = 0.1\nagent_height = 1.3\nagent_radius = 0.35\nagent_max_climb = 0.2\nagent_max_slope = 37.0\ndetail_sample_distance = 3.0\ndetail_sample_max_error = 0.05\nfilter_baking_aabb = AABB(-66, -5, -34, 34.5, 20, 68)\n',
+     'detail_sample_max_error = 0.05\n'),
+    ('\n[node name="TerrainNavigation" type="NavigationRegion3D" parent="."]\nnavigation_mesh = SubResource("NavigationMesh_terrain")\n\n',
+     '\n'),
+    ('\n[node name="Ground" type="StaticBody3D" parent="Terrain" groups=["terrain_navigation_source"]]\n',
+     '\n[node name="Ground" type="StaticBody3D" parent="Terrain"]\n'),
+    ('[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Ground"]\nmesh = ExtResource("terrain_mesh")\n',
+     '[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Ground"]\nmesh = SubResource("PlaneMesh_ground")\n'),
+    ('[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"]\nposition = Vector3(-16, 0, 0)\nshape = ExtResource("terrain_heightmap")\n',
+     '[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"]\nposition = Vector3(-16, -0.1, 0)\nshape = SubResource("BoxShape3D_ground")\n'),
+    ('\n[node name="WorldRim" type="StaticBody3D" parent="." groups=["terrain_navigation_source"]]\n',
+     '\n[node name="WorldRim" type="StaticBody3D" parent="."]\n'),
+    ('[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, -32.5)\n',
+     '[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, -32.5)\n'),
+    ('[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, 32.5)\n',
+     '[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, 32.5)\n'),
+    ('[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 3, 0)\n',
+     '[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 0.8, 0)\n'),
+    ('[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 3, 0)\n',
+     '[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 0.8, 0)\n'),
+]
 # A1 Task 1 (developer-approved, 2026-12-02): the ground, its collider, the camera bounds and the WorldRim walls grow to
 # the Stage A footprint (x -64 ... 32, z -32 ... 32). Exactly these lines are mapped back to their 3f2cfaf form before
 # hashing; anything else in the Meadow still fails.
@@ -4776,7 +4836,7 @@ for mid, shader in D61_MATERIALS.items():
         d61_bad.append(f"{src}: missing, or not opaque (ALPHA or discard)")
 for b in d61_bad:
     err(f"organic ground and paths (B0.1, D-61): {b}")
-notes.append("organic ground and paths (B0.1): Meadow.tscn equals 3f2cfaf except Material_ground/Material_path (opaque shader materials), W1's PondEdge instance and A1 Task 1's ground, bounds and rim lines")
+notes.append("organic ground and paths (B0.1): Meadow.tscn equals 3f2cfaf except Material_ground/Material_path (opaque shader materials), W1's PondEdge instance, A1 Task 1's ground, bounds and rim lines and the Stage A terrain's lines")
 
 # ------------------------------------------------------------ living pond edge (W1, D-63)
 # The pond's shoreline, a few stones, reeds and lily pads and a little ground cover — visual only. One PondEdge instance
