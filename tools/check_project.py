@@ -1139,13 +1139,27 @@ AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn"]  # M08.1: one Are
 if sorted(bounds_nodes) != sorted(AREA_SCENES) or any(len(v) != 1 for v in bounds_nodes.values()):
     err(f"camera bounds: exactly one AreaCameraBounds in each area {AREA_SCENES} (found {[(p, len(v)) for p, v in bounds_nodes.items()]}) — never in Main")
 else:
+    # A1 Task 1 (developer-approved, 2026-12-02): the ground plane is 96 x 64 m, offset 16 m west (x -64 ... 32,
+    # z -32 ... 32) by the PlaneMesh's center_offset and the matching collider position, so the bounds node now
+    # sits at that offset. Still checked: the bounds rectangle IS the ground plane (size and centre), unrotated,
+    # and the Terrain and Ground nodes themselves never move (the Meadow stays where it is).
     par, body = bounds_nodes[MEADOW_SCENE][0]
     size = re.search(r"^size = Vector2\(([^)]*)\)", body, re.M)
-    ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)', mead := open(MEADOW_SCENE, encoding="utf-8").read())
-    if par != "." or re.search(r"^(position|transform|rotation|rotation_degrees|scale) = ", body, re.M) or not size or not ground \
-       or size.group(1).replace(" ", "") != ground.group(1).replace(" ", "") \
+    bpos = re.search(r"^position = Vector3\(([^)]*)\)", body, re.M)
+    mead = open(MEADOW_SCENE, encoding="utf-8").read()
+    ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)\n(?:center_offset = Vector3\(([^)]*)\)\n)?', mead)
+    gbox = re.search(r'\[sub_resource type="BoxShape3D" id="BoxShape3D_ground"\]\nsize = Vector3\(([^)]*)\)', mead)
+    gcol = re.search(r'\[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"\]\nposition = Vector3\(([^)]*)\)', mead)
+    vec = lambda s: [float(v) for v in s.split(",")]
+    g_off = vec(ground.group(2)) if ground and ground.group(2) else [0.0, 0.0, 0.0]
+    b_pos = vec(bpos.group(1)) if bpos else [0.0, 0.0, 0.0]
+    if par != "." or re.search(r"^(transform|rotation|rotation_degrees|scale) = ", body, re.M) or not size or not ground or not gbox or not gcol \
+       or vec(size.group(1)) != vec(ground.group(1)) or b_pos != [g_off[0], 0.0, g_off[2]] or g_off[1] != 0.0 \
+       or [vec(gbox.group(1))[0], vec(gbox.group(1))[2]] != vec(ground.group(1)) \
+       or [vec(gcol.group(1))[0], vec(gcol.group(1))[2]] != [g_off[0], g_off[2]] \
        or re.search(r'\[node name="(Terrain|Ground)"[^\n]*\]\n(position|transform)', mead):
-        err(f"{MEADOW_SCENE}: the Meadow's camera bounds are its ground plane — at the origin, unrotated, the PlaneMesh_ground size")
+        err(f"{MEADOW_SCENE}: the Meadow's camera bounds are its ground plane — the PlaneMesh_ground size, centred on its center_offset "
+            "(the ground collider the same size and offset), unrotated; Terrain and Ground never move")
 if re.search(r"\bMeadow|AreaCameraBounds|get_nodes_in_group|get_tree\(|\b(32|64)(\.0)?\b", code_only(cam_src)):
     err(f"{CAM_GD}: the camera knows no area — no Meadow sizes, no lookups; bounds come only from set_bounds()")
 cpp = code_only(func_body(cam_src, "_physics_process") or "")
@@ -2424,8 +2438,8 @@ notes.append(f"vertical slice (M07.2): {len(slice_nodes)} VerticalSlice nodes, n
 # ------------------------------------------------------------ slice navigation and bounds (M07.3, D-28, D-29)
 # Runtime-audit fixes, each isolated: the camera's SpringArm3D ignores geometry (D-29); the house carves
 # its footprint (and its top) out of the navigation mesh baked at load, so a tap on the house is never a
-# walk onto its roof; the Meadow has four invisible rim walls just outside its 64 x 64 ground (inner faces
-# on the camera bounds' edges), so the player can't walk off the world; the pond has a blocked inner core
+# walk onto its roof; the Meadow has four invisible rim walls just outside its ground (64 x 64 until A1 Task 1,
+# now the 96 x 64 Stage A footprint; inner faces on the camera bounds' edges), so the player can't walk off the world; the pond has a blocked inner core
 # (collider + matching carve) inside its water, leaving a walkable shallow edge (O-07 -> D-28). Geometry
 # (the core keeps both in-pond discoveries in interaction reach) is sim_slice_layout's.
 fc = open("scenes/camera/FollowCamera.tscn", encoding="utf-8").read()
@@ -4719,7 +4733,29 @@ def d61_meadow_rest(text):
     for mid in D61_MATERIALS:
         text = re.sub(r'^\[sub_resource type="\w+" id="%s"\]\n(?:[^\[\n].*\n)*' % mid, '[sub_resource id="%s"]\n' % mid, text, flags=re.M)
     text = text.replace(W1_MEADOW_EXT, "", 1).replace(W1_MEADOW_NODE, "", 1)
+    for new, old in A1_MEADOW_LINES:
+        text = text.replace(new, old, 1)
     return text
+# A1 Task 1 (developer-approved, 2026-12-02): the ground, its collider, the camera bounds and the WorldRim walls grow to
+# the Stage A footprint (x -64 ... 32, z -32 ... 32). Exactly these lines are mapped back to their 3f2cfaf form before
+# hashing; anything else in the Meadow still fails.
+A1_MEADOW_LINES = [
+    ('[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]\nsize = Vector2(96, 64)\ncenter_offset = Vector3(-16, 0, 0)\n',
+     '[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]\nsize = Vector2(64, 64)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]\nsize = Vector3(96, 0.2, 64)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]\nsize = Vector3(64, 0.2, 64)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 1.6, 1)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(66, 1.6, 1)\n'),
+    ('parent="Terrain/Ground"]\nposition = Vector3(-16, -0.1, 0)\n', 'parent="Terrain/Ground"]\nposition = Vector3(0, -0.1, 0)\n'),
+    ('[node name="CameraBounds" type="Node3D" parent="."]\nposition = Vector3(-16, 0, 0)\nscript = ExtResource("camera_bounds")\nsize = Vector2(96, 64)\n',
+     '[node name="CameraBounds" type="Node3D" parent="."]\nscript = ExtResource("camera_bounds")\nsize = Vector2(64, 64)\n'),
+    ('[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, -32.5)\n',
+     '[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(0, 0.8, -32.5)\n'),
+    ('[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, 32.5)\n',
+     '[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(0, 0.8, 32.5)\n'),
+    ('[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 0.8, 0)\n',
+     '[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-32.5, 0.8, 0)\n'),
+]
 W1_MEADOW_EXT = '[ext_resource type="PackedScene" path="res://scenes/world/PondEdge.tscn" id="pond_edge"]\n'
 W1_MEADOW_NODE = '[node name="PondEdge" parent="." instance=ExtResource("pond_edge")]\nposition = Vector3(10, 0, -9)\n\n'
 d61_bad = []
@@ -4740,7 +4776,7 @@ for mid, shader in D61_MATERIALS.items():
         d61_bad.append(f"{src}: missing, or not opaque (ALPHA or discard)")
 for b in d61_bad:
     err(f"organic ground and paths (B0.1, D-61): {b}")
-notes.append("organic ground and paths (B0.1): Meadow.tscn equals 3f2cfaf except Material_ground/Material_path (opaque shader materials) and W1's PondEdge instance")
+notes.append("organic ground and paths (B0.1): Meadow.tscn equals 3f2cfaf except Material_ground/Material_path (opaque shader materials), W1's PondEdge instance and A1 Task 1's ground, bounds and rim lines")
 
 # ------------------------------------------------------------ living pond edge (W1, D-63)
 # The pond's shoreline, a few stones, reeds and lily pads and a little ground cover — visual only. One PondEdge instance

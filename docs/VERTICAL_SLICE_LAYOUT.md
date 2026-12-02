@@ -151,9 +151,12 @@ patch; 0.5 m from existing objects, 0.8 m from discoveries and clues; lily pads 
 
 ```slice-layout
 # existing Meadow (every node outside VerticalSlice, WorldRim, NpcRoutine, WeatherEvents, HiddenPlaces, EarthPrototype, PeacefulPlaces and PondEdge) — unchanged by M07.2, M07.3, M09.1, M09.4, M10, M11.1, E1 and W1
-digest 89878544adee7640
+# A1 Task 1 (developer-approved, 2026-12-02): re-recorded (was 89878544adee7640). Only two rows changed: CameraBounds
+# (now at (-16, 0, 0), 96 x 64) and the ground collider (now at (-16, -0.1, 0)) — the Stage A ground x -64 … 32. No other node moved.
+digest 089f5000b45f77a2
 # the whole Meadow, VerticalSlice (M07.2, M08.1's house_door entry, M08.3's villager at the NPC spot), WorldRim (M07.3), NpcRoutine (M09.1), WeatherEvents (M09.4), HiddenPlaces (M10), EarthPrototype (M11.1), PeacefulPlaces (E1) and PondEdge (W1) included
-scene_digest d2a642d51add3a9c
+# A1 Task 1 (2026-12-02): re-recorded (was d2a642d51add3a9c) — the two rows above plus the WorldRim North, South and West walls.
+scene_digest 268369e7b2bb4578
 # M09.1 (D-41): the villager's routine spots — dawn/evening/night at home (the NPC spot), morning/afternoon by the pond path
 routine_spot villager_home -19.5 2.2
 routine_spot villager_pond 4.0 -7.0

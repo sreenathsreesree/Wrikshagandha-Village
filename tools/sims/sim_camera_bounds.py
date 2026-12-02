@@ -29,11 +29,15 @@ assert "var desired_position := _clamp_to_bounds(target_position + look_ahead)" 
 assert "var smoothing := 1.0 - exp(-follow_speed * delta)" in PP and "global_position = global_position.lerp(desired_position, smoothing)" in PP
 LOOK_MIN_SPEED = float(re.search(r"if horizontal_speed > ([0-9.]+):", PP).group(1))
 assert re.search(r"global_position = _clamp_to_bounds\(target\.global_position\)\s*_has_last_position = false", _body(CAM, "snap_to_target"))
-bnode = re.search(r'\[node name="CameraBounds" type="Node3D" parent="\."\]\nscript = ExtResource\("camera_bounds"\)\nsize = Vector2\(([^)]*)\)', MEADOW)
-ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)', MEADOW)
-assert bnode and ground and bnode.group(1) == ground.group(1), "Meadow bounds = its ground plane"
-BW, BH = [float(v) for v in bnode.group(1).split(",")]
-MEADOW_RECT = (-BW / 2, -BH / 2, BW / 2, BH / 2)                     # min x, min z, max x, max z (node at origin)
+# A1 Task 1: the ground plane is offset by its PlaneMesh center_offset; the bounds node sits at that offset.
+bnode = re.search(r'\[node name="CameraBounds" type="Node3D" parent="\."\]\n(?:position = Vector3\(([^)]*)\)\n)?script = ExtResource\("camera_bounds"\)\nsize = Vector2\(([^)]*)\)', MEADOW)
+ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)\n(?:center_offset = Vector3\(([^)]*)\)\n)?', MEADOW)
+_v = lambda s, n: [float(v) for v in s.split(",")] if s else [0.0] * n
+assert bnode and ground and _v(bnode.group(2), 2) == _v(ground.group(1), 2) and _v(bnode.group(1), 3) == _v(ground.group(2), 3), \
+    "Meadow bounds = its ground plane (size and centre)"
+BW, BH = _v(bnode.group(2), 2)
+BX, _, BZ = _v(bnode.group(1), 3)
+MEADOW_RECT = (BX - BW / 2, BZ - BH / 2, BX + BW / 2, BZ + BH / 2)   # min x, min z, max x, max z (centred on the bounds node)
 SWAP = _body(MAIN, "_swap_area")
 assert SWAP.find("add_child(area)") < SWAP.find("_apply_camera_bounds()") < SWAP.find("follow_camera.snap_to_target()")
 assert re.search(r"follow_camera\.target = player\s*_apply_camera_bounds\(\)\s*follow_camera\.snap_to_target\(\)", _body(MAIN, "_ready"))
@@ -79,7 +83,7 @@ for _ in range(400):
 # Near each edge: walk into it at full speed; the followed point stops at the edge.
 for name, vx, vz in (("east", 4.3, 0), ("west", -4.3, 0), ("south", 0, 4.3), ("north", 0, -4.3)):
     p = Target(0.0, 0.0); new, old = Cam(p), Cam(p, bounded=False); new.set_bounds(MEADOW_RECT); new.snap(); old.snap()
-    walk(p, [new, old], vx, vz, 900, stop_at=MEADOW_RECT)          # reaches the edge and keeps pushing
+    walk(p, [new, old], vx, vz, 1500, stop_at=MEADOW_RECT)         # reaches the edge and keeps pushing (A1: the west edge is 64 m away)
     assert inside(new.pos, MEADOW_RECT), f"{name}: camera focus inside the Meadow"
     edge = MEADOW_RECT[2] if vx > 0 else MEADOW_RECT[0] if vx < 0 else MEADOW_RECT[3] if vz > 0 else MEADOW_RECT[1]
     axis = 0 if vx else 1

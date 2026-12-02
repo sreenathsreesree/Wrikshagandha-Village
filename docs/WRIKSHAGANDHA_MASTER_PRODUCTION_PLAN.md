@@ -2053,6 +2053,46 @@ No large world expansion before this gate passes.
   - *tap an object; it responds correctly:* reported Pass (object interaction and tap feedback).
   - These are gate results, not results for M01.6's individual tests (S2.2, S2.6–S2.8 stay as recorded under M01.6).
 
+### STAGE A — A1 Construction Task 1: ground, rim and camera bounds (developer-approved, 2026-12-02)
+- **Approved scope:**
+  - extend the ground from 64 × 64 m to the Stage A footprint, 96 × 64 m: x −64 … 32, z −32 … 32, centre (−16, 0);
+  - update the WorldRim and the camera bounds to match;
+  - preserve the Meadow and all gameplay, navigation and saves;
+  - reserve corridors C-N (x −37.5 … −33.5, z −32 … −28) and C-W (x −64 … −60, z −3 … 1) as tree-free strips.
+- **Excluded:** buildings, trees or vegetation, roads, decorations, new systems and farm plots.
+- **Status:** implemented and desktop-verified; Android pending.
+  - A1 as a whole (lock §11) stays open: its west and north tree bands are a later task.
+  - Adding C-N and C-W to the lock's checked plan (U-8) remains a separate approval. This task places no trees, so both corridors are clear.
+- **`scenes/world/Meadow.tscn`:** only these lines changed; no other node moved.
+  - `PlaneMesh_ground`: 96 × 64 with `center_offset` (−16, 0, 0).
+  - `BoxShape3D_ground`: 96 × 0.2 × 64; the ground collider at (−16, −0.1, 0).
+  - `CameraBounds`: at (−16, 0, 0), 96 × 64.
+  - WorldRim:
+    - North and South walls: 98 m long (`BoxShape3D_rim_x`), at x −16;
+    - West wall: at x −64.5;
+    - East wall: unchanged.
+  - `Terrain` and `Ground` stay at the origin. Still one plane and one collider: no seam, same height, and the world-space ground shader continues the pattern.
+- **Deliberate check updates:**
+  - `check_project.py`: the camera bounds must equal the ground plane's size and centre, and the ground collider must match. D-61's Meadow hash maps exactly the A1 lines back to their earlier form.
+  - `sim_camera_bounds.py`, `sim_slice_layout.py`: read the bounds' centre; the camera edge walk is longer.
+  - `sim_village_plan.py`: "the existing ground" stays the 64 × 64 Meadow, and the scene's ground must equal Stage A.
+  - `docs/VERTICAL_SLICE_LAYOUT.md`: digests re-recorded (`089f5000b45f77a2`, `268369e7b2bb4578`); only the bounds, ground-collider and rim rows changed.
+- **Desktop verification (Godot 4.7.2, scratch copies of `124061d` before and after):**
+  - **Checks:** `tools/run_all.sh` passes 6/6; GDScript API and syntax steps ran too.
+  - **Checker mutations:** 8 of 8 caught — bounds size, bounds centre, collider offset and size, plane offset, west rim, spawn, Terrain moved.
+  - **Navigation:** the runtime-baked navigation mesh now spans x −63.25 … 31.5 (was −31.25 … 31.5), the same edge margin as before. The west area is 94.6 % navigable (the rest is the edge margin).
+  - **Reachability:** from the spawn, (−40, 0), (−48, −14), (−60, 0), (−60, ±30) and (−63.4, 0 / ±31.4) are reached through the west strip's natural gaps; a target at (−70, 0) ends at the edge, x −63.25.
+  - **Boundaries:** rays stop at the walls on all four sides (x −64 and 32, z ±32), and ground rays hit y = 0 across the new area.
+  - **Existing navigation:**
+    - 20 interactable routes and 256 Meadow routes from the spawn: all still reachable.
+    - 241 of 256 are identical. 15 routes ending near the old west edge (x ≤ −22) changed length by −1.5 … +1.2 m.
+    - 12 of about 14,400 Meadow sample points, each 0.3–0.7 m from a west-strip tree collider, are no longer navigable; 262 near the old edge became navigable.
+  - **Bake time (desktop):** 378–397 ms before, 389–411 ms after.
+  - **Wildlife:** stays in the Meadow (14 creatures, west-most x ≈ −17.6 over 120 s).
+  - **Runtime checks:** collection, force-stop (18 cases) and save fixtures (359 checks) pass before and after.
+  - **Render (software, relative only):** draw calls at the four existing views are within ±1 %.
+- **Android pending:** a new debug APK (export needs approval); S2.11 load time old vs new; walking to all four edges; leaving the Meadow west and returning; S1.1–S1.3, save and relaunch; frame-rate and heat impressions.
+
 ### WORLD EXPERIENCE — PEACEFUL PLACES (Group E)
 The authored rest spots deferred by Phase 09's world-direction constraint start here, one small prototype at a time.
 

@@ -107,6 +107,9 @@ for m in re.finditer(r'^\[node name="([^"]+)"([^\]]*)\]\n(.*?)(?=^\[|\Z)', SCENE
         PATCHES.append((name, x, z, sx, sz))
 BOUNDS = re.search(r'\[node name="CameraBounds"[^\]]*\]\n(?:[^\[]*?)size = Vector2\(([^,]+), ([^)]+)\)', SCENE)
 HALF_X, HALF_Z = float(BOUNDS.group(1)) / 2, float(BOUNDS.group(2)) / 2
+# A1 Task 1: the bounds (= the ground plane) are centred on the CameraBounds node, now 16 m west of the origin.
+_bpos = re.search(r'\[node name="CameraBounds"[^\]]*\]\n(?:[^\[]*?)position = Vector3\(([^)]*)\)', SCENE)
+CX, _, CZ = (float(v) for v in _bpos.group(1).split(",")) if _bpos else (0.0, 0.0, 0.0)
 DIGEST = hashlib.sha256("\n".join(BASE_GEOM).encode()).hexdigest()[:16]
 SCENE_DIGEST = hashlib.sha256("\n".join(GEOM).encode()).hexdigest()[:16]
 
@@ -149,7 +152,7 @@ def seg_dist(px, pz, a, b):
 def rect_dist(px, pz, cx, cz, w, d):
     return math.hypot(max(abs(px - cx) - w / 2, 0.0), max(abs(pz - cz) - d / 2, 0.0))
 def path_dist(px, pz, pts): return min(seg_dist(px, pz, pts[i], pts[i + 1]) for i in range(len(pts) - 1))
-def inside(x, z, margin=1.0): return abs(x) <= HALF_X - margin and abs(z) <= HALF_Z - margin
+def inside(x, z, margin=1.0): return abs(x - CX) <= HALF_X - margin and abs(z - CZ) <= HALF_Z - margin
 NEED = {"solid": 1.5, "zone": 0.5, "soft": 0.3, "spawn": 1.5}   # the spawn is a point the player appears at: kept clear, but a path may start beside it
 def on_existing_path(x, z): return any(math.hypot((x - px) / sx, (z - pz) / sz) <= 1.0 + 0.5 / min(sx, sz) for _, px, pz, sx, sz in PATCHES)
 
@@ -417,11 +420,11 @@ assert sorted(rim) == ["East", "North", "South", "West"], f"four rim walls ({sor
 for name, ((px, py, pz), (sx, sy, sz)) in rim.items():
     assert sy >= 1.2 and abs(py - sy / 2) < 1e-6, f"rim {name}: from the ground up, tall enough to stop the player"
     if name in ("North", "South"):
-        inner = abs(pz) - sz / 2
-        assert math.isclose(inner, HALF_Z) and sx / 2 >= HALF_X and px == 0, f"rim {name}: inner face on the bounds edge, spanning the side"
+        inner = abs(pz - CZ) - sz / 2
+        assert math.isclose(inner, HALF_Z) and sx / 2 >= HALF_X and px == CX, f"rim {name}: inner face on the bounds edge, spanning the side"
     else:
-        inner = abs(px) - sx / 2
-        assert math.isclose(inner, HALF_X) and sz / 2 >= HALF_Z and pz == 0, f"rim {name}: inner face on the bounds edge, spanning the side"
+        inner = abs(px - CX) - sx / 2
+        assert math.isclose(inner, HALF_X) and sz / 2 >= HALF_Z and pz == CZ, f"rim {name}: inner face on the bounds edge, spanning the side"
 ob = re.search(r'\[node name="NavigationObstacle3D"[^\]]*\]\nheight = ([0-9.]+)\nvertices = PackedVector3Array\(([^)]*)\)', htxt)
 hv = [float(v) for v in ob.group(2).split(",")]
 outline = sorted({(hv[i], hv[i + 2]) for i in range(0, len(hv), 3)})
@@ -446,14 +449,14 @@ for n, x, z in in_pond:
     reach[n] = round(gap, 2)
 
 print(f"slice layout: {len(plan['existing'])} existing coordinates match Meadow.tscn; existing geometry digest {DIGEST} unchanged; scene digest {SCENE_DIGEST}; "
-      f"bounds ±{HALF_X:g}×±{HALF_Z:g}; house {w:g}×{d:g} m at ({cx:g}, {cz:g}) clear by ≥{min(clear['house']):.2f} m, "
+      f"bounds x {CX - HALF_X:g} … {CX + HALF_X:g}, z {CZ - HALF_Z:g} … {CZ + HALF_Z:g}; house {w:g}×{d:g} m at ({cx:g}, {cz:g}) clear by ≥{min(clear['house']):.2f} m, "
       f"NPC by ≥{min(clear['npc']):.2f} m, paths by ≥{min(clear['paths']):.2f} m; {len(plan['forest'])} forest zones empty; "
       f"{length:.1f} m of planned path from the existing path to the door and the trailhead; NPC {npc_path:.2f} m off the path")
 print(f"placement: house {w:g}×{d:g} m StaticBody3D on the footprint, door marker on the door facing out, AreaDoor {door_along:.2f} m out, "
       f"house_door entry {e_along:.2f} m out facing out; NPC marker without collider; "
       f"{len(trees)} forest-edge trees in their zones (canopies clear of existing objects by ≥{min(tclear):.2f} m, no gap > 5 m); "
       f"path patches {n_patches} cover both paths end to end")
-print(f"navigation and bounds: rim walls on the ±{HALF_X:g} edges (1.6 m); house carve = footprint; pond core {core_r:g} m in {water_r:g} m water "
+print(f"navigation and bounds: rim walls on the bounds edges (x {CX - HALF_X:g}/{CX + HALF_X:g}, z {CZ - HALF_Z:g}/{CZ + HALF_Z:g}; 1.6 m); house carve = footprint; pond core {core_r:g} m in {water_r:g} m water "
       f"(shallow edge {water_r - core_r - AGENT_R:.2f} m), in-pond discoveries within reach {reach} (≤ {REACH - 0.3:.1f} m)")
 print(f"routine spots (M09.1): {spots}; home = the NPC spot; clearance {', '.join(f'{k} {min(clear[k]):.2f} m' for k in spots)}")
 print(f"hidden places (M10): Hidden Hollow at ({hx}, {hz}), {math.dist(nook, (hx, hz)):.1f} m from the Nook; clue chain {[round(d, 1) for d in clue_steps]} m apart; "

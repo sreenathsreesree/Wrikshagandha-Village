@@ -196,7 +196,13 @@ def check(plan):
     """Every failed rule, as messages (empty = the plan holds); and the figures worth printing."""
     bad, info = [], []
     A, T = plan["bounds"]["stage_a"], plan["bounds"]["target"]
-    ground = (-HALF_X, -HALF_Z, HALF_X, HALF_Z)
+    # "The existing ground" is the Meadow, the 64 x 64 m world before A1 (D-64 (4): untouched). Since A1 Task 1 the
+    # scene's ground is the Stage A footprint, so the Meadow's rectangle is fixed here, and the scene's ground (its
+    # camera bounds) must now equal Stage A exactly.
+    ground = (-32.0, -32.0, 32.0, 32.0)
+    built = (_ns["CX"] - HALF_X, _ns["CZ"] - HALF_Z, _ns["CX"] + HALF_X, _ns["CZ"] + HALF_Z)
+    if tuple(map(float, A)) != built:
+        bad.append(f"the scene's ground {built} must be Stage A {A} (A1 Task 1)")
     # 1. bounds
     if not (A[0] <= ground[0] and A[1] <= ground[1] and A[2] >= ground[2] and A[3] >= ground[3]):
         bad.append(f"Stage A {A} must contain the existing ground {ground}")
