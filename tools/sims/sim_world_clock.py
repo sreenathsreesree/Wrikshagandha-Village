@@ -11,10 +11,13 @@ free-and-reload swap; the lighting, wildlife and the M09.1 NPC listen through Ti
 3. Each crossing of 1.0 raises the day exactly once and wraps the fraction (landing exactly on 1.0, tiny steps,
    zero steps, a long hitch); loading, a door trip (time pauses indoors and resumes exactly), a fresh area and a
    repeated configure() never change the day or the fraction; save/load round-trips; cycles are stable.
+3a. The Time of Day preview (fixed): the clock waits, the chosen time is presented, a fresh area keeps it; turned
+   off, the cycle resumes exactly where the clock waited.
 4. 3,000 random sessions (frames, hitches, door trips, swaps, saves, relaunches, crashes) = a reference clock.
 Broken designs, applied to the real source, are shown to break: TimeOfDay's own clock left on, both clocks
 advancing, a reset on area load, a reset on configure, a lost day increment, a double increment, a corrupted v7
-migration, a save of the fraction only and a wrongly restored day or fraction.
+migration, a save of the fraction only, a wrongly restored day or fraction, a clock that runs while the preview is
+fixed and a preview time that is not presented.
 """
 import json, math, os, random, re
 import gd_port
@@ -94,6 +97,21 @@ def scripted(kit):
     gd.new_meadow()
     if gd.total() != held or gd.tod.day_fraction != gd.clock.get_fraction(): p.append("a fresh area changed the time")
     gd.frame(1 / 60); check_frame(gd, p, " (fresh area)")
+    # Time of Day preview (Options → World Settings, TimePreview): fixed = the clock waits and the chosen time is
+    # presented (TimeOfDay, lighting, wildlife), in a fresh area too; off = the cycle resumes where the clock waited
+    gp = at(3, 0.3); held = gp.total()
+    try:
+        WORLD.preview.fixed, WORLD.preview.fraction = True, 0.75
+        for _ in range(120): gp.frame(1 / 60)
+        if gp.total() != held: p.append("the clock advanced while the preview was fixed")
+        if gp.tod.day_fraction != 0.75 or gp.lights.applied[-1] != 0.75 or gp.wild.phase != phase_for(kit, 0.75): p.append("the fixed preview time is not what the world shows")
+        gp.new_meadow()
+        if gp.total() != held or gp.tod.day_fraction != 0.75 or gp.wild.phase != phase_for(kit, 0.75): p.append("a fresh area lost the fixed preview time")
+    finally:
+        WORLD.preview.fixed = False
+    gp.frame(0.5)                        # this frame may change the phase: from the preview's back to the clock's
+    if abs(gp.total() - (held + 0.5 / DAY)) > 1e-12: p.append("the cycle did not resume where the clock waited")
+    gp.frame(1 / 60); check_frame(gp, p, " (preview off)")
     return p
 
 def random_session(kit, seed):
@@ -133,6 +151,8 @@ def mutate(name):
     elif name == "v7_migration_corrupted": rep("sm", "\t\t\t7:\n\t\t\t\tpass", '\t\t\t7:\n\t\t\t\tdata["world_time"] = {"day": 2, "fraction": 0.5}')
     elif name == "save_fraction_only": rep("wc", 'return {"day": _day, "fraction": _fraction}', 'return {"fraction": _fraction}')
     elif name == "restore_wrong": rep("wc", "\t_fraction = float(fraction)\n", "\t_fraction = START_FRACTION\n")
+    elif name == "preview_clock_runs": rep("ws", "\tif not TimePreview.fixed:\n\t\tWorldClock.advance(delta)\n", "\tWorldClock.advance(delta)\n")
+    elif name == "preview_not_presented": rep("ws", "\tvar fraction := TimePreview.presented(WorldClock.get_fraction())\n", "\tvar fraction := WorldClock.get_fraction()\n")
     return s
 
 REAL = build(SOURCES)
@@ -142,7 +162,7 @@ N = 3000
 fails = [d for d in range(N) if random_session(REAL, d)]
 assert not fails, f"{len(fails)} sessions broke the clock, e.g. {random_session(REAL, fails[0])}"
 BROKEN = ["tod_clock_left_on", "both_clocks_advance", "reset_on_area_load", "reset_on_configure", "lost_day_increment",
-          "double_increment", "v7_migration_corrupted", "save_fraction_only", "restore_wrong"]
+          "double_increment", "v7_migration_corrupted", "save_fraction_only", "restore_wrong", "preview_clock_runs", "preview_not_presented"]
 caught = {}
 for name in BROKEN:
     kit = build(mutate(name))

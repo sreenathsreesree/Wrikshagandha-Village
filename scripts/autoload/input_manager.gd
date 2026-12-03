@@ -62,6 +62,10 @@ signal joystick_ended
 ## joystick's) moved by `relative` canvas pixels: the seated camera turns by
 ## it (D-62 R3); standing, nothing listens to it.
 signal world_dragged(relative: Vector2)
+## Two fingers on the world moved: their midpoint moved by `relative` canvas
+## pixels (2026-12-03), reported alongside the pinch's zoom; the seated camera
+## pans by it; standing, nothing listens to it.
+signal world_panned(relative: Vector2)
 
 ## A tap, not a drag: released close to where it started, and quickly.
 const TAP_MAX_MOVE := 24.0
@@ -208,6 +212,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_start_joystick(drag.index, drag.position)
 		else:
 			_track_drag(drag.index, drag.position)
+			_track_pan(drag.index, drag.position)
 			_track_pinch(drag.index, drag.position)
 	elif event is InputEventMouseButton and _is_wheel(event as InputEventMouseButton):
 		var wheel: InputEventMouseButton = event
@@ -274,6 +279,14 @@ func _track_drag(index: int, screen_position: Vector2) -> void:
 			_tap_starts.erase(index)
 	var previous: Vector2 = _world_touches[index]
 	world_dragged.emit(screen_position - previous)
+
+## One of exactly two world fingers moved (read before _track_pinch stores
+## its new position): the midpoint of the two moves by half of its move.
+func _track_pan(index: int, screen_position: Vector2) -> void:
+	if _world_touches.size() != 2 or not _world_touches.has(index):
+		return
+	var previous: Vector2 = _world_touches[index]
+	world_panned.emit((screen_position - previous) / 2.0)
 
 func _is_wheel(event: InputEventMouseButton) -> bool:
 	return event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN

@@ -2,7 +2,7 @@ extends Node
 class_name EnvironmentController
 
 ## Turns a 0..1 day fraction into actual visuals — sun rotation/intensity,
-## sky brightness, ambient light. Knows nothing about "dawn" or "night" as
+## sky brightness, ambient light, fog colour. Knows nothing about "dawn" or "night" as
 ## concepts, only the number; TimeOfDay knows nothing about lights. Wired
 ## together by WorldSimulation, so either side can change independently.
 ## Rain (M09.3, D-43) arrives the same way, as a number: 0..1 dims the sun,
@@ -19,6 +19,10 @@ const NIGHT_SUN := Color(0.4, 0.45, 0.65, 1.0)
 const DAY_AMBIENT := Color(0.85, 0.82, 0.65, 1.0)
 const NIGHT_AMBIENT := Color(0.42, 0.48, 0.62, 1.0)
 const RAIN_SKY := Color(0.42, 0.46, 0.5, 1.0)
+## The fog's colour follows the light too (2026-12-02): the Meadow's own fog
+## colour at full day, a deep blue at night, greyed by rain like the sky.
+const DAY_FOG := Color(0.75, 0.82, 0.78, 1.0)
+const NIGHT_FOG := Color(0.07, 0.09, 0.15, 1.0)
 ## At full rain: the sun keeps this share of its energy, the ambient light
 ## this share, and the sky moves this far towards RAIN_SKY.
 const RAIN_SUN_KEEP := 0.45
@@ -45,6 +49,7 @@ func apply_time(day_fraction: float, rain: float = 0.0) -> void:
 		env.background_color = DAY_SKY.lerp(NIGHT_SKY, 1.0 - brightness).lerp(RAIN_SKY * brightness, RAIN_SKY_BLEND * rain)
 		env.ambient_light_energy = clamp(0.2 + height_factor * 0.55, 0.1, 0.75) * lerpf(1.0, RAIN_AMBIENT_KEEP, rain)
 		env.ambient_light_color = DAY_AMBIENT.lerp(NIGHT_AMBIENT, 1.0 - brightness)
+		env.fog_light_color = DAY_FOG.lerp(NIGHT_FOG, 1.0 - brightness).lerp(RAIN_SKY * brightness, RAIN_SKY_BLEND * rain)
 
 func _sun_color(height_factor: float) -> Color:
 	if height_factor > 0.3:

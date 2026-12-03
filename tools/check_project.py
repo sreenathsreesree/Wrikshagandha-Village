@@ -977,9 +977,9 @@ if found_al != AUTOLOADS:
 # Deliberate-change pins: files a milestone promised not to touch. Changing
 # one is allowed only on purpose — update its pin in the same commit and
 # say why in the plan.
-PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/input_manager.gd": "9a1a7d769e6c97cf",
-          "scripts/camera/follow_camera.gd": "994ab800f629ce00", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
-          "scenes/player/Player.tscn": "815b6bcf1df69d36", "scenes/ui/HUD.tscn": "41ce37e770a448a7",
+PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/input_manager.gd": "295248f70f292842",
+          "scripts/camera/follow_camera.gd": "bd2c2652d7e7c05c", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
+          "scenes/player/Player.tscn": "815b6bcf1df69d36", "scenes/ui/HUD.tscn": "f5e30795c4bcb586",
           # M03.2 must not pull M03.3 forward: farm, save and game-state code untouched.
           # (HUD.tscn re-pinned deliberately by M04.5: Inventory button + screen;
           #  and by M06.3: the top-anchored top bar, bottom-right thumb buttons, the shared theme.)
@@ -1008,12 +1008,23 @@ PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/inpu
           #  bounds, FOV and the CAM_BEHAVIOUR lines are unchanged. InputManager reports a lone world finger past a tap as
           #  world_dragged and, while Main has turned the joystick off (seated), lets no finger become the joystick; tap
           #  routing (TAP_ROUTING) is unchanged.)
+          # (follow_camera.gd and input_manager.gd re-pinned deliberately on 2026-12-03, developer-requested free seated orbit:
+          #  seated, a one-finger drag orbits — yaw all the way round for the spot's 180° limit, pitch (the spring arm's
+          #  rotation.x, written only by _set_pitch()) within -80°…+15° — a two-finger drag pans the look-at point
+          #  (InputManager.world_panned: half a moving finger's step while exactly two are on the world; _set_pan() only; a step
+          #  that would put the pivot inside the world is refused),
+          #  pinch stays within the spot's 3.5–12 m, and a sphere swept along the arm (world layer only) eases the camera in
+          #  when obstructed and back out when clear; its queries never hit the player it follows. The first orbit or pan eases the
+          #  spot's framing offset to the centre (_centre_framing; a lens shift would carry a low camera underground); the release restores it. Every settle and release eases yaw (the short way: the orbit keeps it within ±180° of the base), pitch and pan back to
+          #  the captured base. Standing nothing changed: no collision (D-29), zoom 7–15 m, tap routing unchanged.)
           # (input_manager.gd re-pinned deliberately by the R3 input audit, developer-requested: a lone world finger past a
           #  tap's reach stays the drag until it lifts (_drag_index, reset in _track_touch) so its way back is reported too, and
           #  while the joystick is off (seated) its tap start is dropped — a look-around that ends near where it began is never
           #  a tap that stands the player; standing behaviour and TAP_ROUTING unchanged.)
           # (HUD.tscn re-pinned deliberately by R4 (D-62), developer-approved: a hidden MuteButton beside the StandUpButton,
           #  directly under the HUD and outside the quieted groups — the seated ambience's session-only mute toggle.)
+          # (HUD.tscn re-pinned deliberately on 2026-12-02, developer-requested: a fifth top-bar button, ⚙ Options, and the
+          #  OptionsScreen sheet — World Settings' Time of Day slider and Fixed time, session-only (TimePreview, never saved).)
           # (FollowCamera.tscn re-pinned deliberately by M07.3 (D-29): the SpringArm3D ignores geometry,
           #  collision_mask = 0 — the camera no longer collapses against the house or the monolith.)
           # (FarmManager and SaveManager re-pinned deliberately by M04.2: seeds/basket -> ItemStore, save v2;
@@ -1183,7 +1194,7 @@ else:
 if re.search(r"\bMeadow|AreaCameraBounds|get_nodes_in_group|get_tree\(|\b(32|64)(\.0)?\b", code_only(cam_src)):
     err(f"{CAM_GD}: the camera knows no area — no Meadow sizes, no lookups; bounds come only from set_bounds()")
 cpp = code_only(func_body(cam_src, "_physics_process") or "")
-if "var desired_position := _clamp_to_bounds(target_position + look_ahead)" not in cpp or \
+if "var desired_position := _clamp_to_bounds(target_position + look_ahead + _pan)" not in cpp or \
    re.search(r"get_node|get_nodes_in_group|find_|_bounds\s*=|_has_bounds\s*=", cpp):
     err(f"{CAM_GD}: _physics_process() clamps the followed point with the stored bounds and never looks them up")
 CAM_BEHAVIOUR = ["var velocity_estimate := (target_position - _last_target_position) / maxf(delta, 0.0001)",
@@ -1234,17 +1245,27 @@ zmin, zmax = const_val(cam_src, "ZOOM_MIN_DISTANCE"), const_val(cam_src, "ZOOM_M
 arm = re.search(r'\[node name="SpringArm3D"[^\]]*\][^\[]*?spring_length = ([0-9.]+)', open("scenes/camera/FollowCamera.tscn", encoding="utf-8").read())
 if zmin is None or zmax is None or not (0 < zmin < zmax) or not arm or not (zmin <= float(arm.group(1)) <= zmax):
     err(f"{CAM_GD}: explicit zoom limits ZOOM_MIN_DISTANCE < ZOOM_MAX_DISTANCE around the scene's spring_length ({zmin}, {zmax}, {arm.group(1) if arm else None})")
-if "_spring_arm.spring_length = clampf(distance, ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE)" not in (func_body(cam_src, "set_zoom_distance") or ""):
-    err(f"{CAM_GD}: set_zoom_distance() clamps to [ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE]")
+# (2026-12-03, developer-requested seated orbit: the zoom is _zoom_distance; seated, the spot's range may come closer
+#  than ZOOM_MIN_DISTANCE; the arm is the zoom or, seated, less while an obstruction holds the camera in.)
+szd = code_only(func_body(cam_src, "set_zoom_distance") or "")
+if "var nearest := minf(ZOOM_MIN_DISTANCE, _settle_zoom_range.x) if _settle_active else ZOOM_MIN_DISTANCE" not in szd \
+   or "_zoom_distance = clampf(distance, nearest, ZOOM_MAX_DISTANCE)" not in szd or not szd.rstrip().endswith("_apply_arm_length()"):
+    err(f"{CAM_GD}: set_zoom_distance() clamps to [ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE] (seated: from the spot's nearer minimum)")
 zb = code_only(func_body(cam_src, "zoom_by") or "")
-if not re.search(r"if _spring_arm == null or not is_finite\(factor\) or factor <= 0\.0:\s*return\s*set_zoom_distance\(_spring_arm\.spring_length \* factor\)", zb):
+if not re.search(r"if _spring_arm == null or not is_finite\(factor\) or factor <= 0\.0:\s*return\s*set_zoom_distance\(_zoom_distance \* factor\)", zb):
     err(f"{CAM_GD}: zoom_by() scales the distance by a valid factor through set_zoom_distance()")
 arm_writers = sorted({(f, fn) for f, s2 in scripts.items() for fn in re.findall(r"^func (\w+)\(", s2, re.M)
                       if re.search(r"spring_length\s*=[^=]|\.set_length\(|\bspring_length\s*[-+*/]=", code_only(func_body(s2, fn) or ""))})
-if arm_writers != [(CAM_GD, "set_zoom_distance")]:
-    err(f"the camera distance is written only by FollowCamera.set_zoom_distance() (found {arm_writers})")
-if re.search(r"spring_length|zoom|ZOOM", code_only(func_body(cam_src, "_physics_process") or "")):
-    err(f"{CAM_GD}: no zoom work per frame — zoom changes only on input")
+zd_writers = sorted({fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\b_zoom_distance\s*=[^=]", code_only(func_body(cam_src, fn) or ""))})
+if arm_writers != [(CAM_GD, "_apply_arm_length")] or zd_writers != ["_ready", "set_zoom_distance"] \
+   or "_spring_arm.spring_length = minf(_zoom_distance, _clear_distance)" not in code_only(func_body(cam_src, "_apply_arm_length") or ""):
+    err(f"the camera distance is written only by FollowCamera.set_zoom_distance(); the arm only by _apply_arm_length() — the zoom, or less while seated collision holds it in (found {arm_writers}, {zd_writers})")
+if re.search(r"spring_length|zoom|ZOOM", code_only(func_body(cam_src, "_physics_process") or "")) \
+   or re.search(r"set_zoom_distance|_zoom_distance\s*=[^=]", code_only(func_body(cam_src, "_update_collision") or "")) \
+   or not re.search(r"if not _settle_active:\s*if _clear_distance != INF:\s*_clear_distance = INF\s*_apply_arm_length\(\)\s*return", code_only(func_body(cam_src, "_update_collision") or "")) \
+   or "query.collision_mask = PhysicsLayers.WORLD" not in code_only(func_body(cam_src, "_world_query") or "") \
+   or "var query := _world_query(_spring_arm.global_position)" not in code_only(func_body(cam_src, "_unobstructed_distance") or ""):
+    err(f"{CAM_GD}: no zoom work per frame — zoom changes only on input; per frame only the seated collision (world layer only) shortens the arm, and standing it holds nothing (D-29)")
 zem = [(f, len(re.findall(r"zoom_requested\.emit\(", code_only(s2)))) for f, s2 in scripts.items()]
 zem = [z for z in zem if z[1]]
 if zem != [(IM, 2)]:
@@ -2471,12 +2492,24 @@ def obstacle_ok(txt, name="NavigationObstacle3D"):
 if not obstacle_ok(hp):
     err("scenes/world/props/HousePlaceholder.tscn: a NavigationObstacle3D carves the house out of the navigation mesh (affect + carve, no avoidance)")
 pw = open("scenes/world/props/PondWater.tscn", encoding="utf-8").read()
+tw_path = "scenes/world/terrain/StageAWater.tscn"      # generated by tools/art/generate_terrain.gd
+tw = re.sub(r" unique_id=\d+", "", open(tw_path, encoding="utf-8").read()) if os.path.exists(tw_path) else ""
+if not obstacle_ok(tw) or not re.search(r'^\[node name="PondCore" type="StaticBody3D" parent="\."\]', tw, re.M) or tw.count('type="CollisionShape3D"') != 1 \
+   or 'path="res://assets/organic/terrain/stage_a_pond_core.res"' not in tw or "StaticBody3D" in tw.split('[node name="PondCore"')[0] \
+   or '[node name="StageAWater" parent="Terrain/Ground" instance=ExtResource("terrain_water")]' not in open(MEADOW_SCENE, encoding="utf-8").read():
+    err(f"{tw_path}: the terrain's pond has one blocked deep core (PondCore + a carving NavigationObstacle3D, as the Meadow's pond, D-28), its water no collider, under Terrain/Ground")
 if not obstacle_ok(pw) or not re.search(r'^\[node name="Core" type="StaticBody3D" parent="\."\]', pw, re.M) or pw.count('type="CollisionShape3D"') != 1:
     err("scenes/world/props/PondWater.tscn: the pond has one blocked inner core (a StaticBody3D Core + a carving NavigationObstacle3D) — O-07B, never a solid pond")
 rim = [(a["name"].strip('"'), b) for k, a, b in msecs if k == "node" and a.get("parent", "").strip('"') == "WorldRim"]
 rim_root = [b for k, a, b in msecs if k == "node" and a["name"].strip('"') == "WorldRim" and a.get("parent", "").strip('"') == "." and a.get("type", "").strip('"') == "StaticBody3D"]
 if len(rim_root) != 1 or sorted(n for n, _ in rim) != ["East", "North", "South", "West"] or re.search(r"^script = ", "".join(b for _, b in rim) + (rim_root[0] if rim_root else ""), re.M):
     err(f"{MEADOW_SCENE}: one WorldRim StaticBody3D with four collision walls (North/South/West/East), no script")
+# Village Terrain package (2026-12-02): its plateaus reach 7.2 m at the footprint's edges, so every rim wall stands
+# from y 0 to 10 m (above the highest edge ground by more than the player's 1.3 m height).
+rim_heights = re.findall(r'\[sub_resource type="BoxShape3D" id="BoxShape3D_rim_[xz]"\]\nsize = Vector3\([^,]+, ([0-9.]+), [^)]+\)', open(MEADOW_SCENE, encoding="utf-8").read())
+rim_y = re.findall(r'\[node name="(?:North|South|West|East)" type="CollisionShape3D" parent="WorldRim"\]\nposition = Vector3\([^,]+, ([0-9.]+), [^)]+\)', open(MEADOW_SCENE, encoding="utf-8").read())
+if rim_heights != ["10", "10"] or rim_y != ["5", "5", "5", "5"]:
+    err(f"{MEADOW_SCENE}: the WorldRim walls are 10 m tall from the ground up (the terrain's edges reach 7.2 m) — found heights {rim_heights}, centres {rim_y}")
 notes.append(f"slice navigation and bounds (M07.3): camera arm ignores geometry; house + pond core carve the navigation mesh; WorldRim walls {sorted(n for n, _ in rim)}")
 
 # ------------------------------------------------------------ landscape orientation (M07.4, D-30)
@@ -2563,11 +2596,11 @@ if 'type="MarginContainer"' not in ta[0] or prop(ta[1], "anchor_right") != "1.0"
    or any(prop(hud_nodes.get(k, ("", ""))[1], "size_flags_vertical") != "0" for k in ("TopArea/TopColumn", "TopArea/TopColumn/TopBar")):
     err("scenes/ui/HUD.tscn: the top bar is anchored to the top edge (TopArea: top-wide, growing down) and never stretched vertically (TopColumn/TopBar shrink)")
 if set(k for k in hud_nodes if k.startswith("TopArea/TopColumn/TopBar/MenuButtons/")) != \
-   {f"TopArea/TopColumn/TopBar/MenuButtons/{b}" for b in ("CollectionButton", "JournalButton", "DailyButton", "MovementButton")} \
+   {f"TopArea/TopColumn/TopBar/MenuButtons/{b}" for b in ("CollectionButton", "JournalButton", "DailyButton", "MovementButton", "OptionsButton")} \
    or {k for k in hud_nodes if k.startswith("ScreenButtons/")} != {"ScreenButtons/BasketButton", "ScreenButtons/InventoryButton"} \
    or prop(hud_nodes.get("ScreenButtons", ("", ""))[1], "anchor_left") != "1.0" or prop(hud_nodes.get("ScreenButtons", ("", ""))[1], "anchor_top") != "1.0" \
    or prop(hud_nodes.get("ScreenButtons/BasketButton", ("", ""))[1], "visible") != "false":
-    err("scenes/ui/HUD.tscn: 📚 📖 ⭐ 🕹 in the top bar; 🧺 (hidden until produce) and 🎒 anchored bottom-right")
+    err("scenes/ui/HUD.tscn: 📚 📖 ⭐ 🕹 ⚙ in the top bar; 🧺 (hidden until produce) and 🎒 anchored bottom-right")
 for k in ("TopArea", "TopArea/TopColumn", "TopArea/TopColumn/TopBar", "TopArea/TopColumn/TopBar/PointsPill",
           "TopArea/TopColumn/TopBar/MenuButtons", "TopArea/TopColumn/NotificationRoot", "ScreenButtons"):
     if prop(hud_nodes.get(k, ("", ""))[1], "mouse_filter") != "2":
@@ -2651,9 +2684,9 @@ for f in ("scripts/ui/collection_screen.gd", "scripts/ui/journal_screen.gd"):
     if "card.mouse_filter = Control.MOUSE_FILTER_PASS" not in scripts.get(f, ""):
         err(f"{f}: its cards pass drags through to the scrolling column (MOUSE_FILTER_PASS)")
 sa2 = code_only(func_body(scripts.get("scripts/ui/hud.gd", ""), "_apply_safe_area") or "")
-if "for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen]:" not in sa2 \
+if "for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen, options_screen]:" not in sa2 \
    or not all(f"sheet.offset_{side} = " in sa2 for side in ("left", "top", "right", "bottom")):
-    err("scripts/ui/hud.gd: every modal sheet (Collection, Journal, Daily, Basket, Inventory) keeps clear of the safe area's insets")
+    err("scripts/ui/hud.gd: every modal sheet (Collection, Journal, Daily, Basket, Inventory, Options) keeps clear of the safe area's insets")
 notes.append("landscape UI pass (M07.4a): Collection/Journal/Daily on the shared theme, display-only, spoiler-free, scroll-friendly; sheets in the safe area")
 
 # ------------------------------------------------------------ landscape seed picker (M07.4b, D-26/D-30)
@@ -3546,16 +3579,17 @@ for path in sorted(glob.glob("scenes/**/*.tscn", recursive=True) + glob.glob("da
 ws_code = code_only(scripts.get(WS_GD, ""))
 ws_fn = {m.group(1): m.group(0) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", ws_code, re.M | re.S)}
 if not re.search(r"func _ready\(\) -> void:\s*time_of_day\.add_to_group\(TIME_GROUP\)\s*time_of_day\.set_process\(false\)\s*"
-                 r"time_of_day\.day_fraction = WorldClock\.get_fraction\(\)\s*_phase = time_of_day\.get_phase_for_fraction\(time_of_day\.day_fraction\)\s*"
-                 r"weather_controller\.apply_time\(WorldClock\.get_day\(\), time_of_day\.day_fraction\)\s*$", ws_fn.get("_ready", "")) \
-   or not re.search(r"func _process\(delta: float\) -> void:\s*WorldClock\.advance\(delta\)\s*_present_time\(\)\s*$", ws_fn.get("_process", "")) \
-   or not re.search(r"func _present_time\(\) -> void:\s*var fraction := WorldClock\.get_fraction\(\)\s*time_of_day\.day_fraction = fraction\s*"
-                    r"weather_controller\.apply_time\(WorldClock\.get_day\(\), fraction\)\s*"  # M09.3 (D-43): the weather is given the clock, before time_updated
+                 r"time_of_day\.day_fraction = TimePreview\.presented\(WorldClock\.get_fraction\(\)\)\s*_phase = time_of_day\.get_phase_for_fraction\(time_of_day\.day_fraction\)\s*"
+                 r"weather_controller\.apply_time\(WorldClock\.get_day\(\), WorldClock\.get_fraction\(\)\)\s*$", ws_fn.get("_ready", "")) \
+   or not re.search(r"func _process\(delta: float\) -> void:\s*if not TimePreview\.fixed:\s*WorldClock\.advance\(delta\)\s*_present_time\(\)\s*$", ws_fn.get("_process", "")) \
+   or not re.search(r"func _present_time\(\) -> void:\s*var fraction := TimePreview\.presented\(WorldClock\.get_fraction\(\)\)\s*time_of_day\.day_fraction = fraction\s*"
+                    r"weather_controller\.apply_time\(WorldClock\.get_day\(\), WorldClock\.get_fraction\(\)\)\s*"  # M09.3 (D-43): the weather is given the clock, before time_updated
                     r"time_of_day\.time_updated\.emit\(fraction\)\s*var phase := time_of_day\.get_phase_for_fraction\(fraction\)\s*"
                     r"if phase != _phase:\s*_phase = phase\s*time_of_day\.phase_changed\.emit\(phase\)\s*$", ws_fn.get("_present_time", "")) \
    or "wildlife_controller.set_time_phase(_phase)" not in ws_fn.get("configure", "") or "WorldClock" in ws_fn.get("configure", ""):
-    err(f"{WS_GD}: WorldSimulation drives the clock — _ready switches TimeOfDay's own advance off and gives it the clock's fraction; "
-        "_process advances WorldClock and presents it (the weather given the day and fraction first, M09.3; time_updated every frame, phase_changed when the fraction's phase changes); configure() never touches the clock")
+    err(f"{WS_GD}: WorldSimulation drives the clock — _ready switches TimeOfDay's own advance off and gives it the clock's fraction "
+        "(or, while the Time of Day preview is fixed, TimePreview's chosen time; the weather always the clock's); "
+        "_process advances WorldClock unless the preview is fixed, and presents it (the weather given the day and fraction first, M09.3; time_updated every frame, phase_changed when the fraction's phase changes); configure() never touches the clock")
 adv_sites, emits, writes = [], [], []
 # (M15.3) The two old-save fixture tools read the clock only to compare a loaded save with what the old version held
 # (save_fixture_check.gd), or advance it inside an exported historical tree, never this project
@@ -3989,7 +4023,7 @@ rs_code = code_only(rs_src)
 rs_fn = {m.group(1): m.group(0) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", rs_code, re.M | re.S)}
 rs_exports = re.findall(r"^@export(?:_range\(([^)]*)\))? var (\w+)(?:: (\w+))? :?= (.+)$", rs_src, re.M)
 RS_EXPORTS = [("7.0, 10.0", "settle_distance", "float"), ("", "framing_offset", ""), ("", "seated_zoom_range", ""),
-              ("0.0, 45.0", "seated_yaw_limit_degrees", "float"), ("1.0, 2.0", "settle_seconds", "float"), ("1.0, 2.0", "release_seconds", "float")]
+              ("0.0, 180.0", "seated_yaw_limit_degrees", "float"), ("1.0, 2.0", "settle_seconds", "float"), ("1.0, 2.0", "release_seconds", "float")]
 rs_vals = {n: v for _, n, _, v in rs_exports}
 def _rs_num(v):
     try: return float(v)
@@ -3997,8 +4031,9 @@ def _rs_num(v):
 rs_off = re.fullmatch(r"Vector2\((-?[\d.]+), (-?[\d.]+)\)", rs_vals.get("framing_offset", ""))
 rs_zr = re.fullmatch(r"Vector2\(([\d.]+), ([\d.]+)\)", rs_vals.get("seated_zoom_range", ""))
 # D-62 (R2) decides the seated view: start at 8 m, pinch within 7–10 m (inside P-03's 7–15 m).
-rs_seated_ok = rs_zr is not None and (float(rs_zr.group(1)), float(rs_zr.group(2))) == (7.0, 10.0) and _rs_num(rs_vals.get("settle_distance", "")) == 8.0 \
-               and _rs_num(rs_vals.get("seated_yaw_limit_degrees", "")) == 45.0   # D-62 R3: seated yaw within ±45°
+# 2026-12-03 (developer-requested free seated orbit): pinch within 3.5–12 m, the yaw all the way round (180°).
+rs_seated_ok = rs_zr is not None and (float(rs_zr.group(1)), float(rs_zr.group(2))) == (3.5, 12.0) and _rs_num(rs_vals.get("settle_distance", "")) == 8.0 \
+               and _rs_num(rs_vals.get("seated_yaw_limit_degrees", "")) == 180.0
 if not re.search(r"^extends Interactable\s*\nclass_name RestSpot", rs_src, re.M) \
    or [(r, n, t) for r, n, t, _ in rs_exports] != RS_EXPORTS \
    or not (7.0 <= (_rs_num(rs_vals.get("settle_distance", "")) or 0) <= 15.0) or not rs_seated_ok \
@@ -4013,7 +4048,7 @@ if not re.search(r"^extends Interactable\s*\nclass_name RestSpot", rs_src, re.M)
    or not re.search(r"_occupied = occupied\s*$", rs_fn.get("set_occupied", "")) or rs_code.count("_occupied =") != 1 \
    or re.search(r"monitorable\s*=", rs_code):
     err(f"{RS_GD}: RestSpot extends Interactable with exactly the preset exports (seated start 8 m inside a seated zoom range "
-        f"of 7–10 m and a seated yaw limit of 45° — D-62 —, framing offset within 2.5 m, ease times 1–2 s), persistent, in the rest_spot group; interact() refuses and no verb is offered while "
+        f"of 3.5–12 m and a free seated orbit, yaw limit 180° — D-62, 2026-12-03 —, framing offset within 2.5 m, ease times 1–2 s), persistent, in the rest_spot group; interact() refuses and no verb is offered while "
         f"occupied, otherwise it only asks to be sat on; occupied only through set_occupied(), which never touches "
         f"availability — the occupied seat stays tappable so the Player can ignore it (D-48, D-49, D3, D-56)")
 m = re.search(r"\b(PointsManager|Wallet|Market|Inventory|DiscoveryManager|DiscoveryDatabase|JournalManager|CollectionManager|"
@@ -4082,26 +4117,37 @@ if seated_setters != ["_finish_navigation"] \
 cam_fn = {fn: code_only(func_body(cam_src, fn) or "") for fn in ("settle", "release", "_ease_to", "_finish_ease", "zoom_by", "_zoom_seated")}
 if not re.search(r"func zoom_by\(factor: float\) -> void:\s*if _settle_active:\s*_zoom_seated\(factor\)\s*return", cam_fn["zoom_by"]) \
    or not re.search(r"func _zoom_seated\(factor: float\) -> void:\s*if _settle_tween != null or _spring_arm == null or not is_finite\(factor\) or factor <= 0\.0:\s*return\s*"
-                    r"set_zoom_distance\(clampf\(_spring_arm\.spring_length \* factor, _settle_zoom_range\.x, _settle_zoom_range\.y\)\)\s*$", cam_fn["_zoom_seated"]) \
+                    r"set_zoom_distance\(clampf\(_zoom_distance \* factor, _settle_zoom_range\.x, _settle_zoom_range\.y\)\)\s*$", cam_fn["_zoom_seated"]) \
    or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if "_zoom_seated(" in code_only(func_body(cam_src, fn) or "").split("\n", 1)[-1]] != ["zoom_by"] \
    or not re.search(r"func settle\(distance: float, framing_offset: Vector2, zoom_range: Vector2, yaw_limit_degrees: float, seconds: float\) -> void:", cam_fn["settle"]) \
    or not re.search(r"if not _settle_active:\s*_settle_active = true\s*_base_distance = get_zoom_distance\(\)\s*_base_offset = Vector2\(_camera\.h_offset, _camera\.v_offset\)\s*"
-                    r"_base_yaw = rotation\.y\s*_settle_zoom_range = zoom_range\s*_settle_yaw_limit = deg_to_rad\(yaw_limit_degrees\)\s*"
+                    r"_base_yaw = rotation\.y\s*_base_pitch = _spring_arm\.rotation\.x\s*_settle_zoom_range = zoom_range\s*_settle_yaw_limit = deg_to_rad\(yaw_limit_degrees\)\s*"
                     r"_ease_to\(distance, framing_offset, seconds, false\)", cam_fn["settle"]) \
    or "_settle_tween.tween_method(_set_yaw, rotation.y, _base_yaw, seconds)" not in cam_fn["_ease_to"] \
-   or not re.search(r"_camera\.v_offset = framing_offset\.y\s*_set_yaw\(_base_yaw\)\s*if ending:", cam_fn["_finish_ease"]) \
-   or not re.search(r"func yaw_by\(drag: Vector2\) -> void:\s*if not _settle_active or _settle_tween != null or not drag\.is_finite\(\):\s*return\s*"
-                    r"var turn := clampf\(rotation\.y - _base_yaw \+ deg_to_rad\(drag\.x \* SEATED_YAW_DEGREES_PER_PIXEL\), -_settle_yaw_limit, _settle_yaw_limit\)\s*"
-                    r"_set_yaw\(_base_yaw \+ turn\)\s*$", code_only(func_body(cam_src, "yaw_by") or "")) \
+   or not re.search(r"_camera\.v_offset = framing_offset\.y\s*_set_yaw\(_base_yaw\)\s*_set_pitch\(_base_pitch\)\s*_set_pan\(Vector3\.ZERO\)\s*if ending:", cam_fn["_finish_ease"]) \
+   or "_settle_tween.tween_method(_set_pitch, _spring_arm.rotation.x, _base_pitch, seconds)" not in cam_fn["_ease_to"] \
+   or "_settle_tween.tween_method(_set_pan, _pan, Vector3.ZERO, seconds)" not in cam_fn["_ease_to"] \
+   or not re.search(r"func orbit_by\(drag: Vector2\) -> void:\s*if not _settle_active or _settle_tween != null or not drag\.is_finite\(\):\s*return\s*"
+                    r"_centre_framing\(\)\s*var turn := rotation\.y - _base_yaw \+ deg_to_rad\(drag\.x \* SEATED_YAW_DEGREES_PER_PIXEL\)\s*"
+                    r"if _settle_yaw_limit >= PI:\s*turn = wrapf\(turn, -PI, PI\)\s*else:\s*turn = clampf\(turn, -_settle_yaw_limit, _settle_yaw_limit\)\s*"
+                    r"_set_yaw\(_base_yaw \+ turn\)\s*var pitch := _spring_arm\.rotation\.x \+ deg_to_rad\(drag\.y \* SEATED_PITCH_DEGREES_PER_PIXEL\)\s*"
+                    r"_set_pitch\(clampf\(pitch, deg_to_rad\(SEATED_PITCH_MIN_DEGREES\), deg_to_rad\(SEATED_PITCH_MAX_DEGREES\)\)\)\s*$", code_only(func_body(cam_src, "orbit_by") or "")) \
+   or not re.search(r"func pan_by\(drag: Vector2\) -> void:\s*if not _settle_active or _settle_tween != null or not drag\.is_finite\(\):\s*return\s*_centre_framing\(\)", code_only(func_body(cam_src, "pan_by") or "")) \
+   or not re.search(r"if _framing_tween != null:\s*_framing_tween\.kill\(\)\s*_framing_tween = null", cam_fn["_ease_to"]) \
+   or sorted(fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if "_centre_framing()" in code_only(func_body(cam_src, fn) or "").split("\n", 1)[-1]) != ["orbit_by", "pan_by"] \
+   or not -90.0 < (const_val(cam_src, "SEATED_PITCH_MIN_DEGREES") or 0) < (const_val(cam_src, "SEATED_PITCH_MAX_DEGREES") or 0) < 45.0 \
+   or not re.search(r"func _set_pitch\(pitch: float\) -> void:\s*_spring_arm\.rotation\.x = pitch\s*$", code_only(func_body(cam_src, "_set_pitch") or "")) \
+   or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\b_pan\s*=[^=]", code_only(func_body(cam_src, fn) or ""))] != ["_set_pan"] \
+   or code_only(cam_src).count("_base_pitch =") != 1 \
    or not re.search(r"func _set_yaw\(yaw: float\) -> void:\s*rotation\.y = yaw\s*$", code_only(func_body(cam_src, "_set_yaw") or "")) \
-   or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\brotation\w*(\.\w+)?\s*=[^=]|rotate\w*\(|look_at\(|\bbasis\s*=|\btransform\s*=", code_only(func_body(cam_src, fn) or ""))] != ["_set_yaw"] \
+   or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\brotation\w*(\.\w+)?\s*=[^=]|rotate\w*\(|look_at\(|\bbasis\s*=|(?<!query\.)\btransform\s*=", code_only(func_body(cam_src, fn) or ""))] != ["_set_yaw", "_set_pitch"] \
    or code_only(cam_src).count("_base_yaw =") != 1 or code_only(cam_src).count("_settle_yaw_limit =") != 1 \
    or not 0.0 < (const_val(cam_src, "SEATED_YAW_DEGREES_PER_PIXEL") or 0) <= 0.5 \
    or code_only(cam_src).count("_settle_zoom_range =") != 1 \
    or not re.search(r"if not _settle_active:\s*return\s*_ease_to\(_base_distance, _base_offset, seconds, true\)", cam_fn["release"]) \
    or "tween_method(set_zoom_distance, get_zoom_distance(), distance, seconds)" not in cam_fn["_ease_to"] \
    or "_settle_tween.kill()" not in cam_fn["_ease_to"] \
-   or not re.search(r"set_zoom_distance\(distance\)\s*_camera\.h_offset = framing_offset\.x\s*_camera\.v_offset = framing_offset\.y\s*_set_yaw\(_base_yaw\)\s*if ending:\s*_settle_active = false\s*settle_ended\.emit\(\)\s*$", cam_fn["_finish_ease"]) \
+   or not re.search(r"set_zoom_distance\(distance\)\s*_camera\.h_offset = framing_offset\.x\s*_camera\.v_offset = framing_offset\.y\s*_set_yaw\(_base_yaw\)\s*_set_pitch\(_base_pitch\)\s*_set_pan\(Vector3\.ZERO\)\s*if ending:\s*_settle_active = false\s*settle_ended\.emit\(\)\s*$", cam_fn["_finish_ease"]) \
    or code_only(cam_src).count("settle_ended.emit(") != 1 or not re.search(r"^signal settle_ended$", cam_src, re.M) \
    or sorted(fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"_base_distance =|_base_offset =", code_only(func_body(cam_src, fn) or ""))) != ["settle"] \
    or re.search(r"\brotation\w*\s*=|rotate\w*\(|look_at\(|\bbasis\s*=|projection|PROJECTION_ORTHOGONAL|\bfov\s*=", "\n".join(cam_fn.values())):
@@ -4158,8 +4204,12 @@ if _callers(r"\bset_movement_locked\((\w+)\)", (PL,)) != [(MAIN_GD, "_on_camera_
    or not re.search(r"func _on_camera_released\(\) -> void:\s*player\.set_movement_locked\(false\)\s*hud\.set_movement_control_suppressed\(false\)\s*"
                     r"InputManager\.set_joystick_enabled\(true\)\s*$", mf["_on_camera_released"]) \
    or _callers(r"\bset_joystick_enabled\((\w+)\)", (IM,)) != [(MAIN_GD, "_on_camera_released", "true"), (MAIN_GD, "_on_player_state_changed", "false")] \
-   or "InputManager.world_dragged.connect(follow_camera.yaw_by)" not in mf["_ready"] \
-   or [f for f, s2 in scripts.items() if re.search(r"\byaw_by\b", code_only(s2)) and f != CAM_GD] != [MAIN_GD] or code_only(main_src).count("yaw_by") != 1 \
+   or "InputManager.world_dragged.connect(follow_camera.orbit_by)" not in mf["_ready"] \
+   or [f for f, s2 in scripts.items() if re.search(r"\borbit_by\b", code_only(s2)) and f != CAM_GD] != [MAIN_GD] or code_only(main_src).count("orbit_by") != 1 \
+   or "InputManager.world_panned.connect(follow_camera.pan_by)" not in mf["_ready"] \
+   or [f for f, s2 in scripts.items() if re.search(r"\bpan_by\b", code_only(s2)) and f != CAM_GD] != [MAIN_GD] or code_only(main_src).count("pan_by") != 1 \
+   or [f for f, s2 in scripts.items() if "world_panned.emit(" in code_only(s2)] != [IM] \
+   or not re.search(r"if _world_touches\.size\(\) != 2 or not _world_touches\.has\(index\):\s*return\s*var previous: Vector2 = _world_touches\[index\]\s*world_panned\.emit\(\(screen_position - previous\) / 2\.0\)\s*$", code_only(func_body(im_src, "_track_pan") or "")) \
    or [f for f, s2 in scripts.items() if "world_dragged.emit(" in code_only(s2)] != [IM] \
    or "follow_camera.settle_ended.connect(_on_camera_released)" not in mf["_ready"] or "hud.stand_up_requested.connect(_on_stand_up_requested)" not in mf["_ready"] \
    or not re.search(r"hud\.set_quiet\(true\)\s*player\.set_movement_locked\(true\)\s*hud\.set_movement_control_suppressed\(true\)\s*"
@@ -4265,7 +4315,7 @@ if "const JOYSTICK_ZONE_FRACTION := 0.5" not in im_src or "const NO_TOUCH := -1"
    or not re.search(r"if touch\.index == _joystick_index:\s*_end_joystick\(\)\s*if not touch\.pressed:\s*return\s*_track_touch\(", im_fn["_unhandled_input"]) \
    or not re.search(r"if drag\.index == _joystick_index:\s*joystick_moved\.emit\(drag\.position\)\s*"
                     r"elif drag\.index == _joystick_candidate and drag\.position\.distance_to\(_joystick_origin\) > TAP_MAX_MOVE:\s*"
-                    r"_start_joystick\(drag\.index, drag\.position\)\s*else:\s*_track_drag\(drag\.index, drag\.position\)\s*_track_pinch\(drag\.index, drag\.position\)", im_fn["_unhandled_input"]) \
+                    r"_start_joystick\(drag\.index, drag\.position\)\s*else:\s*_track_drag\(drag\.index, drag\.position\)\s*_track_pan\(drag\.index, drag\.position\)\s*_track_pinch\(drag\.index, drag\.position\)", im_fn["_unhandled_input"]) \
    or not re.search(r"func set_joystick_enabled\(enabled: bool\) -> void:\s*_joystick_enabled = enabled\s*if not enabled:\s*_end_joystick\(\)\s*$", code_only(func_body(im_src, "set_joystick_enabled") or "")) \
    or not re.search(r"if _world_touches\.size\(\) != 1 or not _world_touches\.has\(index\):\s*return\s*if index != _drag_index:\s*"
                     r"if not _tap_starts\.has\(index\) or screen_position\.distance_to\(_tap_starts\[index\]\[0\]\) <= TAP_MAX_MOVE:\s*return\s*"
@@ -4748,6 +4798,8 @@ notes.append(f"Android export preset (T2): one preset, arm64-v8a, all resources 
 D61_MEADOW_REST = "644723524ad9b0dc"
 D61_MATERIALS = {"Material_ground": "res://shaders/organic_terrain.gdshader", "Material_path": "res://shaders/organic_path.gdshader"}   # ground: the terrain shader since Stage A (it includes organic_ground.gdshaderinc; identical on flat ground at 0)
 def d61_meadow_rest(text):
+    for new, old in PACKAGE_MEADOW_LINES:          # the package integration's lines, mapped back to the Stage A terrain's
+        text = text.replace(new, old, 1)
     for new, old in TERRAIN_MEADOW_LINES:          # the Stage A terrain's lines, mapped back to their A1 Task 1 form
         text = text.replace(new, old, 1)
     text = re.sub(r"\A\[gd_scene load_steps=\d+ format=3\]", "[gd_scene format=3]", text)
@@ -4758,6 +4810,32 @@ def d61_meadow_rest(text):
     for new, old in A1_MEADOW_LINES:
         text = text.replace(new, old, 1)
     return text
+# Village Terrain package integration (developer-requested, 2026-12-02): the ground material samples the package's
+# textures, the terrain's water and pond core (StageAWater) are instanced under the ground, and the rim walls grow to
+# 10 m (the package's plateaus reach 7.2 m at the edges). Exactly these lines are mapped back to their Stage A terrain
+# form first; the lists below then take the scene back to 3f2cfaf.
+PACKAGE_MEADOW_LINES = [
+    ('[gd_scene load_steps=65 format=3]\n',
+     '[gd_scene load_steps=61 format=3]\n'),
+    ('[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]\n[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_BaseColor.jpg" id="terrain_albedo"]\n[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Normal.jpg" id="terrain_normal"]\n[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Roughness.jpg" id="terrain_roughness"]\n[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]\n',
+     '[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]\n'),
+    ('shader = ExtResource("organic_terrain_shader")\nshader_parameter/package_albedo = ExtResource("terrain_albedo")\nshader_parameter/package_normal = ExtResource("terrain_normal")\nshader_parameter/package_roughness = ExtResource("terrain_roughness")\n',
+     'shader = ExtResource("organic_terrain_shader")\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 10, 1)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 6, 1)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 10, 66)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 6, 66)\n'),
+    ('shape = ExtResource("terrain_heightmap")\n\n[node name="StageAWater" parent="Terrain/Ground" instance=ExtResource("terrain_water")]\n',
+     'shape = ExtResource("terrain_heightmap")\n'),
+    ('[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 5, -32.5)\n',
+     '[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, -32.5)\n'),
+    ('[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 5, 32.5)\n',
+     '[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, 32.5)\n'),
+    ('[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 5, 0)\n',
+     '[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 3, 0)\n'),
+    ('[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 5, 0)\n',
+     '[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 3, 0)\n'),
+]
 # Stage A natural terrain (developer-approved, 2026-12-02): the ground becomes the generated terrain (mesh, height-map
 # collider, organic_terrain.gdshader), the rim walls grow to 6 m (the terrain rises to ~4 m at the edges), and the terrain
 # gets its own navigation region (see the navigation pins). Exactly these lines are mapped back to their A1 Task 1 form
@@ -4825,7 +4903,9 @@ if hashlib.sha256(d61_meadow_rest(d61_txt).encode()).hexdigest()[:16] != D61_MEA
 d61_ext = dict((i, p2) for p2, i in re.findall(r'^\[ext_resource type="Shader" path="([^"]+)" id="([^"]+)"\]', d61_txt, re.M))
 for mid, shader in D61_MATERIALS.items():
     blk = re.search(r'^\[sub_resource type="(\w+)" id="%s"\]\n((?:[^\[\n].*\n)*)' % mid, d61_txt, re.M)
-    sm = re.fullmatch(r'shader = ExtResource\("([^"]+)"\)\n', blk.group(2)) if blk else None
+    # the ground material also binds the Village Terrain package's three textures (and nothing else)
+    pkg_tex = "".join(f'shader_parameter/package_{k} = ExtResource("terrain_{k}")\n' for k in ("albedo", "normal", "roughness")) if mid == "Material_ground" else ""
+    sm = re.fullmatch(r'shader = ExtResource\("([^"]+)"\)\n' + re.escape(pkg_tex), blk.group(2)) if blk else None
     if not blk or blk.group(1) != "ShaderMaterial" or not sm or d61_ext.get(sm.group(1)) != shader:
         d61_bad.append(f"{MEADOW_SCENE}: {mid} is a ShaderMaterial on {shader} and nothing else")
     src = shader[len("res://"):]

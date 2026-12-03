@@ -24,6 +24,9 @@ const TIME_GROUP := &"time_of_day"
 ## Weather (M09.3, D-43) is given the clock's day and fraction from here too —
 ## WeatherController never reads WorldClock — before time_updated, so the
 ## lighting already sees the current rain.
+## Time of Day preview (Options → World Settings, TimePreview): while it is
+## fixed, the clock is not advanced and TimeOfDay is given the chosen time
+## instead of the clock's; the weather keeps the (waiting) clock's.
 var _phase: String = ""
 
 @onready var time_of_day: TimeOfDay = $TimeOfDay
@@ -38,12 +41,13 @@ var _phase: String = ""
 func _ready() -> void:
 	time_of_day.add_to_group(TIME_GROUP)
 	time_of_day.set_process(false)
-	time_of_day.day_fraction = WorldClock.get_fraction()
+	time_of_day.day_fraction = TimePreview.presented(WorldClock.get_fraction())
 	_phase = time_of_day.get_phase_for_fraction(time_of_day.day_fraction)
-	weather_controller.apply_time(WorldClock.get_day(), time_of_day.day_fraction)
+	weather_controller.apply_time(WorldClock.get_day(), WorldClock.get_fraction())
 
 func _process(delta: float) -> void:
-	WorldClock.advance(delta)
+	if not TimePreview.fixed:
+		WorldClock.advance(delta)
 	_present_time()
 
 func configure(player: Node3D, directional_light: DirectionalLight3D, world_environment: WorldEnvironment) -> void:
@@ -76,9 +80,9 @@ func configure(player: Node3D, directional_light: DirectionalLight3D, world_envi
 ## The clock's fraction into TimeOfDay, as its own frame advance used to:
 ## time_updated every frame, phase_changed when the phase changes.
 func _present_time() -> void:
-	var fraction := WorldClock.get_fraction()
+	var fraction := TimePreview.presented(WorldClock.get_fraction())
 	time_of_day.day_fraction = fraction
-	weather_controller.apply_time(WorldClock.get_day(), fraction)
+	weather_controller.apply_time(WorldClock.get_day(), WorldClock.get_fraction())
 	time_of_day.time_updated.emit(fraction)
 	var phase := time_of_day.get_phase_for_fraction(fraction)
 	if phase != _phase:

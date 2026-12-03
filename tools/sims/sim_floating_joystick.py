@@ -82,7 +82,7 @@ def build(S):
     IM, im_c = gd_port.translate(prepare_im(S["im"]), "InputManager", ext,
                                  ["set_move_vector", "_update_move_vector", "set_movement_mode", "set_tap_to_move", "is_tap_to_move",
                                   "_notification", "_unhandled_input", "_track_touch", "_track_pinch", "_two_finger_distance", "_track_tap",
-                                  "_track_joystick_candidate", "_start_joystick", "_end_joystick", "set_joystick_enabled", "_track_drag"])
+                                  "_track_joystick_candidate", "_start_joystick", "_end_joystick", "set_joystick_enabled", "_track_drag", "_track_pan"])
     JOY, joy_c = gd_port.translate(S["joy"], "VirtualJoystick", {**ext, "InputManager": "IMI"},
                                    ["_on_visibility_changed", "_on_joystick_started", "_ring_centre", "_on_joystick_moved", "_release", "_process"])
     return dict(IM=IM, JOY=JOY, im=im_c, clock=clock, slot=slot)
@@ -101,6 +101,8 @@ class World:
         im.joystick_ended.connect(lambda: w.events.append(("end",)))
         w.drags = []
         im.world_dragged.connect(lambda r: w.drags.append((r.x, r.y)))
+        w.pans = []
+        im.world_panned.connect(lambda r: w.pans.append((r.x, r.y)))
         w.im = im
         j = K["JOY"](); j.base, j.thumb = Ctl((160, 160)), Ctl((70, 70))
         j.shown = True
@@ -267,8 +269,24 @@ def run(S):
     for k in range(1, 6): w.drag(1, 1500 + 20 * k, 600)
     for k in range(1, 6): w.drag(0, 1300 - 20 * k, 600)
     if w.drags or not w.zooms: p_.append(f"two fingers pinch and never drag (drags {w.drags}, zooms {len(w.zooms)})")
+    if abs(sum(x for x, _ in w.pans)) > 1e-9 or abs(sum(y for _, y in w.pans)) > 1e-9:
+        p_.append(f"two fingers spreading apart about a fixed midpoint pan nothing overall ({w.pans})")
     w.up(1, 1600, 600); w.drag(0, 1150, 600)
     if w.drags: p_.append(f"the finger left after a pinch does not drag ({w.drags})")
+    # two-finger pan (2026-12-03): two world fingers moving together report their midpoint's move; one finger, a third
+    # finger and the joystick's finger never pan
+    w = World(K); w.down(0, 1300, 600); w.down(1, 1500, 600)
+    for k in range(1, 6): w.drag(0, 1300 - 12 * k, 600 - 30 * k); w.drag(1, 1500 - 12 * k, 600 - 30 * k)
+    pan = (sum(x for x, _ in w.pans), sum(y for _, y in w.pans))
+    if abs(pan[0] + 60) > 1e-9 or abs(pan[1] + 150) > 1e-9 or w.drags or w.taps or abs(math.prod(w.zooms) - 1.0) > 1e-9:
+        p_.append(f"two fingers moving together pan by their midpoint's move, no drag, tap or net zoom ({pan}, zooms {w.zooms})")
+    n = len(w.pans); w.down(2, 900, 300); w.drag(0, 1200, 400); w.drag(2, 950, 350)
+    if len(w.pans) != n: p_.append(f"three fingers on the world never pan ({w.pans[n:]})")
+    w = World(K); w.down(0, 1200, 600); w.drag(0, 1300, 600); w.drag(0, 1400, 650)
+    if w.pans: p_.append(f"one finger never pans ({w.pans})")
+    w = World(K); w.down(0, 300, 700); w.drag(0, 300 + R, 700); w.down(1, 1400, 600)
+    for k in range(1, 6): w.drag(0, 300 + R + 10 * k, 700)
+    if w.pans: p_.append(f"the joystick's finger and one world finger never pan ({w.pans})")
     # R3 input audit: a quick look-around that comes back near where it began, released at once, is a drag — its way back
     # reported too, so the view ends turned by the net motion — and, seated (joystick off), never a tap; standing, as before
     for seated in (True, False):
@@ -307,6 +325,10 @@ MUTANTS = {
     "im: turning it off keeps one held": mutate("im", "\t_joystick_enabled = enabled\n\tif not enabled:\n\t\t_end_joystick()\n", "\t_joystick_enabled = enabled\n"),
     "im: a pinch finger drags": mutate("im", "\tif _world_touches.size() != 1 or not _world_touches.has(index):", "\tif not _world_touches.has(index):"),
     "im: no world drags": mutate("im", "\t\t\t_track_drag(drag.index, drag.position)\n", ""),
+    "im: no pan": mutate("im", "\t\t\t_track_pan(drag.index, drag.position)\n", ""),
+    "im: the pan reports a finger's whole move": mutate("im", "world_panned.emit((screen_position - previous) / 2.0)", "world_panned.emit(screen_position - previous)"),
+    "im: a lone finger pans": mutate("im", "\tif _world_touches.size() != 2 or not _world_touches.has(index):\n\t\treturn\n\tvar previous: Vector2 = _world_touches[index]\n\tworld_panned", "\tif not _world_touches.has(index):\n\t\treturn\n\tvar previous: Vector2 = _world_touches[index]\n\tworld_panned"),
+    "im: the pan read after the pinch stores the new position": mutate("im", "\t\t\t_track_pan(drag.index, drag.position)\n\t\t\t_track_pinch(drag.index, drag.position)", "\t\t\t_track_pinch(drag.index, drag.position)\n\t\t\t_track_pan(drag.index, drag.position)"),
     "im: a drag reported within a tap's reach": mutate("im", "if not _tap_starts.has(index) or screen_position.distance_to(_tap_starts[index][0]) <= TAP_MAX_MOVE:", "if not _tap_starts.has(index):"),
     "im: a seated drag that comes back taps (before the R3 audit)": mutate("im", "\t\tif not _joystick_enabled:\n\t\t\t_tap_starts.erase(index)\n", ""),
     "im: a drag's way back not reported": mutate("im", "\t\t_drag_index = index\n", "\t\tpass\n"),

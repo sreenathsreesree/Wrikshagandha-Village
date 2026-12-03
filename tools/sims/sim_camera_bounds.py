@@ -25,7 +25,10 @@ CAM, MAIN, MEADOW = _src("scripts", "camera", "follow_camera.gd"), _src("scripts
 def _export(name): return float(re.search(rf"^@export var {name}: float = ([0-9.]+)", CAM, re.M).group(1))
 FOLLOW_SPEED, LOOK_AHEAD, SPEED_REF = _export("follow_speed"), _export("look_ahead_distance"), _export("look_ahead_speed_reference")
 PP = _body(CAM, "_physics_process")
-assert "var desired_position := _clamp_to_bounds(target_position + look_ahead)" in PP
+# (2026-12-03) the seated pan joins the followed point inside the clamp; it is written only by _set_pan(), which only
+# pan_by() (seated) and the settle eases (back to zero) call — so standing it is zero and this model's focus is exact.
+assert "var desired_position := _clamp_to_bounds(target_position + look_ahead + _pan)" in PP
+assert "var _pan := Vector3.ZERO" in CAM and [f for f in re.findall(r"^func (\w+)\(", CAM, re.M) if re.search(r"\b_pan\s*=[^=]", _body(CAM, f))] == ["_set_pan"]
 assert "var smoothing := 1.0 - exp(-follow_speed * delta)" in PP and "global_position = global_position.lerp(desired_position, smoothing)" in PP
 LOOK_MIN_SPEED = float(re.search(r"if horizontal_speed > ([0-9.]+):", PP).group(1))
 assert re.search(r"global_position = _clamp_to_bounds\(target\.global_position\)\s*_has_last_position = false", _body(CAM, "snap_to_target"))

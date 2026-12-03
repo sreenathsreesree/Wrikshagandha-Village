@@ -1,4 +1,4 @@
-[gd_scene load_steps=61 format=3]
+[gd_scene load_steps=65 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/meadow.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/area_entry.gd" id="entry"]
@@ -50,6 +50,10 @@
 [ext_resource type="Shader" path="res://shaders/organic_terrain.gdshader" id="organic_terrain_shader"]
 [ext_resource type="ArrayMesh" path="res://assets/organic/meshes/stage_a_terrain.res" id="terrain_mesh"]
 [ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]
+[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_BaseColor.jpg" id="terrain_albedo"]
+[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Normal.jpg" id="terrain_normal"]
+[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Roughness.jpg" id="terrain_roughness"]
+[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]
 [ext_resource type="Shader" path="res://shaders/organic_path.gdshader" id="organic_path_shader"]
 [ext_resource type="PackedScene" path="res://scenes/world/PondEdge.tscn" id="pond_edge"]
 
@@ -65,6 +69,9 @@ fog_density = 0.009
 
 [sub_resource type="ShaderMaterial" id="Material_ground"]
 shader = ExtResource("organic_terrain_shader")
+shader_parameter/package_albedo = ExtResource("terrain_albedo")
+shader_parameter/package_normal = ExtResource("terrain_normal")
+shader_parameter/package_roughness = ExtResource("terrain_roughness")
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_path"]
 top_radius = 1.0
@@ -76,10 +83,10 @@ radial_segments = 10
 shader = ExtResource("organic_path_shader")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]
-size = Vector3(98, 6, 1)
+size = Vector3(98, 10, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]
-size = Vector3(1, 6, 66)
+size = Vector3(1, 10, 66)
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_meadow"]
 geometry_parsed_geometry_type = 1
@@ -140,6 +147,8 @@ surface_material_override/0 = SubResource("Material_ground")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"]
 position = Vector3(-16, 0, 0)
 shape = ExtResource("terrain_heightmap")
+
+[node name="StageAWater" parent="Terrain/Ground" instance=ExtResource("terrain_water")]
 
 [node name="MoundNorthWest" parent="Terrain" instance=ExtResource("18")]
 position = Vector3(-11, 0, 7)
@@ -918,19 +927,19 @@ size = Vector2(96, 64)
 [node name="WorldRim" type="StaticBody3D" parent="." groups=["terrain_navigation_source"]]
 
 [node name="North" type="CollisionShape3D" parent="WorldRim"]
-position = Vector3(-16, 3, -32.5)
+position = Vector3(-16, 5, -32.5)
 shape = SubResource("BoxShape3D_rim_x")
 
 [node name="South" type="CollisionShape3D" parent="WorldRim"]
-position = Vector3(-16, 3, 32.5)
+position = Vector3(-16, 5, 32.5)
 shape = SubResource("BoxShape3D_rim_x")
 
 [node name="West" type="CollisionShape3D" parent="WorldRim"]
-position = Vector3(-64.5, 3, 0)
+position = Vector3(-64.5, 5, 0)
 shape = SubResource("BoxShape3D_rim_z")
 
 [node name="East" type="CollisionShape3D" parent="WorldRim"]
-position = Vector3(32.5, 3, 0)
+position = Vector3(32.5, 5, 0)
 shape = SubResource("BoxShape3D_rim_z")
 
 [node name="VerticalSlice" type="Node3D" parent="."]

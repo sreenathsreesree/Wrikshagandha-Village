@@ -51,7 +51,8 @@ func _ready() -> void:
 	follow_camera.settle_ended.connect(_on_camera_released)
 	hud.stand_up_requested.connect(_on_stand_up_requested)
 	InputManager.zoom_requested.connect(follow_camera.zoom_by)
-	InputManager.world_dragged.connect(follow_camera.yaw_by)
+	InputManager.world_dragged.connect(follow_camera.orbit_by)
+	InputManager.world_panned.connect(follow_camera.pan_by)
 	AreaRouter.travel_requested.connect(_on_travel_requested)
 	AreaRouter.notify_arrived(area.area_id)
 

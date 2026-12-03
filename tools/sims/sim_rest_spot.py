@@ -65,6 +65,8 @@ class V3:
         d = to - v; n = d.length()
         return V3(to.x, to.y, to.z) if n <= delta or n < 1e-12 else v + d * (delta / n)
     def __repr__(v): return f"({v.x:.3f}, {v.y:.3f}, {v.z:.3f})"
+    def tup(v): return (v.x, v.y, v.z)
+V3.ZERO, V3.UP = V3(), V3(0, 1, 0)
 V3.ZERO = V3()
 class V2:
     def __init__(v, x=0.0, y=0.0): v.x, v.y = float(x), float(y)
@@ -76,6 +78,8 @@ class V2:
     def __ne__(v, o): return not v.__eq__(o)
     def __hash__(v): return id(v)
     def is_finite(v): return math.isfinite(v.x) and math.isfinite(v.y)
+    def limit_length(v, n):
+        l = v.length(); return V2(v.x * n / l, v.y * n / l) if l > n else V2(v.x, v.y)
     def __repr__(v): return f"({v.x:.4f}, {v.y:.4f})"
 V2.ZERO = V2()
 class Basis:
@@ -200,7 +204,13 @@ class InputMgr:
 class Camera3D:
     def __init__(c, h=0.0, v=0.08): c.h_offset, c.v_offset = h, v
 class Arm:
-    def __init__(a, length): a.spring_length = length
+    def __init__(a, length): a.spring_length, a.rotation = length, V3(math.radians(-42.0), 0, 0)   # FollowCamera.tscn's pitch
+class CamXform:
+    """The FollowCamera node's global transform as pan_by() reads it: its basis follows the node's yaw."""
+    def __init__(g, cam): g.cam = cam
+    @property
+    def basis(g):
+        y = g.cam.rotation.y; return gd_port.Mock(x=V3(math.cos(y), 0, -math.sin(y)))
 class Ctl:
     """A HUD control: opacity (modulate:a), its own mouse filter and its children."""
     def __init__(c, name, children=(), filt=0, visible=True):
@@ -237,7 +247,8 @@ def build(S):
     gd_port.WORLD.tree = tree
     gd_port.HELPERS.update(V3=V3, V2=V2, clamp=lambda v, a, b: max(a, min(b, v)), lerp=lambda a, b, t: a + (b - a) * t,
                            lerp_angle=lambda a, b, t: a + math.remainder(b - a, math.tau) * t, atan2=math.atan2, sin=math.sin,
-                           exp=math.exp, pow=pow, abs=abs, deg_to_rad=math.radians, PI=math.pi, preload=lambda p: None, INF=math.inf, _bind=lambda f, *a: (lambda *b: f(*a, *b)),
+                           exp=math.exp, pow=pow, abs=abs, deg_to_rad=math.radians, PI=math.pi,
+                           wrapf=lambda v, a, b: a + (v - a) % (b - a), SphereShape3D=gd_port.Mock(new=lambda: gd_port.Mock()), preload=lambda p: None, INF=math.inf, _bind=lambda f, *a: (lambda *b: f(*a, *b)),
                            VERB=gd_port.Mock(**verbs), TWEENC=gd_port.Mock(TRANS_SINE=1, EASE_IN_OUT=2),
                            CONTROLC=gd_port.Mock(MOUSE_FILTER_IGNORE=2, MOUSE_FILTER_STOP=0, MOUSE_FILTER_PASS=1),
                            PLAYERC=gd_port.Mock(AnimState=gd_port.Mock(**{n: i for i, n in enumerate(anim)})),
@@ -274,9 +285,10 @@ def build(S):
     PL._spawn_destination_marker = lambda self, d: None
     # --- FollowCamera (the settle transaction and zoom)
     cam_src = prepare(S["camera"])
-    CAM, cam_consts = gd_port.translate(cam_src, "FollowCamera", {**ext, "rotation": "self.rotation"},
-                                        ["zoom_by", "_zoom_seated", "set_zoom_distance", "get_zoom_distance", "settle", "release",
-                                         "_ease_to", "_finish_ease", "yaw_by", "_set_yaw"])
+    CAM, cam_consts = gd_port.translate(cam_src, "FollowCamera", {**ext, "rotation": "self.rotation", "global_transform": "self.global_transform"},
+                                        ["zoom_by", "_zoom_seated", "set_zoom_distance", "get_zoom_distance", "_apply_arm_length", "settle", "release",
+                                         "_ease_to", "_finish_ease", "orbit_by", "pan_by", "_centre_framing", "_on_framing_centred",
+                                         "_set_yaw", "_set_pitch", "_set_pan"])
     # --- Main's rest-spot routing
     main_src = prepare(S["main"])
     MAIN, _ = gd_port.translate(main_src, "Main", {**ext, "Player": "PLAYERC", "RestSpot": "RESTC"},
@@ -319,7 +331,9 @@ class World:
         p.is_on_floor = lambda: True
         w.p = p
         # camera
-        c = K["CAM"](); c._camera = Camera3D(); c._spring_arm = Arm(zoom); c.create_tween = lambda: Tween(w.eng)
+        c = K["CAM"](); c._camera = Camera3D(); c._spring_arm = Arm(zoom); c._zoom_distance = zoom; c.create_tween = lambda: Tween(w.eng)
+        c.global_transform = CamXform(c)                    # (no physics here: the seated collision is the gameplay check's)
+        c._pivot_blocked = lambda pan: False                # (an open meadow: no pivot inside the world here)
         c.rotation = V3(0, math.radians(yaw0), 0)
         w.yaw_at_end = []
         c.settle_ended.connect(lambda: w.yaw_at_end.append(c.rotation.y))   # before Main's handler: the yaw as movement returns
@@ -382,7 +396,9 @@ class World:
             if until and until(): return True
         return until() if until else True
     def seated(w): return w.p._animation_state == w.K["anim"].index("SEATED")
-    def cam_state(w): return (w.cam._spring_arm.spring_length, w.cam._camera.h_offset, w.cam._camera.v_offset, w.cam.rotation.y)
+    def cam_state(w): return (w.cam._spring_arm.spring_length, w.cam._camera.h_offset, w.cam._camera.v_offset, w.cam.rotation.y,
+                              w.cam._spring_arm.rotation.x, w.cam._pan.tup())
+    def pitch_deg(w): return math.degrees(w.cam._spring_arm.rotation.x)
     def yaw_deg(w): return math.degrees(w.cam.rotation.y)
     def quiet(w): return w.hud.top_bar.modulate_a, w.hud.screen_buttons.modulate_a
     def controls(w):
@@ -412,8 +428,8 @@ def run(S):
     if not (7.0 <= rs.settle_distance <= 15.0 and 1.0 <= rs.settle_seconds <= 2.0 and 1.0 <= rs.release_seconds <= 2.0):
         p_.append(f"the preset is inside D-49's limits (distance 7–15 m, eases 1–2 s; got {rs.settle_distance}, {rs.settle_seconds}, {rs.release_seconds})")
     zr = rs.seated_zoom_range
-    if rs.settle_distance != 8.0 or (zr.x, zr.y) != (7.0, 10.0) or not (cam_c["ZOOM_MIN_DISTANCE"] <= zr.x < zr.y <= cam_c["ZOOM_MAX_DISTANCE"]):
-        p_.append(f"the seated view is D-62's: start at 8 m, pinch within 7–10 m inside the zoom limits (got {rs.settle_distance}, {zr})")
+    if rs.settle_distance != 8.0 or (zr.x, zr.y) != (3.5, 12.0) or not (0.0 < zr.x < zr.y <= cam_c["ZOOM_MAX_DISTANCE"]) or rs.seated_yaw_limit_degrees != 180.0:
+        p_.append(f"the seated view (D-62, 2026-12-03): start at 8 m, pinch within 3.5–12 m (closer than standing, never past the maximum), a free orbit (got {rs.settle_distance}, {zr}, {rs.seated_yaw_limit_degrees})")
     # 2. tap it from afar
     base = w.cam_state()
     w.tap_object(rs)
@@ -436,7 +452,7 @@ def run(S):
     if any(c != base for c in cam_walk): p_.append("the camera does not move before the player sits")
     w.run(rs.settle_seconds + 0.2)
     want = (min(max(rs.settle_distance, cam_c["ZOOM_MIN_DISTANCE"]), cam_c["ZOOM_MAX_DISTANCE"]), rs.framing_offset.x, rs.framing_offset.y, base[3])
-    if w.cam_state() != want or w.cam_state()[0] != rs.settle_distance:
+    if w.cam_state()[:4] != want or w.cam_state()[4:] != base[4:] or w.cam_state()[0] != rs.settle_distance:
         p_.append(f"seated, the camera settles to the spot's preset within its ease time ({w.cam_state()} vs {want}, preset {rs.settle_distance})")
     if w.quiet() != (0.0, 0.0) or w.hud.mobile_controls.modulate_a != 1.0 or w.joystick.mouse_filter != 0 \
        or any(c.mouse_filter != 2 for c in w.hud.top_bar.find_children("*", "Control") + w.hud.screen_buttons.children):
@@ -451,8 +467,8 @@ def run(S):
     held = w.cam_state(); seen = []
     for f in (0.5, 0.8, 2.0, 1.1, 0.9):
         w.cam.zoom_by(f); seen.append(round(w.cam_state()[0], 6))
-    if seen != [7.0, 7.0, 10.0, 10.0, 9.0] or w.cam_state()[1:] != held[1:] or w.cam._base_distance != base[0]:
-        p_.append(f"seated, pinch/wheel zoom stays within 7–10 m and never moves the framing or the base (D-62; {seen})")
+    if seen != [4.0, 3.5, 7.0, 7.7, 6.93] or w.cam_state()[1:] != held[1:] or w.cam._base_distance != base[0]:
+        p_.append(f"seated, pinch/wheel zoom stays within 3.5–12 m and never moves the framing or the base (2026-12-03; {seen})")
     asked, held, ends = rs.sit_requested.emitted, w.cam_state(), len(w.log)
     if w.tap_object(rs) != "interact" or not w.seated() or w.p._navigating or rs.sit_requested.emitted != asked:
         p_.append("tapping the occupied seat is a no-op (D-56): it names the seat, the player stays seated and nothing is asked")
@@ -478,7 +494,7 @@ def run(S):
         p_.append(f"joystick/keyboard movement while seated neither stands nor moves the player (D-62; moved {(w.p.global_position - pos).length():.4f} m)")
     # the Stand Up button, the joystick still held and the view pinched to 10 m: stands; movement and the joystick wait
     # for the whole release, which ends at the exact pre-sit view
-    w.cam.zoom_by(1.5); w.cam.yaw_by(V2(400, 0))            # and turned to the 45° limit (D-62 R3)
+    w.cam.zoom_by(1.5); w.cam.orbit_by(V2(400, 100)); w.cam.pan_by(V2(-200, 80))   # orbited 60° (and tilted), panned
     turned = w.yaw_deg()
     asked = rs.sit_requested.emitted
     w.press_stand_up()
@@ -494,8 +510,8 @@ def run(S):
     if moved_locked > 0.0: p_.append(f"a held joystick moves nothing until the camera has fully restored ({moved_locked:.4f} m in a step)")
     if released_at is None or unlocked_at != released_at or w.controls() != (False, True, False) or w.cam_state() != base:
         p_.append(f"movement and the joystick come back exactly when the release finishes (released at step {released_at}, unlocked at {unlocked_at}; {w.controls()})")
-    if abs(turned - 45.0) > 1e-9 or w.yaw_at_end[-1:] != [base[3]]:
-        p_.append(f"the view turned to 45° is back at its base yaw exactly when movement returns (turned {turned}; yaw at settle_ended {w.yaw_at_end})")
+    if abs(turned - 60.0) > 1e-9 or w.yaw_at_end[-1:] != [base[3]]:
+        p_.append(f"the view orbited 60° is back at its base yaw exactly when movement returns (turned {turned}; yaw at settle_ended {w.yaw_at_end})")
     pos = V3(w.p.global_position.x, 0, w.p.global_position.z); w.run(0.3)
     if (w.p.global_position - pos).length() <= 0.0 or w.seated(): p_.append("after the release the held joystick moves the player as usual")
     w.inp.move_vector = V2(); w.run(1.0)
@@ -516,8 +532,8 @@ def run(S):
     w.run(6.0, lambda: w.other.uses > uses)
     if w.other.uses != uses + 1: p_.append("…and carries on with that object's normal interaction")
     # place_at (an area swap) while seated
-    w.tap_object(rs); w.run(8.0, w.seated); w.run(2.0); w.cam.zoom_by(0.7); w.cam.yaw_by(V2(-150, 0))
-    if w.cam_state()[0] != 7.0 or abs(w.yaw_deg() + 22.5) > 1e-9: p_.append(f"seated, a pinch in reaches the seated minimum and a drag turns the view ({w.cam_state()})")
+    w.tap_object(rs); w.run(8.0, w.seated); w.run(2.0); w.cam.zoom_by(0.7); w.cam.orbit_by(V2(-150, 0))
+    if abs(w.cam_state()[0] - 5.6) > 1e-9 or abs(w.yaw_deg() + 22.5) > 1e-9: p_.append(f"seated, a pinch in comes closer and a drag turns the view ({w.cam_state()})")
     w.cam.release(0.0)                                      # Main's _swap_area releases at once, then places the player
     w.p.place_at(Xform(V3(-21, 0, 0), 90))
     if w.seated() or rs._occupied or w.cam_state() != base: p_.append("place_at (an area swap) stands, frees the seat and the camera is back at once")
@@ -562,7 +578,7 @@ def run(S):
         b = y.cam_state(); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0)
         mid = y.cam_state(); y.cam.zoom_by(0.5 if z < 11.0 else 3.0); pinched = y.cam_state()[0]
         y.tap_player(); y.run(2.0)
-        if y.cam_state() != b or mid[0] != y.rs.settle_distance or pinched != (7.0 if z < 11.0 else 10.0):
+        if y.cam_state() != b or mid[0] != y.rs.settle_distance or pinched != (4.0 if z < 11.0 else 12.0):
             p_.append(f"exact restore from {z} m after a seated pinch to {pinched} m ({y.cam_state()} vs {b}; settled {mid})")
     mid_ease = 0
     for frac in (0.0, 0.5, 0.99):
@@ -571,7 +587,7 @@ def run(S):
         y.run(y.rs.settle_seconds * frac)
         if y.cam._settle_tween is not None:                  # still easing in (at 99 % the frames may have finished it)
             mid_ease += 1
-            easing = y.cam_state(); y.cam.zoom_by(0.5); y.cam.zoom_by(2.0)
+            easing = y.cam_state(); y.cam.zoom_by(0.5); y.cam.zoom_by(1.5)
             if y.cam_state() != easing: p_.append(f"pinch is ignored while the settle eases (at {frac:.0%}: {easing} -> {y.cam_state()})")
         y.tap_player(); y.run(2.2)
         if y.cam_state() != b: p_.append(f"standing at {frac:.0%} of the settle restores exactly ({y.cam_state()} vs {b})")
@@ -587,7 +603,7 @@ def run(S):
     b = y.cam_state(); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0); y.cam.zoom_by(1.25)
     y.tap_player(); y.run(y.rs.release_seconds * 0.5)
     releasing = y.cam_state()
-    for f in (0.5, 2.0): y.cam.zoom_by(f)
+    for f in (0.5, 1.5): y.cam.zoom_by(f)
     mid_rel = y.cam_state()
     if mid_rel != releasing: p_.append(f"pinch is ignored while the release eases ({releasing} -> {mid_rel})")
     y.run(DT)
@@ -606,7 +622,7 @@ def run(S):
     for k in range(10):
         y.tap_object(y.rs); y.run(5.0, y.seated); y.run(0.4 + 0.15 * k)
         if not y.cam._settle_tween: starts.append(y.cam_state()[0])
-        y.cam.zoom_by((0.6, 1.7, 0.95)[k % 3]); y.cam.yaw_by(V2((250, -400, 90)[k % 3], 0)); y.tap_player(); y.run(0.3 + 0.12 * k)
+        y.cam.zoom_by((0.6, 1.7, 0.95)[k % 3]); y.cam.orbit_by(V2((250, -400, 2600)[k % 3], (40, -300, 90)[k % 3])); y.cam.pan_by(V2((90, -400, 30)[k % 3], (-60, 300, 10)[k % 3])); y.tap_player(); y.run(0.3 + 0.12 * k)
     y.run(2.5)
     if y.cam_state() != b or any(d != y.rs.settle_distance for d in starts):
         p_.append(f"ten sit/stand cycles with pinches leave no drift and every sit starts at 8 m ({y.cam_state()} vs {b}; starts {starts})")
@@ -614,42 +630,85 @@ def run(S):
     if y.cam_state()[0] != max(b[0] * 0.5, cam_c["ZOOM_MIN_DISTANCE"]): p_.append("after the transaction pinch zoom works again")
     y.cam.zoom_by(3.0)
     if y.cam_state()[0] != cam_c["ZOOM_MAX_DISTANCE"]: p_.append(f"after the transaction the normal zoom limits apply again, not the seated range ({y.cam_state()[0]})")
-    # 5b. seated yaw (D-62 R3): a drag turns the view within ±45° of the base yaw — only seated, never while easing — and
-    # every sit starts at the base yaw, every release restores it exactly, before movement returns
+    # 5b. the seated orbit (2026-12-03; D-62 R3 extended): seated, a one-finger drag turns the view all the way round
+    # (the spot's 180°) by its x and tilts it by its y within the pitch limits; a two-finger drag pans the look-at point
+    # within its limits, never the player; nothing moves standing or while an ease runs; every sit starts at the base
+    # view and every release restores yaw (the short way), pitch and pan exactly, before movement returns
+    PMIN, PMAX = cam_c["SEATED_PITCH_MIN_DEGREES"], cam_c["SEATED_PITCH_MAX_DEGREES"]
+    YPP, PPP = cam_c["SEATED_YAW_DEGREES_PER_PIXEL"], cam_c["SEATED_PITCH_DEGREES_PER_PIXEL"]
     y = World(K, start=(2.6, -10.9))
-    b = y.cam_state(); y.cam.yaw_by(V2(200, 0))
-    if y.cam_state() != b: p_.append("standing, a drag does not turn the view")
+    b = y.cam_state(); y.cam.orbit_by(V2(200, 50)); y.cam.pan_by(V2(200, 50))
+    if y.cam_state() != b: p_.append("standing, a drag neither orbits nor pans the view")
     y.tap_object(y.rs); y.run(5.0, y.seated)
-    if y.cam._settle_tween is None: p_.append("the yaw-while-settling check ran mid-ease")
-    easing = y.cam_state(); y.cam.yaw_by(V2(200, 0))
+    if y.cam._settle_tween is None: p_.append("the orbit-while-settling check ran mid-ease")
+    easing = y.cam_state(); y.cam.orbit_by(V2(200, 50)); y.cam.pan_by(V2(200, 50))
     if y.cam_state() != easing: p_.append(f"a drag is ignored while the settle eases ({easing} -> {y.cam_state()})")
     y.run(2.0); settled = y.cam_state(); seen = []
-    for dx in (100, 100, 200, -1000, -500, 300):
-        y.cam.yaw_by(V2(dx, 37)); seen.append(round(y.yaw_deg(), 9))
-    y.cam.yaw_by(V2(float("inf"), 0))
-    if seen != [15.0, 30.0, 45.0, -45.0, -45.0, 0.0] or y.cam_state()[:3] != settled[:3] or settled[3] != b[3] or y.yaw_deg() != 0.0:
-        p_.append(f"seated, a drag turns the view by its x only, within ±45°, never the zoom or framing; a non-finite drag is ignored (D-62 R3; {seen})")
-    y.cam.yaw_by(V2(200, 0)); y.tap_player(); y.run(y.rs.release_seconds * 0.5)
-    releasing = y.cam_state(); y.cam.yaw_by(V2(-300, 0))
-    if y.cam_state() != releasing or releasing[3] in (b[3], math.radians(30.0)):
-        p_.append(f"a drag is ignored while the release eases the yaw back ({releasing} -> {y.cam_state()})")
+    for dx in (100, 100, 200, -1000, -500, 300, 2400):
+        y.cam.orbit_by(V2(dx, 10)); seen.append(round(y.yaw_deg(), 6))
+    pitch_after = y.pitch_deg()
+    y.cam.orbit_by(V2(float("inf"), 0)); y.cam.pan_by(V2(0, float("nan")))
+    if seen != [15.0, 30.0, 60.0, -90.0, -165.0, -120.0, -120.0] or y.cam_state()[:3] != settled[:3] or settled[3] != b[3] \
+       or abs(pitch_after - (-42.0 + 70 * PPP)) > 1e-9 or round(y.yaw_deg(), 6) != seen[-1]:
+        p_.append(f"seated, a drag orbits the view all the way round by its x and tilts it by its y, never the zoom or framing; a non-finite drag is ignored ({seen}, pitch {pitch_after})")
+    y.run(cam_c["FRAMING_CENTRE_SECONDS"] + 0.1)
+    if (y.cam._camera.h_offset, y.cam._camera.v_offset) != (0.0, 0.0) or settled[1:3] == (0.0, 0.0):
+        p_.append(f"the first orbit eases the spot's framing offset to the centre ({settled[1:3]} -> {(y.cam._camera.h_offset, y.cam._camera.v_offset)})")
+    y.cam.orbit_by(V2(0, 5000)); up = y.pitch_deg(); y.cam.orbit_by(V2(0, -9000)); down = y.pitch_deg()
+    if abs(up - PMAX) > 1e-9 or abs(down - PMIN) > 1e-9 or round(y.yaw_deg(), 6) != seen[-1]:
+        p_.append(f"the tilt stops at its limits ({PMIN}…{PMAX}°: {down}, {up}) and never turns the view")
+    pos = V3(y.p.global_position.x, y.p.global_position.y, y.p.global_position.z)
+    y.cam.pan_by(V2(-300, 0)); across = y.cam._pan.tup()
+    want = 300 * y.cam._zoom_distance * cam_c["SEATED_PAN_PER_PIXEL"]
+    yaw = y.cam.rotation.y
+    if abs(across[0] - want * math.cos(yaw)) > 1e-9 or abs(across[2] + want * math.sin(yaw)) > 1e-9 or across[1] != 0.0:
+        p_.append(f"a two-finger drag across moves the look-at point across the view, the world following the fingers ({across})")
+    y.cam.pan_by(V2(0, 100000)); y.cam.pan_by(V2(-100000, 0))
+    pan = y.cam._pan
+    if abs(pan.y - cam_c["SEATED_PAN_UP"]) > 1e-9 or abs(math.hypot(pan.x, pan.z) - cam_c["SEATED_PAN_RADIUS"]) > 1e-9:
+        p_.append(f"the pan stays within its limits ({pan})")
+    y.cam.pan_by(V2(0, -100000))
+    if abs(y.cam._pan.y + cam_c["SEATED_PAN_DOWN"]) > 1e-9: p_.append(f"the pan stays within its lower limit ({y.cam._pan})")
+    if (y.p.global_position - pos).length() != 0.0 or not y.seated(): p_.append("panning never moves the seated player")
+    y.cam.orbit_by(V2(200, 0)); y.tap_player(); y.run(y.rs.release_seconds * 0.5)
+    releasing = y.cam_state(); y.cam.orbit_by(V2(-300, 90)); y.cam.pan_by(V2(80, 80))
+    if y.cam_state() != releasing or releasing[3] in (b[3], math.radians(-90.0)):
+        p_.append(f"a drag is ignored while the release eases the view back ({releasing} -> {y.cam_state()})")
     y.run(2.0)
-    if y.cam_state() != b or y.yaw_at_end != [b[3]]: p_.append(f"standing restores the exact base yaw with the view, before movement returns ({y.cam_state()} vs {b}; {y.yaw_at_end})")
-    y.cam.yaw_by(V2(200, 0))
-    if y.cam_state() != b: p_.append("after a seated spell, standing, a drag does not turn the view")
+    if y.cam_state() != b or y.yaw_at_end != [b[3]]: p_.append(f"standing restores the exact base yaw, pitch and pan with the view, before movement returns ({y.cam_state()} vs {b}; {y.yaw_at_end})")
+    y.cam.orbit_by(V2(200, 0)); y.cam.pan_by(V2(200, 0))
+    if y.cam_state() != b: p_.append("after a seated spell, standing, a drag neither orbits nor pans")
     y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0)
-    if y.cam_state()[3] != b[3]: p_.append("sitting again starts at the default (base) yaw")
-    y.cam.yaw_by(V2(300, 0)); y.tap_player(); y.run(0.5); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0)
-    if y.cam_state()[3] != b[3] or y.cam.settle_ended.emitted != 1:
-        p_.append(f"sitting again mid-release (turned to 45°) starts again at the default yaw ({y.yaw_deg()})")
-    y.cam.yaw_by(V2(-300, 0)); y.tap_player(); y.run(2.2)
+    if y.cam_state()[3:] != b[3:]: p_.append("sitting again starts at the default (base) yaw, pitch and pan")
+    y.cam.orbit_by(V2(300, -200)); y.cam.pan_by(V2(100, 0)); y.tap_player(); y.run(0.5); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0)
+    if y.cam_state()[3:] != b[3:] or y.cam.settle_ended.emitted != 1:
+        p_.append(f"sitting again mid-release (orbited, tilted, panned) starts again at the default view ({y.cam_state()})")
+    y.cam.orbit_by(V2(-300, 0)); y.tap_player(); y.run(2.2)
     if y.cam_state() != b or y.yaw_at_end[-1:] != [b[3]]: p_.append(f"…and standing then restores the exact base view ({y.cam_state()} vs {b})")
+    # the short way back: orbited 350° the release turns back 10°, never round the long way
+    y = World(K, start=(2.6, -10.9))
+    b = y.cam_state(); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0)
+    y.cam.orbit_by(V2(350.0 / YPP, 0)); y.tap_player(); worst = 0.0
+    for _ in range(int(round((y.rs.release_seconds + 0.2) / DT))):
+        y.step(); worst = max(worst, abs(math.degrees(math.remainder(y.cam.rotation.y - b[3], math.tau))), abs(y.yaw_deg() - math.degrees(b[3])))
+    if worst > 10.0 + 1e-6 or y.cam_state() != b: p_.append(f"orbited 350°, the release turns back the short way (10°, at most {worst:.2f}°) to the exact base ({y.cam_state()} vs {b})")
     y = World(K, start=(2.6, -10.9), yaw0=30.0)                 # a camera already turned (the base is whatever it was)
-    b = y.cam_state(); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0); seen = [round(y.yaw_deg(), 9)]
-    for dx in (-1000, 2000): y.cam.yaw_by(V2(dx, 0)); seen.append(round(y.yaw_deg(), 9))
+    b = y.cam_state(); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0); seen = [round(y.yaw_deg(), 6)]
+    for dx in (-1000, 2000): y.cam.orbit_by(V2(dx, 0)); seen.append(round(y.yaw_deg(), 6))
     y.press_stand_up(); y.run(2.2)
-    if seen != [30.0, -15.0, 75.0] or y.cam_state() != b or y.yaw_at_end != [b[3]]:
-        p_.append(f"the ±45° limit and the restore are relative to the camera's own yaw before sitting ({seen}; {y.cam_state()} vs {b})")
+    if seen != [30.0, -120.0, 180.0] or y.cam_state() != b or y.yaw_at_end != [b[3]]:
+        p_.append(f"the orbit and the restore are relative to the camera's own yaw before sitting ({seen}; {y.cam_state()} vs {b})")
+    # a spot that keeps a limit (D-62 R3's ±45°): the same drag stops at the limit either side of the base yaw
+    y = World(K, start=(2.6, -10.9), preset={"seated_yaw_limit_degrees": 45.0})
+    b = y.cam_state(); y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0); seen = []
+    for dx in (100, 100, 200, -1000, -500, 300): y.cam.orbit_by(V2(dx, 0)); seen.append(round(y.yaw_deg(), 9))
+    y.press_stand_up(); y.run(2.2)
+    if seen != [15.0, 30.0, 45.0, -45.0, -45.0, 0.0] or y.cam_state() != b:
+        p_.append(f"a spot with a 45° limit keeps the view within ±45° of the base yaw ({seen})")
+    y = World(K, start=(2.6, -10.9), yaw0=30.0, preset={"seated_yaw_limit_degrees": 45.0})
+    y.tap_object(y.rs); y.run(5.0, y.seated); y.run(2.0); seen = [round(y.yaw_deg(), 9)]
+    for dx in (-1000, 2000): y.cam.orbit_by(V2(dx, 0)); seen.append(round(y.yaw_deg(), 9))
+    if seen != [30.0, -15.0, 75.0]: p_.append(f"a 45° limit is relative to the camera's own yaw before sitting ({seen})")
     # 7. the rest ambience and its session mute (D-62 R4)
     A = K["aam"]; LOUD, QUIET = A["REST_AMBIENCE_DB"], A["REST_SILENT_DB"]
     a = World(K, start=(2.6, -10.9)); pl = a.audio._rest_player
@@ -689,7 +748,7 @@ def run(S):
     if pl.playing or pl.plays != pl.stops or a.sound()[1] != QUIET: p_.append(f"after the cycles nothing is left playing ({a.sound()}, plays {pl.plays}, stops {pl.stops})")
     # the camera, movement and joystick keep their exact timing while the ambience fades
     released_at = unlocked_at = None
-    a.tap_object(a.rs); a.run(5.0, a.seated); a.run(2.0); a.cam.yaw_by(V2(300, 0)); a.press_stand_up()
+    a.tap_object(a.rs); a.run(5.0, a.seated); a.run(2.0); a.cam.orbit_by(V2(300, 0)); a.press_stand_up()
     for i in range(int(round(3.0 / DT))):
         a.step()
         if released_at is None and not a.cam._settle_active: released_at = i
@@ -739,7 +798,8 @@ MUTANTS = {
     "rest: a save": mutate("rest", "\tsit_requested.emit(self)\n", "\tsit_requested.emit(self)\n\tSaveManager.save_game()\n"),
     "rest: preset 20 m (beyond the zoom limits)": mutate("rest", "var settle_distance: float = 8.0", "var settle_distance: float = 20.0"),
     "rest: the old 12 m start (before D-62)": mutate("rest", "var settle_distance: float = 8.0", "var settle_distance: float = 12.0"),
-    "rest: seated range 7–15 m": mutate("rest", "var seated_zoom_range := Vector2(7.0, 10.0)", "var seated_zoom_range := Vector2(7.0, 15.0)"),
+    "rest: seated range 7–15 m": mutate("rest", "var seated_zoom_range := Vector2(3.5, 12.0)", "var seated_zoom_range := Vector2(7.0, 15.0)"),
+    "rest: the old seated range 7–10 m": mutate("rest", "var seated_zoom_range := Vector2(3.5, 12.0)", "var seated_zoom_range := Vector2(7.0, 10.0)"),
     "rest: a 3 s settle": mutate("rest", "var settle_seconds: float = 1.5", "var settle_seconds: float = 3.0"),
     # the player
     "player: sit() teleports": mutate("player", "\t_start_navigation(spot.origin)\n\t_seat_spot = spot", "\tglobal_position = spot.origin\n\t_start_navigation(spot.origin)\n\t_seat_spot = spot"),
@@ -773,23 +833,37 @@ MUTANTS = {
     "camera: seated pinch unbounded above": mutate("camera", "_settle_zoom_range.x, _settle_zoom_range.y))", "_settle_zoom_range.x, ZOOM_MAX_DISTANCE))"),
     "camera: seated pinch unbounded below": mutate("camera", "_settle_zoom_range.x, _settle_zoom_range.y))", "ZOOM_MIN_DISTANCE, _settle_zoom_range.y))"),
     "camera: pinch during the settle/release eases": mutate("camera", "\tif _settle_tween != null or _spring_arm == null", "\tif _spring_arm == null"),
-    "camera: seated pinch moves the base": mutate("camera", "_settle_zoom_range.x, _settle_zoom_range.y))\n", "_settle_zoom_range.x, _settle_zoom_range.y))\n\t_base_distance = _spring_arm.spring_length\n"),
+    "camera: seated pinch moves the base": mutate("camera", "_settle_zoom_range.x, _settle_zoom_range.y))\n", "_settle_zoom_range.x, _settle_zoom_range.y))\n\t_base_distance = _zoom_distance\n"),
+    "camera: seated pinch kept to the standing minimum": mutate("camera", "var nearest := minf(ZOOM_MIN_DISTANCE, _settle_zoom_range.x) if _settle_active else ZOOM_MIN_DISTANCE", "var nearest := ZOOM_MIN_DISTANCE"),
+    "camera: the seated minimum kept after standing": mutate("camera", "var nearest := minf(ZOOM_MIN_DISTANCE, _settle_zoom_range.x) if _settle_active else ZOOM_MIN_DISTANCE", "var nearest := minf(ZOOM_MIN_DISTANCE, _settle_zoom_range.x)"),
     "camera: settle ignores its zoom range": mutate("camera", "\t_settle_zoom_range = zoom_range\n", ""),
-    "camera: seated yaw unbounded": mutate("camera", "clampf(rotation.y - _base_yaw + deg_to_rad(drag.x * SEATED_YAW_DEGREES_PER_PIXEL), -_settle_yaw_limit, _settle_yaw_limit)", "rotation.y - _base_yaw + deg_to_rad(drag.x * SEATED_YAW_DEGREES_PER_PIXEL)"),
+    "camera: the free orbit clamped to ±45°": mutate("camera", "\t\tturn = wrapf(turn, -PI, PI)", "\t\tturn = clampf(turn, -PI / 4.0, PI / 4.0)"),
+    "camera: a limited spot's yaw unbounded": mutate("camera", "\t\tturn = clampf(turn, -_settle_yaw_limit, _settle_yaw_limit)", "\t\tpass"),
     "camera: seated yaw bounded on one side": mutate("camera", ", -_settle_yaw_limit, _settle_yaw_limit)", ", -INF, _settle_yaw_limit)"),
-    "camera: yaw limit about zero, not the base yaw": mutate("camera", "\tvar turn := clampf(rotation.y - _base_yaw + ", "\tvar turn := -_base_yaw + clampf(rotation.y + "),
+    "camera: the orbit about zero, not the base yaw": mutate("camera", "\tvar turn := rotation.y - _base_yaw + ", "\tvar turn := rotation.y + "),
     "camera: yaw during the eases": mutate("camera", "\tif not _settle_active or _settle_tween != null or not drag.is_finite():", "\tif not _settle_active or not drag.is_finite():"),
     "camera: yaw while standing": mutate("camera", "\tif not _settle_active or _settle_tween != null or not drag.is_finite():", "\tif _settle_tween != null or not drag.is_finite():"),
     "camera: yaw by the vertical drag": mutate("camera", "deg_to_rad(drag.x * SEATED_YAW_DEGREES_PER_PIXEL)", "deg_to_rad(drag.y * SEATED_YAW_DEGREES_PER_PIXEL)"),
+    "camera: no tilt (pitch ignores the drag)": mutate("camera", "var pitch := _spring_arm.rotation.x + deg_to_rad(drag.y * SEATED_PITCH_DEGREES_PER_PIXEL)", "var pitch := _spring_arm.rotation.x"),
+    "camera: the tilt unclamped": mutate("camera", "_set_pitch(clampf(pitch, deg_to_rad(SEATED_PITCH_MIN_DEGREES), deg_to_rad(SEATED_PITCH_MAX_DEGREES)))", "_set_pitch(pitch)"),
+    "camera: the tilt inverted": mutate("camera", "_spring_arm.rotation.x + deg_to_rad(drag.y", "_spring_arm.rotation.x - deg_to_rad(drag.y"),
+    "camera: the release keeps the tilt": mutate2("camera", ("\t_settle_tween.tween_method(_set_pitch, _spring_arm.rotation.x, _base_pitch, seconds)\n", ""), ("\t_set_pitch(_base_pitch)\n", "")),
+    "camera: the release keeps the pan": mutate2("camera", ("\t_settle_tween.tween_method(_set_pan, _pan, Vector3.ZERO, seconds)\n", ""), ("\t_set_pan(Vector3.ZERO)\n", "")),
+    "camera: the free orbit unwrapped (the release turns back the long way)": mutate("camera", "\t\tturn = wrapf(turn, -PI, PI)", "\t\tpass"),
+    "camera: the framing never centred": mutate("camera", "\t_framing_tween.tween_property(_camera, \"v_offset\", 0.0, FRAMING_CENTRE_SECONDS)\n", ""),
+    "camera: pan while standing": mutate("camera", "func pan_by(drag: Vector2) -> void:\n\tif not _settle_active or _settle_tween != null or not drag.is_finite():", "func pan_by(drag: Vector2) -> void:\n\tif not drag.is_finite():"),
+    "camera: pan unbounded": mutate("camera", "Vector2(pan.x, pan.z).limit_length(SEATED_PAN_RADIUS)", "Vector2(pan.x, pan.z)"),
+    "camera: pan with the fingers (not the world)": mutate("camera", "var pan := _pan - global_transform.basis.x * drag.x * metres", "var pan := _pan + global_transform.basis.x * drag.x * metres"),
+    "camera: pan moves the player's height limit": mutate("camera", "clampf(pan.y, -SEATED_PAN_DOWN, SEATED_PAN_UP)", "pan.y"),
     "camera: no reset when sitting (yaw kept)": mutate2("camera", ("_settle_tween.tween_method(_set_yaw, rotation.y, _base_yaw, seconds)", "_settle_tween.tween_method(_set_yaw, rotation.y, _base_yaw if ending else rotation.y, seconds)"),
-                                                     ("\t_set_yaw(_base_yaw)\n\tif ending:", "\tif ending:\n\t\t_set_yaw(_base_yaw)")),
+                                                     ("\t_set_yaw(_base_yaw)\n\t_set_pitch(_base_pitch)", "\t_set_pitch(_base_pitch)")),
     "camera: the release does not restore the yaw": mutate2("camera", ("_settle_tween.tween_method(_set_yaw, rotation.y, _base_yaw, seconds)", "_settle_tween.tween_method(_set_yaw, rotation.y, rotation.y if ending else _base_yaw, seconds)"),
-                                                     ("\t_set_yaw(_base_yaw)\n\tif ending:", "\tif not ending:\n\t\t_set_yaw(_base_yaw)\n\tif ending:")),
+                                                     ("\t_set_yaw(_base_yaw)\n\t_set_pitch(_base_pitch)", "\tif not ending:\n\t\t_set_yaw(_base_yaw)\n\t_set_pitch(_base_pitch)")),
     "camera: the yaw restored only after settle_ended (movement first)": mutate2("camera", ("\t_settle_tween.tween_method(_set_yaw, rotation.y, _base_yaw, seconds)\n", ""),
-                                                     ("\t_set_yaw(_base_yaw)\n\tif ending:\n\t\t_settle_active = false\n\t\tsettle_ended.emit()", "\tif ending:\n\t\t_settle_active = false\n\t\tsettle_ended.emit()\n\t_set_yaw(_base_yaw)")),
+                                                     ("\t_set_yaw(_base_yaw)\n\t_set_pitch(_base_pitch)\n\t_set_pan(Vector3.ZERO)\n\tif ending:\n\t\t_settle_active = false\n\t\tsettle_ended.emit()", "\t_set_pitch(_base_pitch)\n\t_set_pan(Vector3.ZERO)\n\tif ending:\n\t\t_settle_active = false\n\t\tsettle_ended.emit()\n\t_set_yaw(_base_yaw)")),
     "camera: base yaw recaptured on every settle": mutate2("camera", ("\t\t_base_yaw = rotation.y\n", ""), ("\t_settle_zoom_range = zoom_range\n", "\t_base_yaw = rotation.y\n\t_settle_zoom_range = zoom_range\n")),
     "camera: settle ignores its yaw limit": mutate("camera", "\t_settle_yaw_limit = deg_to_rad(yaw_limit_degrees)\n", "\t_settle_yaw_limit = PI\n"),
-    "rest: yaw limit 90°": mutate("rest", "var seated_yaw_limit_degrees: float = 45.0", "var seated_yaw_limit_degrees: float = 90.0"),
+    "rest: yaw limit 90° (no free orbit)": mutate("rest", "var seated_yaw_limit_degrees: float = 180.0", "var seated_yaw_limit_degrees: float = 90.0"),
     "main: the yaw limit not passed (90°)": mutate("main", "_rest_spot.seated_yaw_limit_degrees, _rest_spot.settle_seconds)", "90.0, _rest_spot.settle_seconds)"),
     "main: the joystick left on while seated": mutate("main", "\tInputManager.set_joystick_enabled(false)\n", ""),
     "main: the joystick never back on": mutate("main", "\tInputManager.set_joystick_enabled(true)", "\tpass"),
@@ -851,9 +925,10 @@ survivors = [n for n, k in killed.items() if k is None]
 assert not survivors, f"broken designs not caught: {survivors}"
 crashes = [n for n, k in killed.items() if k[0] == "crash"]
 print("rest spot: walked to (never a jump), SEATED only at the seat facing its view, seat occupied; camera settles to the preset "
-      "(8 m) and eases back exactly (7 / 9.3 / 11 / 13.7 / 15 m after seated pinches to 7 / 10 m, stands at 0 / 50 / 99 %, "
-      "re-sit mid-release restarting at 8 m, ten cycles with pinches); seated pinch within 7–10 m, ignored while easing, "
-      "normal 7–15 m after (D-62 R2); HUD quiet (Stand Up kept); ground taps, the occupied seat and joystick/keyboard "
+      "(8 m) and eases back exactly (7 / 9.3 / 11 / 13.7 / 15 m after seated pinches to 4 / 12 m, stands at 0 / 50 / 99 %, "
+      "re-sit mid-release restarting at 8 m, ten cycles with pinches, orbits and pans); seated pinch within 3.5–12 m, ignored while easing, "
+      "normal 7–15 m after; seated orbit all the way round and tilt within its limits, two-finger pan within its limits, "
+      "the release back the short way to the exact base view (2026-12-03); a 45° spot keeps ±45°; HUD quiet (Stand Up kept); ground taps, the occupied seat and joystick/keyboard "
       "movement ignored while seated (D-62); Stand Up / tap-player / another object / place_at stand; movement and the "
       "joystick locked until the release finishes (at once after an area swap; Tap to Move keeps it hidden); D3 repeat keeps "
       "the walk, ground / joystick / player / place_at / out-of-reach give it up; no autoload called")

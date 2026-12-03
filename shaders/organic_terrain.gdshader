@@ -1,75 +1,70 @@
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
-// Stage A natural terrain (2026-12-02): the ground's painterly grass
-// (organic_ground.gdshaderinc, unchanged) with the landform's own surfaces
-// blended in by slope and height — warm earth on steeper flanks, stone
-// outcrops on high steep ground, sun-dried grass on the heights, lusher
-// moss-green in hollows and at the foot of slopes, and a baked relief cue. Pure arithmetic in world
-// space: no textures, one draw call, the same on every renderer.
+// Stage A terrain (2026-12-02): the Village Terrain package's painted ground
+// (its base colour, normal and roughness maps, sampled with the package's own
+// UVs) on the new land west of the Meadow, and the Meadow's painterly grass
+// (organic_ground.gdshaderinc, unchanged) on the Meadow itself. Between them,
+// over the seam, the two blend. A fine speckle keeps the package's painting
+// crisp under the close game camera, and a world-space detail layer (tiling
+// value noise at ~1.5 m and ~0.4 m, no visible repeat or motif) adds the grain
+// the 94 m painting lacks at close range.
+// The terrain mesh's vertex colour carries two masks from the generator:
+// r, where the painting no longer matches the reshaped ground (the levelled
+// central mound, the filled outflow), which there falls back to the Meadow's
+// grass; g, the worn earth of the plateau ramps and the C-W / C-N passages.
 //
-// On flat ground at height 0 (the whole Meadow) every blend weight is exactly
-// zero, so the Meadow's colour is exactly ground_colour(), as before.
+// East of blend_end (the whole Meadow) the package's weight is exactly zero:
+// the colour is exactly ground_colour() and the roughness exactly
+// roughness_value, as before; the normal map is the neutral one.
 
 #include "res://shaders/organic_ground.gdshaderinc"
 
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.95;
-uniform vec3 earth_warm : source_color = vec3(0.56, 0.39, 0.24);
-uniform vec3 earth_dark : source_color = vec3(0.43, 0.30, 0.19);
-uniform vec3 stone_light : source_color = vec3(0.52, 0.49, 0.42);
-uniform vec3 stone_dark : source_color = vec3(0.38, 0.37, 0.33);
-uniform vec3 moss : source_color = vec3(0.25, 0.39, 0.17);
-uniform vec3 grass_sunlit : source_color = vec3(0.63, 0.62, 0.32);
+uniform sampler2D package_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D package_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D package_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float blend_start = -38.0;      // world x: full package ground west of here
+uniform float blend_end = -33.0;        // world x: Meadow ground east of here
+uniform float package_saturation : hint_range(0.0, 1.5) = 0.88;
+uniform vec3 package_tint : source_color = vec3(0.8, 0.92, 0.98);   // matches its grass to the Meadow's
+uniform float speckle : hint_range(0.0, 0.5) = 0.18;
+uniform float detail_strength : hint_range(0.0, 1.0) = 0.5;
+uniform vec3 trail_light : source_color = vec3(0.66, 0.53, 0.35);   // the Meadow path's earth (organic_path.gdshader)
+uniform vec3 trail_dark : source_color = vec3(0.47, 0.36, 0.24);
 
 varying vec3 v_world;
-varying vec3 v_normal_world;
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_normal_world = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
 	vec2 xz = v_world.xz;
-	float h = v_world.y;
-	vec3 n = normalize(v_normal_world);
-	float s = sqrt(max(1.0 - n.y * n.y, 0.0));       // sine of the slope: 0 flat, ~0.28 at 16°
-	float breakup = wg_fbm(xz * 0.31 + 5.0);           // ~3 m irregular edges for every blend
+	vec3 meadow = ground_colour(xz);
+
+	// the package's weight: 1 on the new land, fading to exactly 0 over the seam,
+	// and fading out where the scenery runs past the package's own edges
+	float w = 1.0 - smoothstep(blend_start, blend_end, v_world.x);
+	vec2 edge = min(UV, 1.0 - UV);
+	w *= smoothstep(0.0, 0.01, min(edge.x, edge.y));
+
+	w *= 1.0 - COLOR.r;
+
+	vec3 pk = texture(package_albedo, UV).rgb;
+	// detail: world-space grain, mean 1
+	float grain = wg_fbm(xz * 0.65 + 5.3) * 0.55 + wg_value_noise(xz * 2.4 - 3.1) * 0.45;
+	float ratio = 0.72 + grain * 0.56;
+	pk *= mix(1.0, ratio, detail_strength);
+	float grey = dot(pk, vec3(0.299, 0.587, 0.114));
+	pk = mix(vec3(grey), pk, package_saturation) * package_tint;
 	float fine = wg_value_noise(xz * 3.3) * 0.6 + wg_value_noise(xz * 7.9) * 0.4;
+	pk *= (1.0 - speckle * 0.5) + speckle * fine;
 
-	vec3 col = ground_colour(xz);
-
-	// Baked relief cue (vertex colour, 0 on the Meadow): hollows a little deeper
-	// and cooler, crests a little lighter and warmer, so the landform reads from
-	// the high game camera like a painter's shading.
-	col *= 1.0 - 0.2 * COLOR.r;
-	col = mix(col, col * vec3(0.94, 0.98, 1.02), COLOR.r * 0.5);
-	col = mix(col, col * vec3(1.1, 1.08, 1.0), COLOR.g * 0.7);
-
-	// Moist low ground: lusher, deeper green in hollows and the swale.
-	float wet = smoothstep(-0.03, -0.3, h + (breakup - 0.5) * 0.12) * 0.6;
-	col = mix(col, moss * (0.88 + 0.24 * fine), wet);
-
-	// Sun-dried, golden grass on the rises: the higher, the drier, so height reads in colour.
-	float sunlit = smoothstep(0.6, 3.2, h + (breakup - 0.5) * 0.9) * 0.6;
-	col = mix(col, grass_sunlit * (0.86 + 0.28 * fine), sunlit);
-
-	// Mossy band where the ground starts to slope, ahead of any bare earth.
-	float mossy = smoothstep(0.08, 0.16, s + (breakup - 0.5) * 0.06) * 0.35;
-	col = mix(col, moss * (0.9 + 0.2 * fine), mossy);
-
-	// Warm earth only where the ground is steepest, in ragged patches: the hills stay grassy.
-	float earth_patch = smoothstep(0.5, 0.68, wg_fbm(xz * 0.22 + 3.0));
-	float earth_w = smoothstep(0.21, 0.28, s + (breakup - 0.5) * 0.08) * earth_patch * 0.75;
-	vec3 earth = mix(earth_dark, earth_warm, wg_fbm(xz * 0.6 + 11.0)) * (0.86 + 0.28 * fine);
-	col = mix(col, earth, earth_w);
-
-	// Stone outcrops on high, steep ground.
-	float rocky = wg_fbm(xz * 0.45 - 21.0);
-	float stone_w = smoothstep(0.24, 0.29, s + (rocky - 0.5) * 0.1) * smoothstep(1.4, 2.4, h) * smoothstep(0.55, 0.68, rocky);
-	vec3 stone = mix(stone_dark, stone_light, wg_value_noise(xz * 1.7)) * (0.9 + 0.2 * fine);
-	col = mix(col, stone, stone_w);
-
-	ALBEDO = col;
-	ROUGHNESS = roughness_value;
+	float tr = COLOR.g;
+	vec3 earth = mix(trail_dark, trail_light, smoothstep(0.25, 0.75, wg_fbm(xz * 0.45 + 2.0))) * ((1.0 - speckle * 0.5) + speckle * fine) * mix(1.0, ratio, detail_strength * 0.6);
+	vec3 base = mix(meadow, pk, w);
+	ALBEDO = mix(base, earth, tr * 0.85);
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), texture(package_normal, UV).rgb, w * (1.0 - tr));
+	ROUGHNESS = mix(roughness_value, texture(package_roughness, UV).r, w);
 }

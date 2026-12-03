@@ -8,7 +8,7 @@ class_name GameHUD
 ##
 ## Layout (M06.3, D-26): a top bar anchored to the top edge that sizes to its
 ## content (never stretched) — the ✿ points pill first, the discovery count,
-## then the secondary screens (📚 📖 ⭐ 🕹); notifications flow just below
+## then the secondary screens (📚 📖 ⭐ 🕹 ⚙); notifications flow just below
 ## it; the Basket and Inventory sit in the bottom-right thumb zone. Both
 ## clusters keep clear of notches through the display's safe area.
 ##
@@ -46,6 +46,7 @@ signal stand_up_requested
 @onready var journal_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/JournalButton
 @onready var daily_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/DailyButton
 @onready var movement_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/MovementButton
+@onready var options_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/OptionsButton
 @onready var screen_buttons: Control = $ScreenButtons
 @onready var basket_button: Button = $ScreenButtons/BasketButton
 @onready var inventory_button: Button = $ScreenButtons/InventoryButton
@@ -61,6 +62,7 @@ signal stand_up_requested
 @onready var daily_screen: DailyDiscoveryScreen = $DailyDiscoveryScreen
 @onready var basket_screen: BasketScreen = $BasketScreen
 @onready var inventory_screen: InventoryScreen = $InventoryScreen
+@onready var options_screen: OptionsScreen = $OptionsScreen
 
 ## While quiet: each quieted control's own mouse filter, given back after.
 var _quiet_filters: Dictionary = {}
@@ -96,6 +98,7 @@ func _ready() -> void:
 	daily_button.pressed.connect(daily_screen.open)
 	basket_button.pressed.connect(basket_screen.open)
 	inventory_button.pressed.connect(inventory_screen.open)
+	options_button.pressed.connect(options_screen.open)
 	_update_basket_button()
 	movement_button.pressed.connect(_on_movement_button_pressed)
 	stand_up_button.pressed.connect(_on_stand_up_button_pressed)
@@ -152,7 +155,7 @@ func _apply_safe_area() -> void:
 	joystick.offset_top = -insets[3] - joystick_size.y
 	# Modal sheets (M07.4a): each keeps its designed margin, and moves in
 	# only as far as a cut-out reaches past it (plus the edge margin).
-	for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen]:
+	for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen, options_screen]:
 		var sheet: Control = screen.get_node("Panel")
 		sheet.offset_left = maxf(insets[0] + EDGE_MARGIN - sheet.anchor_left * canvas_size.x, 0.0)
 		sheet.offset_top = maxf(insets[1] + EDGE_MARGIN - sheet.anchor_top * canvas_size.y, 0.0)

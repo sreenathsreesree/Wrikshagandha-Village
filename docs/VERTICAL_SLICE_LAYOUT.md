@@ -156,12 +156,16 @@ patch; 0.5 m from existing objects, 0.8 m from discoveries and clues; lily pads 
 # Stage A natural terrain (2026-12-02): re-recorded (was 089f5000b45f77a2). The ground collider is now the terrain's height
 # map at (-16, 0, 0) (was the box at y -0.1) and the TerrainNavigation region was added; Ground now carries a group, which
 # this parser's node pattern skips (as it always skipped the grouped Meadow root) — it has no transform of its own.
-digest 73e703a5c7c67af7
+# Village Terrain package (2026-12-02): re-recorded (was 73e703a5c7c67af7) — one row added: the terrain's water and pond
+# core instance (Terrain/Ground/StageAWater, at the origin). No other node moved.
+digest c57d76a424b65794
 # the whole Meadow, VerticalSlice (M07.2, M08.1's house_door entry, M08.3's villager at the NPC spot), WorldRim (M07.3), NpcRoutine (M09.1), WeatherEvents (M09.4), HiddenPlaces (M10), EarthPrototype (M11.1), PeacefulPlaces (E1) and PondEdge (W1) included
 # A1 Task 1 (2026-12-02): re-recorded (was d2a642d51add3a9c) — the two rows above plus the WorldRim North, South and West walls.
 # Stage A natural terrain (2026-12-02): re-recorded (was 268369e7b2bb4578) — the rows above, plus the WorldRim walls raised to
 # 6 m (centres at y 3; the terrain reaches ~4 m at the edges) and WorldRim's group.
-scene_digest a4ade4ae9ac598c3
+# Village Terrain package (2026-12-02): re-recorded (was a4ade4ae9ac598c3) — the row above, plus the WorldRim walls raised to
+# 10 m (centres at y 5; the package's plateaus reach 7.2 m at the edges).
+scene_digest cb5105e09a835c4b
 # M09.1 (D-41): the villager's routine spots — dawn/evening/night at home (the NPC spot), morning/afternoon by the pond path
 routine_spot villager_home -19.5 2.2
 routine_spot villager_pond 4.0 -7.0
