@@ -24,6 +24,12 @@ class_name FollowCamera
 ## world ahead is visible, without touching the actual camera position.
 @export var screen_offset := Vector2(0.0, 0.08)
 
+## The camera stick (M1): degrees per second at full deflection — the
+## sensitivity — turning the view (all the way round) and tilting it within
+## the standing pitch limits. Standing only; seated, the orbit has its drag.
+@export var stick_yaw_degrees_per_second: float = 120.0
+@export var stick_pitch_degrees_per_second: float = 60.0
+
 @onready var _camera: Camera3D = get_node_or_null("SpringArm3D/Camera3D") as Camera3D
 @onready var _spring_arm: SpringArm3D = get_node_or_null("SpringArm3D") as SpringArm3D
 
@@ -51,6 +57,11 @@ const SEATED_PAN_PER_PIXEL := 0.0016
 const SEATED_PAN_RADIUS := 4.0
 const SEATED_PAN_UP := 2.5
 const SEATED_PAN_DOWN := 1.0
+## Standing pitch limits for the camera stick (M1): from steep (looking down)
+## to shallow, never so low that the standing camera (which ignores
+## geometry, D-29) dips into the ground.
+const STANDING_PITCH_MIN_DEGREES := -70.0
+const STANDING_PITCH_MAX_DEGREES := -20.0
 ## Seated camera collision (2026-12-03): only while seated, the arm is shortened
 ## so the camera never passes into the world (physics layer 1: ground, terrain,
 ## buildings, trees, walls) — a sphere swept from the pivot. It comes in quickly
@@ -100,6 +111,10 @@ var _zoom_distance: float = 11.0
 var _clear_distance: float = INF
 var _cast_shape := SphereShape3D.new()
 var _framing_tween: Tween
+## The camera's heading changed (M1): movement keeps to the view.
+signal view_yaw_changed(yaw: float)
+## The camera stick's deflection (M1), from set_look_vector().
+var _look := Vector2.ZERO
 ## A settle transaction has ended: the release finished at the exact base
 ## (at once for release(0.0)). D-62: Main gives movement back only now.
 signal settle_ended
@@ -116,6 +131,7 @@ func _physics_process(delta: float) -> void:
 	if target == null:
 		return
 
+	_apply_look(delta)
 	var target_position := target.global_position
 	if not _has_last_position:
 		_last_target_position = target_position
@@ -355,9 +371,25 @@ func _centre_framing() -> void:
 func _on_framing_centred() -> void:
 	_framing_tween = null
 
-## The one writer of the camera's yaw (this node's rotation about Y).
+## The camera stick's deflection (M1), wired by Main from InputManager.
+func set_look_vector(vector: Vector2) -> void:
+	_look = vector if vector.is_finite() else Vector2.ZERO
+
+## Standing only (no settle transaction): the stick turns the view — right
+## looks right, all the way round — and tilts it — up looks up — within the
+## standing limits, at the stick's speeds.
+func _apply_look(delta: float) -> void:
+	if _settle_active or _look == Vector2.ZERO or _spring_arm == null:
+		return
+	_set_yaw(wrapf(rotation.y - deg_to_rad(_look.x * stick_yaw_degrees_per_second * delta), -PI, PI))
+	var pitch := _spring_arm.rotation.x - deg_to_rad(_look.y * stick_pitch_degrees_per_second * delta)
+	_set_pitch(clampf(pitch, deg_to_rad(STANDING_PITCH_MIN_DEGREES), deg_to_rad(STANDING_PITCH_MAX_DEGREES)))
+
+## The one writer of the camera's yaw (this node's rotation about Y); it
+## tells movement the new heading (M1).
 func _set_yaw(yaw: float) -> void:
 	rotation.y = yaw
+	view_yaw_changed.emit(yaw)
 
 ## The one writer of the camera's pitch (the spring arm's rotation about X).
 func _set_pitch(pitch: float) -> void:

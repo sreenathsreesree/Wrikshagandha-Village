@@ -977,9 +977,9 @@ if found_al != AUTOLOADS:
 # Deliberate-change pins: files a milestone promised not to touch. Changing
 # one is allowed only on purpose — update its pin in the same commit and
 # say why in the plan.
-PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/input_manager.gd": "295248f70f292842",
-          "scripts/camera/follow_camera.gd": "bd2c2652d7e7c05c", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
-          "scenes/player/Player.tscn": "815b6bcf1df69d36", "scenes/ui/HUD.tscn": "f5e30795c4bcb586",
+PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/input_manager.gd": "4f7740ea82e8c917",
+          "scripts/camera/follow_camera.gd": "5822b6d385efe302", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
+          "scenes/player/Player.tscn": "815b6bcf1df69d36", "scenes/ui/HUD.tscn": "25c3a707db4b60f7",
           # M03.2 must not pull M03.3 forward: farm, save and game-state code untouched.
           # (HUD.tscn re-pinned deliberately by M04.5: Inventory button + screen;
           #  and by M06.3: the top-anchored top bar, bottom-right thumb buttons, the shared theme.)
@@ -1025,6 +1025,10 @@ PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/inpu
           #  directly under the HUD and outside the quieted groups — the seated ambience's session-only mute toggle.)
           # (HUD.tscn re-pinned deliberately on 2026-12-02, developer-requested: a fifth top-bar button, ⚙ Options, and the
           #  OptionsScreen sheet — World Settings' Time of Day slider and Fixed time, session-only (TimePreview, never saved).)
+          # (input_manager.gd, follow_camera.gd and HUD.tscn re-pinned deliberately by M1 (2026-12-03), developer-requested dual
+          #  joystick: a right-half camera stick (InputManager camera_stick_*, drawn by HUD's CameraJoystick, a second
+          #  VirtualJoystick) turns and tilts the standing camera; movement is relative to the camera's heading
+          #  (view_yaw_changed -> set_view_yaw). Tap routing, the left joystick, pinch and the seated orbit are unchanged.)
           # (FollowCamera.tscn re-pinned deliberately by M07.3 (D-29): the SpringArm3D ignores geometry,
           #  collision_mask = 0 — the camera no longer collapses against the house or the monolith.)
           # (FarmManager and SaveManager re-pinned deliberately by M04.2: seeds/basket -> ItemStore, save v2;
@@ -1282,9 +1286,9 @@ if zcalls_outside != [(MAIN_GD, "zoom_by")] or "InputManager.zoom_requested.conn
    or code_only(main_src).count("zoom_requested.connect") != 1:
     err(f"Main connects InputManager.zoom_requested to FollowCamera.zoom_by once, in _ready (found {zcalls})")
 ui = code_only(func_body(im_src, "_unhandled_input") or "")
-if not re.search(r"_track_touch\(touch\.index, touch\.pressed, touch\.position\)\s*if _world_touches\.size\(\) >= 2:\s*.*?_tap_starts\.clear\(\)\s*_joystick_candidate = NO_TOUCH\s*return\s*"
-                 r"_track_joystick_candidate\(touch\.index, touch\.pressed, touch\.position\)\s*_track_tap\(touch\.index", ui, re.S):
-    err(f"{IM}: with two fingers on the world no touch is a tap or a joystick candidate (both cleared before any tap tracking)")
+if not re.search(r"_track_touch\(touch\.index, touch\.pressed, touch\.position\)\s*if _world_touches\.size\(\) >= 2:\s*.*?_tap_starts\.clear\(\)\s*_joystick_candidate = NO_TOUCH\s*_camera_candidate = NO_TOUCH\s*return\s*"
+                 r"_track_joystick_candidate\(touch\.index, touch\.pressed, touch\.position\)\s*_track_camera_candidate\(touch\.index, touch\.pressed, touch\.position\)\s*_track_tap\(touch\.index", ui, re.S):
+    err(f"{IM}: with two fingers on the world no touch is a tap or a joystick or camera-stick candidate (all cleared before any tap tracking)")
 wb = re.search(r"elif event is InputEventMouseButton and _is_wheel\(event as InputEventMouseButton\):(.*?)elif event is InputEventMouseButton and not _mouse_emulates_touch:", ui, re.S)
 if not wb or not re.search(r"if wheel\.pressed:\s*zoom_requested\.emit\(1\.0 / WHEEL_ZOOM_STEP if wheel\.button_index == MOUSE_BUTTON_WHEEL_UP else WHEEL_ZOOM_STEP\)", wb.group(1)) \
    or "_track_tap" in wb.group(1) or not (const_val(im_src, "WHEEL_ZOOM_STEP") or 0) > 1.0:
@@ -4113,6 +4117,10 @@ if seated_setters != ["_finish_navigation"] \
         f"movement is ignored while seated or while set_movement_locked() holds it (D-62) — it never stands — and otherwise wins over a walk; "
         f"tapping the player, another object and place_at stand; a ground tap, or a tap on the seat being walked to or "
         f"sat on, is ignored; any other end of the walk gives the sit up; the Player knows no rest spot, camera, HUD or save (D-56, D3)")
+def _signed_const(src, name):
+    """A numeric const that may be negative (const_val reads unsigned ones); nan when absent, so a range check fails."""
+    m = re.search(rf"^const {name} := (-?[0-9.]+)$", src, re.M)
+    return float(m.group(1)) if m else float("nan")
 # The settle transaction (D-49, D1) in the camera, routed by Main.
 cam_fn = {fn: code_only(func_body(cam_src, fn) or "") for fn in ("settle", "release", "_ease_to", "_finish_ease", "zoom_by", "_zoom_seated")}
 if not re.search(r"func zoom_by\(factor: float\) -> void:\s*if _settle_active:\s*_zoom_seated\(factor\)\s*return", cam_fn["zoom_by"]) \
@@ -4135,11 +4143,11 @@ if not re.search(r"func zoom_by\(factor: float\) -> void:\s*if _settle_active:\s
    or not re.search(r"func pan_by\(drag: Vector2\) -> void:\s*if not _settle_active or _settle_tween != null or not drag\.is_finite\(\):\s*return\s*_centre_framing\(\)", code_only(func_body(cam_src, "pan_by") or "")) \
    or not re.search(r"if _framing_tween != null:\s*_framing_tween\.kill\(\)\s*_framing_tween = null", cam_fn["_ease_to"]) \
    or sorted(fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if "_centre_framing()" in code_only(func_body(cam_src, fn) or "").split("\n", 1)[-1]) != ["orbit_by", "pan_by"] \
-   or not -90.0 < (const_val(cam_src, "SEATED_PITCH_MIN_DEGREES") or 0) < (const_val(cam_src, "SEATED_PITCH_MAX_DEGREES") or 0) < 45.0 \
+   or not -90.0 < _signed_const(cam_src, "SEATED_PITCH_MIN_DEGREES") < _signed_const(cam_src, "SEATED_PITCH_MAX_DEGREES") < 45.0 \
    or not re.search(r"func _set_pitch\(pitch: float\) -> void:\s*_spring_arm\.rotation\.x = pitch\s*$", code_only(func_body(cam_src, "_set_pitch") or "")) \
    or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\b_pan\s*=[^=]", code_only(func_body(cam_src, fn) or ""))] != ["_set_pan"] \
    or code_only(cam_src).count("_base_pitch =") != 1 \
-   or not re.search(r"func _set_yaw\(yaw: float\) -> void:\s*rotation\.y = yaw\s*$", code_only(func_body(cam_src, "_set_yaw") or "")) \
+   or not re.search(r"func _set_yaw\(yaw: float\) -> void:\s*rotation\.y = yaw\s*view_yaw_changed\.emit\(yaw\)\s*$", code_only(func_body(cam_src, "_set_yaw") or "")) \
    or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\brotation\w*(\.\w+)?\s*=[^=]|rotate\w*\(|look_at\(|\bbasis\s*=|(?<!query\.)\btransform\s*=", code_only(func_body(cam_src, fn) or ""))] != ["_set_yaw", "_set_pitch"] \
    or code_only(cam_src).count("_base_yaw =") != 1 or code_only(cam_src).count("_settle_yaw_limit =") != 1 \
    or not 0.0 < (const_val(cam_src, "SEATED_YAW_DEGREES_PER_PIXEL") or 0) <= 0.5 \
@@ -4312,11 +4320,12 @@ if "const JOYSTICK_ZONE_FRACTION := 0.5" not in im_src or "const NO_TOUCH := -1"
    or not re.search(r"_joystick_candidate = NO_TOUCH\s*_joystick_index = index\s*_tap_starts\.erase\(index\)\s*_world_touches\.erase\(index\)\s*"
                     r"joystick_started\.emit\(_joystick_origin, screen_position\)", im_fn["_start_joystick"]) \
    or not re.search(r"_joystick_candidate = NO_TOUCH\s*if _joystick_index == NO_TOUCH:\s*return\s*_joystick_index = NO_TOUCH\s*joystick_ended\.emit\(\)", im_fn["_end_joystick"]) \
-   or not re.search(r"if touch\.index == _joystick_index:\s*_end_joystick\(\)\s*if not touch\.pressed:\s*return\s*_track_touch\(", im_fn["_unhandled_input"]) \
+   or not re.search(r"if touch\.index == _joystick_index:\s*_end_joystick\(\)\s*if not touch\.pressed:\s*return\s*if touch\.index == _camera_index:\s*_end_camera_stick\(\)\s*if not touch\.pressed:\s*return\s*_track_touch\(", im_fn["_unhandled_input"]) \
    or not re.search(r"if drag\.index == _joystick_index:\s*joystick_moved\.emit\(drag\.position\)\s*"
                     r"elif drag\.index == _joystick_candidate and drag\.position\.distance_to\(_joystick_origin\) > TAP_MAX_MOVE:\s*"
-                    r"_start_joystick\(drag\.index, drag\.position\)\s*else:\s*_track_drag\(drag\.index, drag\.position\)\s*_track_pan\(drag\.index, drag\.position\)\s*_track_pinch\(drag\.index, drag\.position\)", im_fn["_unhandled_input"]) \
-   or not re.search(r"func set_joystick_enabled\(enabled: bool\) -> void:\s*_joystick_enabled = enabled\s*if not enabled:\s*_end_joystick\(\)\s*$", code_only(func_body(im_src, "set_joystick_enabled") or "")) \
+                    r"_start_joystick\(drag\.index, drag\.position\)\s*elif drag\.index == _camera_index:\s*camera_stick_moved\.emit\(drag\.position\)\s*"
+                    r"elif drag\.index == _camera_candidate and drag\.position\.distance_to\(_camera_origin\) > TAP_MAX_MOVE:\s*_start_camera_stick\(drag\.index, drag\.position\)\s*else:\s*_track_drag\(drag\.index, drag\.position\)\s*_track_pan\(drag\.index, drag\.position\)\s*_track_pinch\(drag\.index, drag\.position\)", im_fn["_unhandled_input"]) \
+   or not re.search(r"func set_joystick_enabled\(enabled: bool\) -> void:\s*_joystick_enabled = enabled\s*if not enabled:\s*_end_joystick\(\)\s*_end_camera_stick\(\)\s*$", code_only(func_body(im_src, "set_joystick_enabled") or "")) \
    or not re.search(r"if _world_touches\.size\(\) != 1 or not _world_touches\.has\(index\):\s*return\s*if index != _drag_index:\s*"
                     r"if not _tap_starts\.has\(index\) or screen_position\.distance_to\(_tap_starts\[index\]\[0\]\) <= TAP_MAX_MOVE:\s*return\s*"
                     r"_drag_index = index\s*if not _joystick_enabled:\s*_tap_starts\.erase\(index\)\s*"
@@ -4339,6 +4348,8 @@ if re.search(r"func _(gui_input|input|unhandled_input|unhandled_key_input)\(", j
    or "base.global_position = _ring_centre(origin) - base.size / 2.0" not in joy_code \
    or joy_code.count("_ring_centre(") != 2 \
    or not re.search(r"func _process\(delta: float\) -> void:.*InputManager\.set_move_vector\(_smoothed_vector\)", joy_code, re.S) \
+   or not all(f"InputManager.{sg}.connect(" in joy_code for sg in ("camera_stick_started", "camera_stick_moved", "camera_stick_ended")) \
+   or [f for f, s2 in scripts.items() if "set_look_vector(" in code_only(s2) and f not in (IM, CAM_GD)] != [JOY_GD] \
    or [f for f, s2 in scripts.items() if "set_move_vector(" in code_only(s2) and f != IM] != [JOY_GD] \
    or not re.search(r"@export var knob_max_distance: float", joy_src) \
    or joy_wiring != [JOY_GD]:
@@ -4351,6 +4362,37 @@ if not re.search(r'\[node name="Joystick" type="Control"\][^\[]*\nmouse_filter =
    or not re.search(r'\[node name="Thumb" type="Panel" parent="Base"\]\nmouse_filter = 2\n', joy_tscn):
     err(f"{JOY_TSCN}: the floating joystick never takes a touch (every node ignores the mouse) and starts hidden (D-58)")
 notes.append("floating joystick (D-58): left half, after a drag past TAP_MAX_MOVE, in Joystick mode; a view only; taps and pinch elsewhere kept")
+# Dual joystick (M1, 2026-12-03, developer-requested): in Joystick mode a lone world finger landing on the right half
+# becomes the camera stick exactly as the left one becomes the joystick (after TAP_MAX_MOVE; then no tap or pinch finger;
+# off while seated, with the mode switch and on focus loss); a second VirtualJoystick (camera_stick) draws it and alone
+# writes set_look_vector; Main carries look_vector_changed to FollowCamera.set_look_vector, which turns (all the way round)
+# and tilts (within the standing limits) only outside a settle transaction; movement is relative to the view —
+# move_vector is turned by the camera's yaw, which FollowCamera._set_yaw() reports through view_yaw_changed.
+im_fn2 = {fn: code_only(func_body(im_src, fn) or "") for fn in ("_track_camera_candidate", "_start_camera_stick", "_end_camera_stick",
+                                                               "_update_move_vector", "set_view_yaw", "set_look_vector", "set_movement_mode", "_notification")}
+hud_tscn2 = open("scenes/ui/HUD.tscn", encoding="utf-8").read()
+cam_look = code_only(func_body(cam_src, "_apply_look") or "")
+if not re.search(r"if movement_mode != MovementMode\.JOYSTICK or _camera_index != NO_TOUCH or not _joystick_enabled:\s*return\s*"
+                 r"if screen_position\.x >= get_viewport\(\)\.get_visible_rect\(\)\.size\.x \* JOYSTICK_ZONE_FRACTION:\s*"
+                 r"_camera_candidate = index\s*_camera_origin = screen_position", im_fn2["_track_camera_candidate"]) \
+   or not re.search(r"_camera_candidate = NO_TOUCH\s*_camera_index = index\s*_tap_starts\.erase\(index\)\s*_world_touches\.erase\(index\)\s*"
+                    r"camera_stick_started\.emit\(_camera_origin, screen_position\)", im_fn2["_start_camera_stick"]) \
+   or not re.search(r"_camera_candidate = NO_TOUCH\s*if _camera_index == NO_TOUCH:\s*return\s*_camera_index = NO_TOUCH\s*camera_stick_ended\.emit\(\)", im_fn2["_end_camera_stick"]) \
+   or "move_vector = (_joystick_vector + _keyboard_vector).limit_length(1.0).rotated(-_view_yaw)" not in im_fn2["_update_move_vector"] \
+   or "_end_camera_stick()" not in im_fn2["set_movement_mode"] or "_end_camera_stick()" not in im_fn2["_notification"] \
+   or not re.search(r"if vector == look_vector or not vector\.is_finite\(\):\s*return\s*look_vector = vector\s*look_vector_changed\.emit\(vector\)", im_fn2["set_look_vector"]) \
+   or "InputManager.look_vector_changed.connect(follow_camera.set_look_vector)" not in (func_body(main_src, "_ready") or "") \
+   or "follow_camera.view_yaw_changed.connect(InputManager.set_view_yaw)" not in (func_body(main_src, "_ready") or "") \
+   or not re.search(r"func _set_yaw\(yaw: float\) -> void:\s*rotation\.y = yaw\s*view_yaw_changed\.emit\(yaw\)\s*$", code_only(func_body(cam_src, "_set_yaw") or "")) \
+   or not re.search(r"if _settle_active or _look == Vector2\.ZERO or _spring_arm == null:\s*return", cam_look) \
+   or "deg_to_rad(STANDING_PITCH_MIN_DEGREES), deg_to_rad(STANDING_PITCH_MAX_DEGREES)" not in cam_look \
+   or not -90.0 < _signed_const(cam_src, "STANDING_PITCH_MIN_DEGREES") < _signed_const(cam_src, "STANDING_PITCH_MAX_DEGREES") < 0.0 \
+   or not re.search(r'\[node name="CameraJoystick" parent="MobileControls" instance=ExtResource\("2"\)\]\n(?:[^\[\n].*\n)*camera_stick = true\n', hud_tscn2) \
+   or re.search(r"camera_stick|look_vector|_view_yaw|_camera_candidate|_camera_index|_camera_origin", im_fn["_handle_tap"]):
+    err(f"{IM}: the dual joystick (M1): a lone right-half finger in Joystick mode becomes the camera stick only after TAP_MAX_MOVE, "
+        f"then no tap or pinch finger; off while seated, on a mode switch or focus loss; drawn by HUD's CameraJoystick; the camera "
+        f"turns and tilts by it (standing limits) only outside a settle transaction; movement follows the camera's heading")
+notes.append("dual joystick (M1): right-half camera stick (after TAP_MAX_MOVE, Joystick mode, standing); view-relative movement")
 
 # ------------------------------------------------------------ save versioning (M04.0, P-01)
 # One versioned save file, written and read only by SaveManager: every save

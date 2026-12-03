@@ -13,10 +13,17 @@ extends Control
 ## movement is still measured from the real touch-down point, so the
 ## direction never changes with the ring's position. "Emulate touch from
 ## mouse" (project setting) lets this be tested with a mouse drag.
+##
+## Dual joystick (M1): with camera_stick on, the same view draws the camera
+## stick instead — InputManager's camera_stick_* finger on the right half —
+## and writes set_look_vector (snapping to rest once let go, so the view
+## never creeps).
 
 @export var knob_max_distance: float = 50.0
 @export var dead_zone: float = 0.15
 @export var smoothing_speed: float = 14.0
+## Draw the camera stick (M1) instead of the movement joystick.
+@export var camera_stick: bool = false
 
 @onready var base: Control = $Base
 @onready var thumb: Control = $Base/Thumb
@@ -30,9 +37,14 @@ var _smoothed_vector: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	_release()
-	InputManager.joystick_started.connect(_on_joystick_started)
-	InputManager.joystick_moved.connect(_on_joystick_moved)
-	InputManager.joystick_ended.connect(_release)
+	if camera_stick:
+		InputManager.camera_stick_started.connect(_on_joystick_started)
+		InputManager.camera_stick_moved.connect(_on_joystick_moved)
+		InputManager.camera_stick_ended.connect(_release)
+	else:
+		InputManager.joystick_started.connect(_on_joystick_started)
+		InputManager.joystick_moved.connect(_on_joystick_moved)
+		InputManager.joystick_ended.connect(_release)
 	visibility_changed.connect(_on_visibility_changed)
 
 ## Hidden (Tap to Move selected): let go of any touch in progress so no
@@ -75,4 +87,9 @@ func _release() -> void:
 
 func _process(delta: float) -> void:
 	_smoothed_vector = _smoothed_vector.lerp(_raw_vector, clamp(smoothing_speed * delta, 0.0, 1.0))
-	InputManager.set_move_vector(_smoothed_vector)
+	if camera_stick:
+		if _raw_vector == Vector2.ZERO and _smoothed_vector.length() < 0.02:
+			_smoothed_vector = Vector2.ZERO
+		InputManager.set_look_vector(_smoothed_vector)
+	else:
+		InputManager.set_move_vector(_smoothed_vector)

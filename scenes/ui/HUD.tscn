@@ -113,6 +113,13 @@ anchor_bottom = 1.0
 
 [node name="Joystick" parent="MobileControls" instance=ExtResource("2")]
 
+[node name="CameraJoystick" parent="MobileControls" instance=ExtResource("2")]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_right = 0.0
+camera_stick = true
+
 [node name="ScreenButtons" type="VBoxContainer" parent="."]
 anchors_preset = 3
 anchor_left = 1.0

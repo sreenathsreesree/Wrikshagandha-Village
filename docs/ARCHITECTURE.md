@@ -350,6 +350,11 @@ input_manager._joystick_origin session
 input_manager._joystick_index session
 input_manager._joystick_enabled session
 input_manager._drag_index session
+input_manager.look_vector session
+input_manager._camera_candidate session
+input_manager._camera_origin session
+input_manager._camera_index session
+input_manager._view_yaw session
 inventory._store persistent:items
 inventory._collectible_item_ids data
 inventory._definitions data

@@ -14,6 +14,9 @@ its rays are sim_tap_movement's and sim_interaction's subject.
    zoom); a second finger before it starts makes a pinch and no joystick; another left-side finger is no second joystick.
 5. Mode switch, focus loss and a new press on its index (a lost release) end it; no stale deflection or tap is left.
 6. The keyboard's share of move_vector is untouched by the joystick starting, moving and ending.
+8. The dual joystick (M1): a lone right-half finger past TAP_MAX_MOVE (Joystick mode, standing) is the camera stick, from
+   its touch-down point; both sticks at once; short touches tap, two fingers pinch; off seated, in Tap to Move, on a mode
+   switch and focus loss; its look rests exactly at zero; movement turns with the camera's heading at once.
 Broken designs (mutated sources) are shown to fail; kills by a crash are reported separately.
 """
 import math, os, re, sys
@@ -39,6 +42,8 @@ class V2:
     def limit_length(v, n):
         l = v.length(); return v * (n / l) if l > n and l > 0 else V2(v.x, v.y)
     def lerp(v, o, t): return V2(v.x + (o.x - v.x) * t, v.y + (o.y - v.y) * t)
+    def rotated(v, a): return V2(v.x * math.cos(a) - v.y * math.sin(a), v.x * math.sin(a) + v.y * math.cos(a))
+    def is_finite(v): return math.isfinite(v.x) and math.isfinite(v.y)
     def __repr__(v): return f"({v.x:.4f}, {v.y:.4f})"
 V2.ZERO = V2()
 
@@ -75,14 +80,16 @@ def build(S):
     gd_port.GDict.values = lambda d: list(dict.values(d))
     slot = {}
     gd_port.HELPERS.update(V2=V2, clamp=lambda v, a, b: max(a, min(b, v)), clampf=lambda v, a, b: max(a, min(b, v)),
-                           maxf=max, CLOCK=clock, IMI=gd_port.Mock(set_move_vector=lambda v: slot["im"].set_move_vector(v)),
+                           maxf=max, CLOCK=clock, IMI=gd_port.Mock(set_move_vector=lambda v: slot["im"].set_move_vector(v),
+                                            set_look_vector=lambda v: slot["im"].set_look_vector(v)), is_finite=math.isfinite,
                            EVC=gd_port.Mock(DEVICE_ID_EMULATION=-1))
     ext = {"Vector2": "V2", "Time": "CLOCK", "InputEvent": "EVC", "MOUSE_BUTTON_WHEEL_UP": "4", "MOUSE_BUTTON_WHEEL_DOWN": "5",
            "MOUSE_BUTTON_LEFT": "1", "NOTIFICATION_APPLICATION_FOCUS_OUT": "2017"}
     IM, im_c = gd_port.translate(prepare_im(S["im"]), "InputManager", ext,
                                  ["set_move_vector", "_update_move_vector", "set_movement_mode", "set_tap_to_move", "is_tap_to_move",
                                   "_notification", "_unhandled_input", "_track_touch", "_track_pinch", "_two_finger_distance", "_track_tap",
-                                  "_track_joystick_candidate", "_start_joystick", "_end_joystick", "set_joystick_enabled", "_track_drag", "_track_pan"])
+                                  "_track_joystick_candidate", "_start_joystick", "_end_joystick", "set_joystick_enabled", "_track_drag", "_track_pan",
+                                  "_track_camera_candidate", "_start_camera_stick", "_end_camera_stick", "set_view_yaw", "set_look_vector"])
     JOY, joy_c = gd_port.translate(S["joy"], "VirtualJoystick", {**ext, "InputManager": "IMI"},
                                    ["_on_visibility_changed", "_on_joystick_started", "_ring_centre", "_on_joystick_moved", "_release", "_process"])
     return dict(IM=IM, JOY=JOY, im=im_c, clock=clock, slot=slot)
@@ -113,6 +120,22 @@ class World:
         im.joystick_moved.connect(j._on_joystick_moved)
         im.joystick_ended.connect(j._release)
         w.joy = j
+        # the camera stick (M1): its events, and the same view drawing it as a camera stick
+        w.cam_events = []
+        im.camera_stick_started.connect(lambda o, p: w.cam_events.append(("start", (o.x, o.y), (p.x, p.y))))
+        im.camera_stick_moved.connect(lambda p: w.cam_events.append(("move", (p.x, p.y))))
+        im.camera_stick_ended.connect(lambda: w.cam_events.append(("end",)))
+        w.looks = []
+        im.look_vector_changed.connect(lambda v: w.looks.append((v.x, v.y)))
+        c = K["JOY"](); c.base, c.thumb = Ctl((160, 160)), Ctl((70, 70)); c.camera_stick = True
+        c.shown = True
+        c.is_visible_in_tree = lambda: c.shown
+        c.get_viewport_rect = lambda: gd_port.Mock(size=V2(*SCREEN))
+        c._release()
+        im.camera_stick_started.connect(c._on_joystick_started)
+        im.camera_stick_moved.connect(c._on_joystick_moved)
+        im.camera_stick_ended.connect(c._release)
+        w.cstick = c
         if mode == "tap": w.set_mode(True)
     # input
     def ev(w, e): w.im._unhandled_input(e)
@@ -121,9 +144,9 @@ class World:
     def drag(w, i, x, y): w.ev(Ev("drag", i, pos=(x, y)))
     def wait(w, ms): w.clock.ms += ms
     def frames(w, n=1):
-        for _ in range(n): w.joy._process(DT)
+        for _ in range(n): w.joy._process(DT); w.cstick._process(DT)
     def set_mode(w, tap):
-        w.im.set_tap_to_move(tap); w.joy.shown = not tap; w.joy._on_visibility_changed()
+        w.im.set_tap_to_move(tap); w.joy.shown = w.cstick.shown = not tap; w.joy._on_visibility_changed(); w.cstick._on_visibility_changed()
     def tap(w, i, x, y, jitter=(0, 0)):
         w.down(i, x, y); w.wait(80)
         if jitter != (0, 0): w.drag(i, x + jitter[0], y + jitter[1])
@@ -250,10 +273,11 @@ def run(S):
         p_.append(f"the keyboard's share combines with the joystick and survives its release ({held}, {w.mv()})")
     # 7. world drags (D-62 R3): a lone world finger past a tap reports how far it moved; with the joystick turned off
     # (seated) a left-half drag is one too, never the joystick; a pinch never drags; turned back on, the joystick returns
-    w = World(K); w.down(0, 1400, 600)
+    # (M1: in Joystick mode a standing right-half drag is the camera stick — checked below — so this is Tap to Move's)
+    w = World(K, mode="tap"); w.down(0, 1400, 600)
     for k in range(1, 11): w.drag(0, 1400 + 10 * k, 600)
     w.up(0, 1500, 600)
-    if sum(d[0] for d in w.drags) != 100 - 20 or any(d[1] for d in w.drags) or w.taps or w.events:
+    if sum(d[0] for d in w.drags) != 100 - 20 or any(d[1] for d in w.drags) or w.taps or w.events or w.cam_events:
         p_.append(f"a right-half drag past a tap reports its motion from that point on, and is no tap or joystick (drags {w.drags}, taps {w.taps})")
     w = World(K); w.im.set_joystick_enabled(False); w.down(0, 300, 700)
     for k in range(1, 11): w.drag(0, 300 - 8 * k, 700)
@@ -287,10 +311,50 @@ def run(S):
     w = World(K); w.down(0, 300, 700); w.drag(0, 300 + R, 700); w.down(1, 1400, 600)
     for k in range(1, 6): w.drag(0, 300 + R + 10 * k, 700)
     if w.pans: p_.append(f"the joystick's finger and one world finger never pan ({w.pans})")
+    # 8. the dual joystick (M1): a lone right-half finger past a tap is the camera stick (Joystick mode, standing); the left
+    # one is still the joystick, both at once; short touches still tap; two fingers pinch; seated or in Tap to Move it is off;
+    # its deflection reaches look_vector and rests exactly at zero once let go; movement turns with the camera's heading
+    w = World(K); w.down(0, 1400, 600); w.drag(0, 1400 + R, 600); w.frames(60)
+    if w.cam_events[:1] != [("start", (1400.0, 600.0), (1400.0 + R, 600.0))] or w.taps or w.drags or w.events or not w.looks or w.im.look_vector.x <= 0.9:
+        p_.append(f"a right-half drag past a tap is the camera stick from its touch-down point, no tap, drag or joystick ({w.cam_events}, look {w.im.look_vector})")
+    w.up(0, 1400 + R, 600); w.frames(120)
+    if w.cam_events[-1:] != [("end",)] or w.im.look_vector != V2.ZERO or w.looks[-1] != (0.0, 0.0):
+        p_.append(f"letting go ends the camera stick and the look rests exactly at zero ({w.cam_events[-1:]}, {w.im.look_vector})")
+    w = World(K); w.tap(0, 1500, 500, jitter=(10, 5))
+    if w.taps != [(1510.0, 505.0)] or w.cam_events: p_.append(f"a short right-half touch is still a tap, never the camera stick ({w.taps}, {w.cam_events})")
+    w = World(K); w.down(0, 300, 700); w.drag(0, 300 + R, 700); w.down(1, 1400, 600); w.drag(1, 1400, 600 - R); w.frames(60)
+    if len(w.starts()) != 1 or w.cam_events[:1] != [("start", (1400.0, 600.0), (1400.0, 600.0 - R))] or not vclose(w.mv(), 1.0, 0.0, 1e-6) \
+       or abs(w.im.look_vector.y + 1.0) > 1e-6 or w.taps or w.drags or w.pans or w.zooms:
+        p_.append(f"both sticks at once: the left moves, the right looks, neither taps, drags, pans or zooms ({w.mv()}, {w.im.look_vector})")
+    w.drag(0, 300 - R, 700); w.drag(1, 1400 + R, 600); w.frames(60)
+    if not vclose(w.mv(), -1.0, 0.0, 1e-6) or abs(w.im.look_vector.x - 1.0) > 1e-6: p_.append(f"each stick keeps steering its own way ({w.mv()}, {w.im.look_vector})")
+    w.up(1, 1400 + R, 600); w.frames(120)
+    if not vclose(w.mv(), -1.0, 0.0, 1e-6) or w.im.look_vector != V2.ZERO: p_.append("letting go of the camera stick leaves the joystick steering")
+    w = World(K); w.down(0, 1300, 500); w.down(1, 1500, 500)
+    for k in range(1, 6): w.drag(1, 1500 + 20 * k, 500)
+    if w.cam_events or not w.zooms: p_.append(f"two right-half fingers pinch, never the camera stick ({w.cam_events})")
+    w = World(K); w.im.set_joystick_enabled(False); w.down(0, 1400, 600)
+    for k in range(1, 6): w.drag(0, 1400 + 20 * k, 600)
+    if w.cam_events or sum(d[0] for d in w.drags) != 100 - 20: p_.append(f"seated (joystick off) a right-half drag is the seated orbit's drag, never the camera stick ({w.cam_events}, {w.drags})")
+    w = World(K); w.down(0, 1400, 600); w.drag(0, 1400 + R, 600); w.frames(30); w.im.set_joystick_enabled(False); w.frames(120)
+    if w.cam_events[-1:] != [("end",)] or w.im.look_vector != V2.ZERO: p_.append("sitting down lets go of a held camera stick")
+    w = World(K, mode="tap"); w.down(0, 1400, 600); w.drag(0, 1400 + R, 600)
+    if w.cam_events: p_.append(f"in Tap to Move there is no camera stick ({w.cam_events})")
+    w = World(K); w.down(0, 1400, 600); w.wait(60); w.drag(0, 1400 + R, 600); w.wait(60); w.drag(0, 1403, 600); w.wait(60); w.up(0, 1403, 600)
+    if w.taps or w.cam_events[-1:] != [("end",)]: p_.append(f"a quick camera-stick flick that comes back is never a tap ({w.taps})")
+    w = World(K); w.down(0, 1400, 600); w.drag(0, 1400 + R, 600); w.frames(30); w.im._notification(2017); w.frames(120)
+    if w.cam_events[-1:] != [("end",)] or w.im.look_vector != V2.ZERO: p_.append("losing focus lets go of a held camera stick")
+    w = World(K); w.down(0, 1400, 600); w.drag(0, 1400 + R, 600); w.set_mode(True); w.frames(60)
+    if w.cam_events[-1:] != [("end",)] or w.im.look_vector != V2.ZERO: p_.append("switching to Tap to Move ends a held camera stick")
+    w = World(K); w.down(0, 300, 700); w.drag(0, 300, 700 - R); w.frames(240)
+    ahead = (w.mv().x, w.mv().y); w.im.set_view_yaw(math.pi / 2)
+    turned = (w.mv().x, w.mv().y); w.im.set_view_yaw(float("nan"))
+    if not (close(ahead[0], 0, 1e-6) and close(ahead[1], -1, 1e-6)) or not (close(turned[0], -1, 1e-6) and close(turned[1], 0, 1e-6)) or not vclose(w.mv(), *turned, 1e-12):
+        p_.append(f"movement follows the camera's heading: up walks away from the camera at any yaw, at once ({ahead} -> {turned})")
     # R3 input audit: a quick look-around that comes back near where it began, released at once, is a drag — its way back
     # reported too, so the view ends turned by the net motion — and, seated (joystick off), never a tap; standing, as before
     for seated in (True, False):
-        w = World(K); w.im.set_joystick_enabled(not seated)
+        w = World(K, mode="joystick" if seated else "tap"); w.im.set_joystick_enabled(not seated)
         w.down(0, 1400, 600); w.wait(60); w.drag(0, 1500, 600); w.wait(60); w.drag(0, 1405, 600); w.wait(60); w.up(0, 1405, 600)
         if sum(d[0] for d in w.drags) != 5 or w.taps != ([] if seated else [(1405.0, 600.0)]):
             p_.append(f"a drag out and back reports its net motion and is {'no tap seated' if seated else 'a tap standing, as before'} (drags {w.drags}, taps {w.taps})")
@@ -322,10 +386,23 @@ MUTANTS = {
     "im: starts in Tap to Move too": mutate("im", "if movement_mode != MovementMode.JOYSTICK or _joystick_index != NO_TOUCH or not _joystick_enabled:", "if _joystick_index != NO_TOUCH or not _joystick_enabled:"),
     "im: a second joystick while one is held": mutate("im", "if movement_mode != MovementMode.JOYSTICK or _joystick_index != NO_TOUCH or not _joystick_enabled:", "if movement_mode != MovementMode.JOYSTICK or not _joystick_enabled:"),
     "im: the joystick starts while turned off (D-62 R3)": mutate("im", "if movement_mode != MovementMode.JOYSTICK or _joystick_index != NO_TOUCH or not _joystick_enabled:", "if movement_mode != MovementMode.JOYSTICK or _joystick_index != NO_TOUCH:"),
-    "im: turning it off keeps one held": mutate("im", "\t_joystick_enabled = enabled\n\tif not enabled:\n\t\t_end_joystick()\n", "\t_joystick_enabled = enabled\n"),
+    "im: turning it off keeps one held": mutate("im", "\t_joystick_enabled = enabled\n\tif not enabled:\n\t\t_end_joystick()\n\t\t_end_camera_stick()\n", "\t_joystick_enabled = enabled\n\tif not enabled:\n\t\t_end_camera_stick()\n"),
     "im: a pinch finger drags": mutate("im", "\tif _world_touches.size() != 1 or not _world_touches.has(index):", "\tif not _world_touches.has(index):"),
     "im: no world drags": mutate("im", "\t\t\t_track_drag(drag.index, drag.position)\n", ""),
     "im: no pan": mutate("im", "\t\t\t_track_pan(drag.index, drag.position)\n", ""),
+    "im: no camera stick": mutate("im", "\t\t_track_camera_candidate(touch.index, touch.pressed, touch.position)\n", ""),
+    "im: the camera stick on the left half": mutate("im", "if screen_position.x >= get_viewport().get_visible_rect().size.x * JOYSTICK_ZONE_FRACTION:", "if screen_position.x < get_viewport().get_visible_rect().size.x * JOYSTICK_ZONE_FRACTION:"),
+    "im: the camera stick at once (no tap reach)": mutate("im", "drag.position.distance_to(_camera_origin) > TAP_MAX_MOVE", "drag.position.distance_to(_camera_origin) > 0.0"),
+    "im: the camera stick while seated": mutate("im", "if movement_mode != MovementMode.JOYSTICK or _camera_index != NO_TOUCH or not _joystick_enabled:", "if movement_mode != MovementMode.JOYSTICK or _camera_index != NO_TOUCH:"),
+    "im: the camera stick in Tap to Move": mutate("im", "if movement_mode != MovementMode.JOYSTICK or _camera_index != NO_TOUCH or not _joystick_enabled:", "if _camera_index != NO_TOUCH or not _joystick_enabled:"),
+    "im: the camera stick still a tap": mutate("im", "\t_camera_index = index\n\t_tap_starts.erase(index)\n", "\t_camera_index = index\n"),
+    "im: sitting keeps the camera stick": mutate("im", "if not enabled:\n\t\t_end_joystick()\n\t\t_end_camera_stick()", "if not enabled:\n\t\t_end_joystick()"),
+    "im: focus loss keeps the camera stick": mutate("im", "\t\t_end_joystick()\n\t\t_end_camera_stick()\n\t\t_update_move_vector()", "\t\t_end_joystick()\n\t\t_update_move_vector()"),
+    "im: the mode switch keeps the camera stick": mutate("im", "\t_end_joystick()\n\t_end_camera_stick()\n\t_joystick_vector", "\t_end_joystick()\n\t_joystick_vector"),
+    "im: movement ignores the camera's heading": mutate("im", ".limit_length(1.0).rotated(-_view_yaw)", ".limit_length(1.0)"),
+    "im: movement turned the wrong way": mutate("im", ".limit_length(1.0).rotated(-_view_yaw)", ".limit_length(1.0).rotated(_view_yaw)"),
+    "im: the heading applied only on the next input": mutate("im", "\t_view_yaw = yaw\n\t_update_move_vector()", "\t_view_yaw = yaw"),
+    "joy: the camera stick never rests (creeps)": mutate("joy", "\t\tif _raw_vector == Vector2.ZERO and _smoothed_vector.length() < 0.02:\n\t\t\t_smoothed_vector = Vector2.ZERO\n", ""),
     "im: the pan reports a finger's whole move": mutate("im", "world_panned.emit((screen_position - previous) / 2.0)", "world_panned.emit(screen_position - previous)"),
     "im: a lone finger pans": mutate("im", "\tif _world_touches.size() != 2 or not _world_touches.has(index):\n\t\treturn\n\tvar previous: Vector2 = _world_touches[index]\n\tworld_panned", "\tif not _world_touches.has(index):\n\t\treturn\n\tvar previous: Vector2 = _world_touches[index]\n\tworld_panned"),
     "im: the pan read after the pinch stores the new position": mutate("im", "\t\t\t_track_pan(drag.index, drag.position)\n\t\t\t_track_pinch(drag.index, drag.position)", "\t\t\t_track_pinch(drag.index, drag.position)\n\t\t\t_track_pan(drag.index, drag.position)"),
@@ -337,7 +414,7 @@ MUTANTS = {
     "im: a standing drag that comes back no tap either": mutate("im", "\t\tif not _joystick_enabled:\n\t\t\t_tap_starts.erase(index)\n", "\t\t_tap_starts.erase(index)\n"),
     "im: drags reported as positions, not motion": mutate("im", "\tvar previous: Vector2 = _world_touches[index]", "\tvar previous: Vector2 = Vector2.ZERO"),
     "im: the joystick finger stays a world finger": mutate("im", "\t_world_touches.erase(index)\n\tjoystick_started", "\tjoystick_started"),
-    "im: the joystick finger keeps its tap start": mutate("im", "\t_tap_starts.erase(index)\n", ""),
+    "im: the joystick finger keeps its tap start": mutate("im", "\t_joystick_index = index\n\t_tap_starts.erase(index)\n", "\t_joystick_index = index\n"),
     "im: a pinch keeps the candidate": mutate("im", "\t\t\t_tap_starts.clear()\n\t\t\t_joystick_candidate = NO_TOUCH\n", "\t\t\t_tap_starts.clear()\n"),
     "im: a lifted candidate stays one": mutate("im", "\t\tif index == _joystick_candidate:\n\t\t\t_joystick_candidate = NO_TOUCH\n", "\t\tpass\n"),
     "im: the joystick's drags also pinch": mutate("im", "\t\t\tjoystick_moved.emit(drag.position)\n", "\t\t\tjoystick_moved.emit(drag.position)\n\t\t\t_track_pinch(drag.index, drag.position)\n"),
@@ -366,6 +443,9 @@ EQUIVALENT = {
 
     "im: a lifted candidate stays one": mutate("im", "\t\tif index == _joystick_candidate:\n\t\t\t_joystick_candidate = NO_TOUCH\n", "\t\tpass\n"),
     "im: the joystick's drags also pinch": mutate("im", "\t\t\tjoystick_moved.emit(drag.position)\n", "\t\t\tjoystick_moved.emit(drag.position)\n\t\t\t_track_pinch(drag.index, drag.position)\n"),
+    # (M1) the camera stick's own release returns before any tap tracking and a new press on its index replaces the start,
+    # so a tap start left behind is never read — erasing it is tidiness, as for the joystick's lifted candidate.
+    "im: the camera stick still a tap": MUTANTS["im: the camera stick still a tap"],
 }
 for name in EQUIVALENT: MUTANTS.pop(name)
 for name, src in EQUIVALENT.items(): assert not run(src), f"{name} is meant to be equivalent"
@@ -378,7 +458,8 @@ for name, src in MUTANTS.items():
         crash += 1; crashes.append(f"{name}: {type(ex).__name__}")
 print("floating joystick: short touches tap anywhere and never move; a lone left-half finger past TAP_MAX_MOVE (Joystick mode) "
       "is the joystick — ring at the touch-down point, kept whole on screen, direction from that point, clamped, dead zone; "
-      "right-side taps and pinch kept while held; mode switch / focus loss / lost release end it; keyboard share kept")
+      "right-side taps and pinch kept while held; mode switch / focus loss / lost release end it; keyboard share kept; "
+      "a right-half camera stick alongside it (M1), movement relative to the camera's heading")
 print(f"broken designs: {caught + crash} caught — {caught} by behaviour, {crash} by a crash {crashes}; "
       f"{len(EQUIVALENT)} equivalent (not counted)")
 if survivors:

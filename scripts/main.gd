@@ -53,6 +53,8 @@ func _ready() -> void:
 	InputManager.zoom_requested.connect(follow_camera.zoom_by)
 	InputManager.world_dragged.connect(follow_camera.orbit_by)
 	InputManager.world_panned.connect(follow_camera.pan_by)
+	InputManager.look_vector_changed.connect(follow_camera.set_look_vector)
+	follow_camera.view_yaw_changed.connect(InputManager.set_view_yaw)
 	AreaRouter.travel_requested.connect(_on_travel_requested)
 	AreaRouter.notify_arrived(area.area_id)
 
