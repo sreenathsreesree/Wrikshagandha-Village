@@ -53,7 +53,7 @@ assert re.search(r"if is_instance_valid\(existing\) and existing != plot:\s*push
     "FarmManager rejects a plot id still held by a live node"
 PA = _body(PLAYER, "place_at")
 assert re.search(r"_stop_navigation\(\)\s*velocity = Vector3\.ZERO\s*global_position = spot\.origin", PA)
-assert "_facing_angle = atan2(forward.x, -forward.z)" in PA and "FACE_TARGET_MIN_DISTANCE" in PA
+assert "_facing_angle = atan2(-forward.x, -forward.z)" in PA and "FACE_TARGET_MIN_DISTANCE" in PA
 FACE_MIN = float(re.search(r"^const FACE_TARGET_MIN_DISTANCE := ([0-9.]+)", PLAYER, re.M).group(1))
 ENTRIES = {}
 for chunk in MEADOW.split("\n[")[1:]:
@@ -164,8 +164,8 @@ assert w.player["pos"] == before and not w.player["nav"] and w.camera == before,
 # place_at facing (port): faces the marker's -Z; an up/down-only basis keeps the facing
 def facing_from(basis_z, old):
     fx, fz = -basis_z[0], -basis_z[2]
-    return old if math.hypot(fx, fz) < FACE_MIN else math.atan2(fx, -fz)
-assert facing_from((0, 0, 1), 0.3) == 0.0 and abs(facing_from((1, 0, 0), 0.3) + math.pi / 2) < 1e-9
+    return old if math.hypot(fx, fz) < FACE_MIN else math.atan2(-fx, -fz)
+assert facing_from((0, 0, 1), 0.3) == 0.0 and abs(facing_from((1, 0, 0), 0.3) - math.pi / 2) < 1e-9   # forward -X: the -Z face turned a quarter left (+90°)
 assert facing_from((0, 1, 0), 0.3) == 0.3, "no horizontal forward: facing kept"
 
 # random sequences

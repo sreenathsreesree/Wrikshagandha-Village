@@ -446,7 +446,7 @@ def run(S):
     seat_d = (w.p.global_position - rs.global_position); seat_d.y = 0
     if seat_d.length() > pl["SEAT_ARRIVAL_TOLERANCE"]: p_.append(f"SEATED begins only at the seat ({seat_d.length():.2f} m away)")
     fwd = -rs._seat_point.global_transform.basis.z
-    if abs(math.remainder(w.p._facing_angle - math.atan2(fwd.x, -fwd.z), math.tau)) > 1e-6: p_.append("seated, the player faces the seat's view")
+    if abs(math.remainder(w.p._facing_angle - math.atan2(-fwd.x, -fwd.z), math.tau)) > 1e-6: p_.append("seated, the player faces the seat's view")
     if not rs._occupied or not rs.monitorable or rs._get_interaction_verbs() != []:
         p_.append("the seat is occupied while the player sits: still tappable (available), offering nothing")
     if any(c != base for c in cam_walk): p_.append("the camera does not move before the player sits")
@@ -805,7 +805,7 @@ MUTANTS = {
     "player: sit() teleports": mutate("player", "\t_start_navigation(spot.origin)\n\t_seat_spot = spot", "\tglobal_position = spot.origin\n\t_start_navigation(spot.origin)\n\t_seat_spot = spot"),
     "player: SEATED at once in sit()": mutate("player", "\t_seat_pending = true\n", "\t_seat_pending = true\n\t_set_animation_state(AnimState.SEATED)\n"),
     "player: seated from afar (no arrival check)": mutate("player", "\tif offset.length() > SEAT_ARRIVAL_TOLERANCE:", "\tif false:"),
-    "player: no facing on arrival": mutate("player", "\t\t_facing_angle = atan2(forward.x, -forward.z)\n\t_set_animation_state(AnimState.SEATED)", "\t\tpass\n\t_set_animation_state(AnimState.SEATED)"),
+    "player: no facing on arrival": mutate("player", "\t\t_facing_angle = atan2(-forward.x, -forward.z)\n\t_set_animation_state(AnimState.SEATED)", "\t\tpass\n\t_set_animation_state(AnimState.SEATED)"),
     "player: ground taps not ignored while seated": mutate("player", "\tif _animation_state == AnimState.SEATED:\n\t\treturn\n\t_start_navigation(destination)", "\t_start_navigation(destination)"),
     "player: tapping the player does not stand": mutate("player", "func _on_stop_requested() -> void:\n\tstand()\n", "func _on_stop_requested() -> void:\n"),
     "player: seated movement stands and moves again (D-56)": mutate("player", "\tvar direction := Vector3.ZERO\n\tif _animation_state != AnimState.SEATED and not _movement_locked:\n\t\tdirection = _shape_input(InputManager.move_vector)\n\tif direction != Vector3.ZERO:\n\t\t_stop_navigation()\n",

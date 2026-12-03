@@ -241,6 +241,8 @@ scene_root_script = {}
 EXPORT_NAMES = set()
 for _f in scripts: EXPORT_NAMES |= set(EXPORT_RE.findall(scripts[_f]))
 def parse_scene(path):
+    if path.endswith((".glb", ".gltf")):     # an imported model instanced as a scene: binary, no text nodes or script
+        return "", []
     s = open(path, encoding="utf-8").read()
     sections = []
     for m in HDR_RE.finditer(s):
@@ -770,7 +772,7 @@ else:
         err(f"{PL}: _face_target() must keep the facing when there's no horizontal direction")
     if re.search(r"\bvelocity\b|\bdirection\b|nav_agent|\bis\s+[A-Z]|visual\.rotation|\bawait\b|\bVerb\.", ft):
         err(f"{PL}: _face_target() must use only the target position (no movement direction, type, verb, snap or waiting)")
-    if "_facing_angle = atan2(to_target.x, -to_target.z)" not in ft:
+    if "_facing_angle = atan2(-to_target.x, -to_target.z)" not in ft:
         err(f"{PL}: _face_target() must set the existing facing (_facing_angle) that _update_facing() eases to")
 face_calls = [(f, len(re.findall(r"_face_target\(", code_only(s2))) - (1 if f == PL else 0)) for f, s2 in scripts.items()]
 face_calls = [c for c in face_calls if c[1]]
@@ -860,7 +862,7 @@ if "Vector2(offset.x, offset.z).length() - reach" not in td:
 # Per-frame loops: this is the whole set. A new one is a deliberate,
 # reviewed change to this list (docs/ARCHITECTURE.md §17), never a side effect.
 # (M09.2, D-42: WorldSimulation._process — the one driver of WorldClock.)
-PER_FRAME = [('scripts/camera/follow_camera.gd', '_physics_process'), ('scripts/interactables/indicator_bob.gd', '_process'), ('scripts/npc/npc.gd', '_physics_process'), ('scripts/player/player.gd', '_physics_process'), ('scripts/ui/virtual_joystick.gd', '_process'), ('scripts/world/butterfly.gd', '_process'), ('scripts/world/drifting_leaf.gd', '_process'), ('scripts/world/floating_motes.gd', '_process'), ('scripts/world_simulation/environmental_event_controller.gd', '_process'), ('scripts/world_simulation/exploration_landmark_controller.gd', '_process'), ('scripts/world_simulation/time_of_day.gd', '_process'), ('scripts/world_simulation/vegetation_controller.gd', '_process'), ('scripts/world_simulation/wildlife_actor.gd', '_process'), ('scripts/world_simulation/wildlife_butterfly.gd', '_process'), ('scripts/world_simulation/world_simulation.gd', '_process')]
+PER_FRAME = [('scripts/camera/follow_camera.gd', '_physics_process'), ('scripts/player/player_character.gd', '_physics_process'), ('scripts/interactables/indicator_bob.gd', '_process'), ('scripts/npc/npc.gd', '_physics_process'), ('scripts/player/player.gd', '_physics_process'), ('scripts/ui/virtual_joystick.gd', '_process'), ('scripts/world/butterfly.gd', '_process'), ('scripts/world/drifting_leaf.gd', '_process'), ('scripts/world/floating_motes.gd', '_process'), ('scripts/world_simulation/environmental_event_controller.gd', '_process'), ('scripts/world_simulation/exploration_landmark_controller.gd', '_process'), ('scripts/world_simulation/time_of_day.gd', '_process'), ('scripts/world_simulation/vegetation_controller.gd', '_process'), ('scripts/world_simulation/wildlife_actor.gd', '_process'), ('scripts/world_simulation/wildlife_butterfly.gd', '_process'), ('scripts/world_simulation/world_simulation.gd', '_process')]
 found = sorted((f, m) for f, s2 in scripts.items() if not f.startswith("tools/") or f.startswith("tools/fixtures/")
                for m in re.findall(r"^func (_process|_physics_process)\(", s2, re.M))
 if found != sorted(tuple(x) for x in PER_FRAME):
@@ -977,9 +979,9 @@ if found_al != AUTOLOADS:
 # Deliberate-change pins: files a milestone promised not to touch. Changing
 # one is allowed only on purpose — update its pin in the same commit and
 # say why in the plan.
-PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/input_manager.gd": "4f7740ea82e8c917",
+PINNED = {"scripts/player/player.gd": "c082d6cf36fcf9f3", "scripts/autoload/input_manager.gd": "4f7740ea82e8c917",
           "scripts/camera/follow_camera.gd": "5822b6d385efe302", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
-          "scenes/player/Player.tscn": "815b6bcf1df69d36", "scenes/ui/HUD.tscn": "25c3a707db4b60f7",
+          "scenes/player/Player.tscn": "310a212b3d85a00b", "scenes/ui/HUD.tscn": "25c3a707db4b60f7",
           # M03.2 must not pull M03.3 forward: farm, save and game-state code untouched.
           # (HUD.tscn re-pinned deliberately by M04.5: Inventory button + screen;
           #  and by M06.3: the top-anchored top bar, bottom-right thumb buttons, the shared theme.)
@@ -1029,6 +1031,14 @@ PINNED = {"scripts/player/player.gd": "1871a0d3db410eb0", "scripts/autoload/inpu
           #  joystick: a right-half camera stick (InputManager camera_stick_*, drawn by HUD's CameraJoystick, a second
           #  VirtualJoystick) turns and tilts the standing camera; movement is relative to the camera's heading
           #  (view_yaw_changed -> set_view_yaw). Tap routing, the left joystick, pinch and the seated orbit are unchanged.)
+          # (player.gd and Player.tscn re-pinned deliberately on 2026-12-03, developer-requested animated character: the capsule
+          #  meshes under Visual are replaced by the PlayerCharacter scene (the KinemIQ mannequin, CC0, and its clips, driven by
+          #  the existing animation hook); player.gd gains procedural_body_motion (off in Player.tscn: the rig's clips replace the
+          #  bob, squash and seated drop) and get_seat_transform() (read-only, for lining the seated pose up). The collision
+          #  capsule, interaction zone, navigation agent, speeds and every movement/seat rule are unchanged. One correction the
+          #  rig exposed: the facing angle is atan2(-dx, -dz) (Node3D's -Z turned by a yaw a points to (-sin a, -cos a)); the old
+          #  atan2(dx, -dz) mirrored every sideways facing — walking, place_at, facing a target and the seat — unseen on the round
+          #  placeholder. The checks and sims that pinned the old formula now expect the true facings.)
           # (FollowCamera.tscn re-pinned deliberately by M07.3 (D-29): the SpringArm3D ignores geometry,
           #  collision_mask = 0 — the camera no longer collapses against the house or the monolith.)
           # (FarmManager and SaveManager re-pinned deliberately by M04.2: seeds/basket -> ItemStore, save v2;
@@ -1136,7 +1146,7 @@ if actions != ["move_down", "move_left", "move_right", "move_up"]:
     err(f"project.godot: input actions changed {actions} — no new (debug) actions")
 pa = code_only(func_body(pl_src, "place_at") or "")
 if not re.search(r"func place_at\(spot: Transform3D\) -> void:\s*_stop_navigation\(\)\s*velocity = Vector3\.ZERO\s*global_position = spot\.origin", pa) \
-   or not re.search(r"if forward\.length\(\) < FACE_TARGET_MIN_DISTANCE:\s*return.*_facing_angle = atan2\(forward\.x, -forward\.z\)", pa, re.S) \
+   or not re.search(r"if forward\.length\(\) < FACE_TARGET_MIN_DISTANCE:\s*return.*_facing_angle = atan2\(-forward\.x, -forward\.z\)", pa, re.S) \
    or re.search(r"\bAreaEntry\b|MeadowArea|\bMain\b|InputManager|_interact_with|interact\(|await|\bis\s+[A-Z]", pa):
     err(f"{PL}: place_at() stays minimal and generic: stop the walk, zero velocity, set position, face the spot's forward")
 pa_callers = [f for f, s2 in scripts.items() if f not in (PL,) and re.search(r"\.place_at\(", code_only(s2))]
@@ -4068,20 +4078,31 @@ if not re.search(r'^\[ext_resource type="Script" path="res://scripts/peaceful/re
    or not re.search(r'^\[ext_resource type="PackedScene" path="res://scenes/interactables/DiscoveryIndicator\.tscn" id="2"\]$', rss, re.M) \
    or not re.search(r'^\[node name="RestSpot" type="Area3D"\]\ncollision_layer = 4\ncollision_mask = 0\nscript = ExtResource\("1"\)\n', rss, re.M) \
    or sorted((n, t, par) for n, t, par, _ in rs_nodes) != sorted([("RestSpot", "Area3D", ""), ("CollisionShape3D", "CollisionShape3D", "."),
-                                                                  ("Indicator", "", "."), ("SeatPoint", "Marker3D", "."), ("Seat", "MeshInstance3D", ".")]) \
+                                                                  ("Indicator", "", "."), ("SeatPoint", "Marker3D", "."), ("Seat", "", ".")]) \
+   or not re.search(r'^\[ext_resource type="PackedScene" path="res://assets/organic/models/SM_VillageBench\.glb" id="3"\]$', rss, re.M) \
+   or not re.search(r'^\[node name="Seat" parent="\." instance=ExtResource\("3"\)\]\ntransform = Transform3D\(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0\.15\)\n', rss, re.M) \
    or not re.search(r'^\[node name="SeatPoint" type="Marker3D" parent="\."\]\n\n', rss, re.M) \
    or re.search(r"StaticBody3D|CharacterBody3D|RigidBody3D|Navigation\w*3D|Particles|AudioStream|ShaderMaterial|Shader\b|Light3D|"
                 r"emission_enabled|HarvestBurst|GlowingMotes|element_id|Camera3D", rss):
     err(f"{RS_SCENE}: an Area3D on the interactables layer (mask 0) with one shape, the shared Indicator, a SeatPoint marker at "
-        f"its origin and one placeholder Seat mesh — no collider for the seat, no obstacle, particles, audio, light, shader or camera")
+        f"its origin and one Seat — the village bench model (2026-12-03, chair height for the character's sit; visual only, "
+        f"turned to face the spot's view, 0.15 m behind the seat point) — no collider for the seat, no obstacle, particles, audio, light, shader or camera")
 rs_refs = [f for f in glob.glob("scenes/**/*.tscn", recursive=True) if 'path="res://scenes/peaceful/RestSpot.tscn"' in open(f, encoding="utf-8").read()]
 rs_ext = re.search(r'^\[ext_resource type="PackedScene" path="res://scenes/peaceful/RestSpot\.tscn" id="(\w+)"\]$', mtx, re.M)
 rs_inst = re.findall(r'^\[node name="(\w+)" parent="([^"]*)" instance=ExtResource\("%s"\)\]\n((?:[^\[\n].*\n?)*)' % (rs_ext.group(1) if rs_ext else "@none@"), mtx, re.M)
-if rs_refs != [MEADOW_SCENE] or len(rs_inst) != 1 or rs_inst[0][1] != "PeacefulPlaces" \
+# (2026-12-03, developer-requested) the village bench is a seat too: VillageBench.tscn carries one RestSpot (the same
+# scene and preset, its own bench visual hidden — the bench model is the prop's), at the seat in front of the bench, facing
+# away from the backrest; the Meadow still places exactly one RestSpot itself, the Pond Rest Spot.
+VB_SCENE = "scenes/world/props/VillageBench.tscn"
+vbs = open(VB_SCENE, encoding="utf-8").read() if os.path.exists(VB_SCENE) else ""
+vb_ok = re.search(r'^\[node name="RestSpot" parent="\." instance=ExtResource\("2"\)\]\ntransform = Transform3D\(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0\.15\)\n', vbs, re.M) \
+        and re.search(r'^\[node name="Seat" parent="RestSpot" index="3"\]\nvisible = false\n', vbs, re.M) and '[editable path="RestSpot"]' in vbs \
+        and len(re.findall(r'^\[node ', vbs, re.M)) == 6
+if sorted(rs_refs) != sorted([MEADOW_SCENE, VB_SCENE]) or not vb_ok or len(rs_inst) != 1 or rs_inst[0][1] != "PeacefulPlaces" \
    or not re.fullmatch(r"position = Vector3\([-0-9., ]+\)\nrotation_degrees = Vector3\(0, -?[0-9.]+, 0\)\n*", rs_inst[0][2]) \
    or not re.search(r'^\[node name="PeacefulPlaces" type="Node3D" parent="\."\]\n\n', mtx, re.M) \
    or len(re.findall(r'^\[node name="PeacefulPlaces" ', mtx, re.M)) != 1 or len(re.findall(r'parent="PeacefulPlaces', mtx)) != 1:
-    err(f"{MEADOW_SCENE}: exactly one RestSpot in the project — the Meadow's Pond Rest Spot, under a top-level PeacefulPlaces node "
+    err(f"{MEADOW_SCENE}: exactly one RestSpot placed in the Meadow — the Pond Rest Spot, plus the one inside VillageBench.tscn — under a top-level PeacefulPlaces node "
         f"that holds nothing else, placed by position and a yaw only (no preset override; E1)")
 # The Player's generic seated state (D-57, D-56).
 pl_seat = {fn: code_only(func_body(pl_src, fn) or "") for fn in ("sit", "stand", "_finish_navigation", "_cancel_pending_seat",
@@ -4840,6 +4861,8 @@ notes.append(f"Android export preset (T2): one preset, arm64-v8a, all resources 
 D61_MEADOW_REST = "644723524ad9b0dc"
 D61_MATERIALS = {"Material_ground": "res://shaders/organic_terrain.gdshader", "Material_path": "res://shaders/organic_path.gdshader"}   # ground: the terrain shader since Stage A (it includes organic_ground.gdshaderinc; identical on flat ground at 0)
 def d61_meadow_rest(text):
+    for new, old in VILLAGE_PROP_MEADOW_LINES:     # the Village Square's well and bench, taken back out first
+        text = text.replace(new, old, 1)
     for new, old in PACKAGE_MEADOW_LINES:          # the package integration's lines, mapped back to the Stage A terrain's
         text = text.replace(new, old, 1)
     for new, old in TERRAIN_MEADOW_LINES:          # the Stage A terrain's lines, mapped back to their A1 Task 1 form
@@ -4852,6 +4875,21 @@ def d61_meadow_rest(text):
     for new, old in A1_MEADOW_LINES:
         text = text.replace(new, old, 1)
     return text
+# Village props (developer-requested, 2026-12-03): the uploaded SM_VillageWell / SM_VillageBench models (kept byte for
+# byte in assets/organic/models/) as reusable scenes (scenes/world/props/VillageWell.tscn, VillageBench.tscn: the model,
+# simple colliders and a carving NavigationObstacle3D), placed at the Village Square site under one VillageSquare node. Each prop's NavigationObstacle3D (alone, not its colliders)
+# is in the terrain's navigation source group: it carves the TerrainNavigation bake exactly, already widened by the agent's
+# radius, so the bench's seat stays reachable.
+# Exactly these lines are taken back out first; the lists below then take the scene back to 3f2cfaf.
+VILLAGE_PROP_MEADOW_LINES = [
+    ('[gd_scene load_steps=67 format=3]\n',
+     '[gd_scene load_steps=65 format=3]\n'),
+    ('[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]\n[ext_resource type="PackedScene" path="res://scenes/world/props/VillageWell.tscn" id="village_well"]\n[ext_resource type="PackedScene" path="res://scenes/world/props/VillageBench.tscn" id="village_bench"]\n',
+     '[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]\n'),
+    ('\n\n[node name="VillageSquare" type="Node3D" parent="."]\n\n[node name="VillageWell" parent="VillageSquare" instance=ExtResource("village_well")]\nposition = Vector3(-40.5, 0.05, -4)\n\n'
+     '[node name="VillageBench" parent="VillageSquare" instance=ExtResource("village_bench")]\nposition = Vector3(-36.9, 0.05, -4)\nrotation_degrees = Vector3(0, -90, 0)\n',
+     '\n'),
+]
 # Village Terrain package integration (developer-requested, 2026-12-02): the ground material samples the package's
 # textures, the terrain's water and pond core (StageAWater) are instanced under the ground, and the rim walls grow to
 # 10 m (the package's plateaus reach 7.2 m at the edges). Exactly these lines are mapped back to their Stage A terrain

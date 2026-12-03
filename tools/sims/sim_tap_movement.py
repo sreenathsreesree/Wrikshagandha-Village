@@ -32,7 +32,7 @@ FACE_MIN = _const("FACE_TARGET_MIN_DISTANCE", _PL_SRC)
 _IW = re.search(r"^func _interact_with\(.*?(?=^func )", _PL_SRC, re.M | re.S).group(0)
 assert _IW.find("is_interaction_available()") < _IW.find("_face_target(target)") < _IW.find("target.interact()"), \
     "the model's order (accept, face, interact) is the script's"
-assert "_facing_angle = atan2(to_target.x, -to_target.z)" in _PL_SRC and "_facing_angle = atan2(direction.x, -direction.z)" in _PL_SRC
+assert "_facing_angle = atan2(-to_target.x, -to_target.z)" in _PL_SRC and "_facing_angle = atan2(-direction.x, -direction.z)" in _PL_SRC
 
 def route(gui_consumed, move_px, msec, ray_hit, ray_hit_active, player_tap, near_active, ground_hit, has_mesh, snap_h, snap_v):
     """Port of InputManager._track_tap + _handle_tap. Mode is deliberately
@@ -81,10 +81,10 @@ class Player:
     def interact_with(p, t):  # _interact_with: face the target, then interact
         dx, dz = t["pos"][0] - p.pos[0], t["pos"][1] - p.pos[1]
         if math.hypot(dx, dz) >= FACE_MIN:
-            p.facing = math.atan2(dx, -dz); p.events.append(("face", t["id"]))
+            p.facing = math.atan2(-dx, -dz); p.events.append(("face", t["id"]))
         p.events.append(("interact", t["id"])); p.interacted.append(t["id"])
     def face_move(p, dx, dz):  # _update_facing: the intended movement direction
-        if dx * dx + dz * dz > 0.01: p.facing = math.atan2(dx, -dz)
+        if dx * dx + dz * dz > 0.01: p.facing = math.atan2(-dx, -dz)
     def in_zone(p, t): return math.dist(p.pos, t["pos"]) <= ZONE_R + t["r"]
     def stop(p): p.nav = False; p.approach = None; p.stuck = 0.0
     def start(p, d): p.approach = None; p.dest = d; p.nav = True; p.stuck = 0.0
@@ -143,7 +143,7 @@ assert p.interacted == [] and not p.nav, "stop cancels a pending interaction"
 p = Player(); p.on_stop(); assert not p.nav and p.interacted == [], "stop while idle is harmless"
 
 # facing on arrival (M02.3): accept -> face target -> interact
-def angle_to(p, pos): return math.atan2(pos[0] - p.pos[0], -(pos[1] - p.pos[1]))
+def angle_to(p, pos): return math.atan2(-(pos[0] - p.pos[0]), -(pos[1] - p.pos[1]))
 def same_angle(a, b): return abs(math.remainder(a - b, math.tau)) < 1e-9
 p = Player(); p.on_interact_target(objs[0])
 while p.nav: p.physics(None, objs)
@@ -153,7 +153,7 @@ for label, pos in (("behind", (0.0, 1.5)), ("left", (-1.5, 0.0)), ("right", (1.5
     p = Player(); p.facing = 0.0; t = {"id": label, "pos": pos, "r": 0.2}
     p.zone_update([t]); p.on_interact_target(t)
     assert p.events == [("face", label), ("interact", label)], f"in range ({label}): face before interacting"
-    assert same_angle(p.facing, {"behind": math.pi, "left": -math.pi / 2, "right": math.pi / 2, "ahead": 0.0}[label]), (label, p.facing)
+    assert same_angle(p.facing, {"behind": math.pi, "left": math.pi / 2, "right": -math.pi / 2, "ahead": 0.0}[label]), (label, p.facing)
 p = Player(); p.facing = 1.0; t = {"id": "underfoot", "pos": (0.0, 0.0), "r": 0.2}
 p.zone_update([t]); p.on_interact_target(t)
 assert p.facing == 1.0 and not math.isnan(p.facing) and p.events == [("interact", "underfoot")], "no direction: facing kept"
@@ -166,7 +166,7 @@ while p.nav: p.physics(None, [a, b])
 assert p.events == [("face", "b"), ("interact", "b")], "a replaced target is never faced, even when passed on the way"
 p = Player(); p.on_interact_target(objs[0]); fac = []
 for _ in range(60): p.physics(None, objs); fac.append(p.facing)
-assert all(same_angle(f, math.atan2(1.0, -0.0)) for f in fac) and p.events == [], "walking faces the path, not a target lock"
+assert all(same_angle(f, math.atan2(-1.0, -0.0)) for f in fac) and p.events == [], "walking faces the path, not a target lock"
 print("facing: arrival/in-range/behind/left/right/underfoot/cancel/replace OK")
 
 stats = dict(taps=0, approaches=0, zone_interactions=0, cancels=0, retargets=0)

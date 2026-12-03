@@ -147,6 +147,15 @@ of the in-pond discoveries; everything taller than 0.12 m on the north half and 
 Rest Spot and the pond centre (the seated view stays open), the southern stones at or under 0.12 m; nothing on a path
 patch; 0.5 m from existing objects, 0.8 m from discoveries and clues; lily pads inside the shore's inner line.
 
+## Village Square props (2026-12-03)
+
+A top-level `VillageSquare` node (outside the existing-world digest, `c57d76a424b65794` unchanged; each prop's carving obstacle,
+not its colliders, is in the terrain's navigation source group) holds the first two village props on the Stage A terrain's levelled Village Square site:
+`VillageWell` at (-40.5, -4) and `VillageBench` 3.6 m east of it at (-36.9, -4), turned -90° to face the well (both at
+the site's ground height, 0.05 m). Each is a reusable scene (`scenes/world/props/VillageWell.tscn`, `VillageBench.tscn`):
+the uploaded model, kept byte for byte, simple colliders and a carving `NavigationObstacle3D`; the bench also holds a `RestSpot`, so it is a seat. They stand far from every
+existing Meadow placement. The scene digest moved deliberately (`cb5105e09a835c4b` → `088054834d33b308`).
+
 ## Machine-readable plan
 
 ```slice-layout
@@ -165,7 +174,7 @@ digest c57d76a424b65794
 # 6 m (centres at y 3; the terrain reaches ~4 m at the edges) and WorldRim's group.
 # Village Terrain package (2026-12-02): re-recorded (was a4ade4ae9ac598c3) — the row above, plus the WorldRim walls raised to
 # 10 m (centres at y 5; the package's plateaus reach 7.2 m at the edges).
-scene_digest cb5105e09a835c4b
+scene_digest 088054834d33b308
 # M09.1 (D-41): the villager's routine spots — dawn/evening/night at home (the NPC spot), morning/afternoon by the pond path
 routine_spot villager_home -19.5 2.2
 routine_spot villager_pond 4.0 -7.0

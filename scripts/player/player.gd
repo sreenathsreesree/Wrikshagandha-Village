@@ -25,6 +25,9 @@ class_name Player
 ## call) and never feeds back into movement or interaction. The current
 ## procedural bob/squash/facing is independent of it, except that SEATED
 ## settles the visual a little lower and wider (a placeholder until rigs).
+## With a rig (2026-12-03: the PlayerCharacter under Visual, which reads this
+## hook) procedural_body_motion is off: the facing turn stays, the bob,
+## squash and seated drop are the rig's clips' to show instead.
 ##
 ## Sitting (D-57, E1): sit(spot) walks the player to the spot with the
 ## ordinary navigation — no teleport — and, on arriving, faces the spot's
@@ -87,6 +90,10 @@ const SEAT_ARRIVAL_TOLERANCE := 0.5
 ## The seated cue: the visual settles this far down and this much wider.
 const SEATED_VISUAL_DROP := 0.1
 const SEATED_SQUASH := 0.12
+
+## The placeholder's procedural bob, squash and seated drop on Visual; off for
+## an animated rig, whose clips move the body themselves.
+@export var procedural_body_motion: bool = true
 
 @onready var interaction_zone: Area3D = $InteractionZone
 @onready var visual: Node3D = $Visual
@@ -179,11 +186,15 @@ func _shape_input(move_vector: Vector2) -> Vector3:
 
 func _update_facing(direction: Vector3, delta: float) -> void:
 	if direction.length_squared() > 0.01:
-		# Node3D's local forward is -Z, so solve sin(a)=dx, cos(a)=-dz.
-		_facing_angle = atan2(direction.x, -direction.z)
+		# Node3D's local forward is -Z, which a yaw of a turns to (-sin a, -cos a):
+		# so sin(a)=-dx, cos(a)=-dz. (Before 2026-12-03 this read atan2(dx, -dz),
+		# which mirrored any sideways facing — unseen on the round placeholder.)
+		_facing_angle = atan2(-direction.x, -direction.z)
 	visual.rotation.y = lerp_angle(visual.rotation.y, _facing_angle, TURN_SPEED * delta)
 
 func _update_walk_bob(delta: float, speed: float) -> void:
+	if not procedural_body_motion:
+		return
 	var speed_ratio := clampf(speed / MAX_SPEED, 0.0, 1.0)
 	if speed > 0.1:
 		_bob_time += delta * BOB_SPEED * speed_ratio
@@ -346,7 +357,7 @@ func _finish_navigation() -> void:
 	var forward: Vector3 = -_seat_spot.basis.z
 	forward.y = 0.0
 	if forward.length() >= FACE_TARGET_MIN_DISTANCE:
-		_facing_angle = atan2(forward.x, -forward.z)
+		_facing_angle = atan2(-forward.x, -forward.z)
 	_set_animation_state(AnimState.SEATED)
 
 # --- Tap to Move -----------------------------------------------------------------
@@ -479,8 +490,10 @@ func place_at(spot: Transform3D) -> void:
 	forward.y = 0.0
 	if forward.length() < FACE_TARGET_MIN_DISTANCE:
 		return
-	# Node3D's local forward is -Z, so solve sin(a)=dx, cos(a)=-dz.
-	_facing_angle = atan2(forward.x, -forward.z)
+	# Node3D's local forward is -Z, which a yaw of a turns to (-sin a, -cos a):
+	# so sin(a)=-dx, cos(a)=-dz. (Before 2026-12-03 this read atan2(dx, -dz),
+	# which mirrored any sideways facing — unseen on the round placeholder.)
+	_facing_angle = atan2(-forward.x, -forward.z)
 	visual.rotation.y = _facing_angle
 
 ## Turn toward the object about to be interacted with — once, at the
@@ -493,13 +506,20 @@ func _face_target(target: Interactable) -> void:
 	to_target.y = 0.0
 	if to_target.length() < FACE_TARGET_MIN_DISTANCE:
 		return
-	# Node3D's local forward is -Z, so solve sin(a)=dx, cos(a)=-dz.
-	_facing_angle = atan2(to_target.x, -to_target.z)
+	# Node3D's local forward is -Z, which a yaw of a turns to (-sin a, -cos a):
+	# so sin(a)=-dx, cos(a)=-dz. (Before 2026-12-03 this read atan2(dx, -dz),
+	# which mirrored any sideways facing — unseen on the round placeholder.)
+	_facing_angle = atan2(-to_target.x, -to_target.z)
 
 # --- Animation state hook ------------------------------------------------------------
 
 func get_animation_state() -> AnimState:
 	return _animation_state
+
+## The spot the current (or last) sit() was given — read by an animated rig to
+## line its seated pose up with the seat. Never changes anything.
+func get_seat_transform() -> Transform3D:
+	return _seat_spot
 
 ## The only place the state changes and the only emitter of
 ## animation_state_changed. Describes gameplay; never changes it.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=65 format=3]
+[gd_scene load_steps=67 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/meadow.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/area_entry.gd" id="entry"]
@@ -54,6 +54,8 @@
 [ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Normal.jpg" id="terrain_normal"]
 [ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Roughness.jpg" id="terrain_roughness"]
 [ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/VillageWell.tscn" id="village_well"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/VillageBench.tscn" id="village_bench"]
 [ext_resource type="Shader" path="res://shaders/organic_path.gdshader" id="organic_path_shader"]
 [ext_resource type="PackedScene" path="res://scenes/world/PondEdge.tscn" id="pond_edge"]
 
@@ -1401,3 +1403,12 @@ position = Vector3(6.6, 0, -0.5)
 [node name="PondRestSpot" parent="PeacefulPlaces" instance=ExtResource("44")]
 position = Vector3(4.3, 0, -12.12)
 rotation_degrees = Vector3(0, -118.7, 0)
+
+[node name="VillageSquare" type="Node3D" parent="."]
+
+[node name="VillageWell" parent="VillageSquare" instance=ExtResource("village_well")]
+position = Vector3(-40.5, 0.05, -4)
+
+[node name="VillageBench" parent="VillageSquare" instance=ExtResource("village_bench")]
+position = Vector3(-36.9, 0.05, -4)
+rotation_degrees = Vector3(0, -90, 0)

@@ -72,7 +72,7 @@ SOLID_R = {"TreeRound.tscn": 1.5, "TreeTall.tscn": 1.2, "TreeWide.tscn": 1.8, "R
 SOFT_R = {"GrassClump.tscn": 0.4, "GlowingMotes.tscn": 0.5, "Footprints.tscn": 0.5, "DriftingLeaf.tscn": 0.3, "Butterfly.tscn": 0.3}
 MOVING = ("Wildlife", "Ambient", "EnvironmentalEvents", "WorldSimulation")   # actors that move or carry no footprint
 SLICE = "VerticalSlice"
-ADDED = (SLICE, "WorldRim", "NpcRoutine", "WeatherEvents", "HiddenPlaces", "EarthPrototype", "PeacefulPlaces", "PondEdge")   # M07.2 slice, M07.3 rim, M09.1 routine spots, M09.4 weather events, M10 hidden places, M11.1 Earth prototype, E1 rest spot, W1 pond edge: outside the existing-world digest
+ADDED = (SLICE, "WorldRim", "NpcRoutine", "WeatherEvents", "HiddenPlaces", "EarthPrototype", "PeacefulPlaces", "PondEdge", "VillageSquare")   # M07.2 slice, M07.3 rim, M09.1 routine spots, M09.4 weather events, M10 hidden places, M11.1 Earth prototype, E1 rest spot, W1 pond edge, the Village Square's well and bench (2026-12-03, on the Stage A terrain): outside the existing-world digest
 def in_slice(par, name): return any(par == r or par.startswith(r + "/") or (par == "." and name == r) for r in ADDED)
 NODES, OBJECTS, PATCHES, GEOM, BASE_GEOM, PLACED = {}, [], [], [], [], []
 for m in re.finditer(r'^\[node name="([^"]+)"([^\]]*)\]\n(.*?)(?=^\[|\Z)', SCENE, re.M | re.S):
