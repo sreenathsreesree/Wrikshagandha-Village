@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "neighbour_day_2"
+lines = PackedStringArray("When the wind comes from the paddy you can smell the water in it.", "There. Did you get it?")

@@ -1,0 +1,415 @@
+[gd_scene load_steps=44 format=3]
+
+[ext_resource type="NavigationMesh" path="res://assets/village/meshes/village_navigation.res" id="navigation"]
+[ext_resource type="Script" path="res://scripts/village/village_area.gd" id="area"]
+[ext_resource type="Script" path="res://scripts/village/village_light.gd" id="light"]
+[ext_resource type="PackedScene" path="res://scenes/village/VillageWorld.tscn" id="world"]
+[ext_resource type="PackedScene" path="res://scenes/world_simulation/WorldSimulation.tscn" id="simulation"]
+[ext_resource type="Shader" path="res://shaders/village/village_sky.gdshader" id="sky_shader"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="brush"]
+[ext_resource type="Material" path="res://assets/village/materials/village_water.tres" id="water"]
+[ext_resource type="Material" path="res://assets/village/materials/village_hills.tres" id="hills"]
+
+[ext_resource type="Script" path="res://scripts/village/village_sound.gd" id="sound"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/day.ogg" id="day"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/night.ogg" id="night"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/pond.ogg" id="pond"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/splash.wav" id="splash"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/creak.wav" id="creak"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/pour.wav" id="pour"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/step_1.wav" id="step1"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/step_2.wav" id="step2"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/step_3.wav" id="step3"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/step_4.wav" id="step4"]
+[ext_resource type="Script" path="res://scripts/world/area_entry.gd" id="entry"]
+[ext_resource type="Script" path="res://scripts/world/area_camera_bounds.gd" id="bounds"]
+[ext_resource type="Script" path="res://scripts/npc/npc_routine_spot.gd" id="spot"]
+[ext_resource type="Script" path="res://scripts/village/village_well.gd" id="well"]
+[ext_resource type="Script" path="res://scripts/village/village_tulasi.gd" id="tulasi"]
+[ext_resource type="Script" path="res://scripts/village/village_prompt_offer.gd" id="words"]
+[ext_resource type="PackedScene" path="res://scenes/village/VillageSeat.tscn" id="seat"]
+[ext_resource type="PackedScene" path="res://scenes/village/VillageDoor.tscn" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/village/VillageHen.tscn" id="hen"]
+[ext_resource type="PackedScene" path="res://scenes/village/VillageNeighbour.tscn" id="neighbour"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/well_pot.res" id="well_pot"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/well_wheel.res" id="well_wheel"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/gate.res" id="gate"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/Butterfly.tscn" id="butterfly"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_use"]
+radius = 0.6
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rope"]
+top_radius = 0.011
+bottom_radius = 0.011
+height = 1.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Material_rope"]
+albedo_color = Color(0.79, 0.68, 0.47, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_drop"]
+radius = 0.012
+height = 0.03
+radial_segments = 6
+rings = 3
+
+[sub_resource type="SphereMesh" id="SphereMesh_flame"]
+radius = 0.022
+height = 0.075
+radial_segments = 8
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Material_flame"]
+shading_mode = 0
+albedo_color = Color(1, 0.78, 0.36, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("sky_shader")
+shader_parameter/brush = ExtResource("brush")
+
+[sub_resource type="Sky" id="Sky_village"]
+sky_material = SubResource("ShaderMaterial_sky")
+process_mode = 1
+radiance_size = 1
+
+[sub_resource type="Environment" id="Environment_village"]
+background_mode = 2
+sky = SubResource("Sky_village")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 1.4
+adjustment_enabled = true
+adjustment_contrast = 1.04
+adjustment_saturation = 1.2
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.96, 0.85, 0.67, 1)
+fog_density = 0.8
+fog_aerial_perspective = 0.0
+fog_depth_begin = 16.0
+fog_depth_end = 125.0
+fog_depth_curve = 0.9
+fog_sky_affect = 0.0
+
+[node name="Village" type="Node3D"]
+script = ExtResource("area")
+area_id = "village"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_village")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+shadow_blur = 1.4
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.28
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 38.0
+
+[node name="Light" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment", "lamps")]
+script = ExtResource("light")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
+water = ExtResource("water")
+hills = ExtResource("hills")
+lamps = [NodePath("../Lamps/Tulasi"), NodePath("../Lamps/Arugu"), NodePath("../Lamps/Hut")]
+
+[node name="World" parent="." instance=ExtResource("world")]
+
+[node name="WorldSimulation" parent="." instance=ExtResource("simulation")]
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = ExtResource("navigation")
+
+[node name="CameraBounds" type="Node3D" parent="."]
+position = Vector3(2.2, 0, -1.7)
+script = ExtResource("bounds")
+size = Vector2(37, 42)
+
+[node name="EntryStart" type="Marker3D" parent="."]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -3.000, -0.000, 15.000)
+script = ExtResource("entry")
+entry_id = "village_start"
+
+[node name="EntryLane" type="Marker3D" parent="."]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, -1.700, 0.139, 18.600)
+script = ExtResource("entry")
+entry_id = "lane"
+
+[node name="EntryHouse" type="Marker3D" parent="."]
+transform = Transform3D(-1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, -1.00000, 0.000, 0.560, -0.620)
+script = ExtResource("entry")
+entry_id = "house_door"
+
+[node name="HouseDoor" parent="." instance=ExtResource("door")]
+position = Vector3(0, 0.530, -1.25)
+target_area_id = "village_home"
+target_entry_id = "door"
+verb = 8
+
+[node name="Words" parent="HouseDoor" index="1"]
+words = "Go in"
+height = 2.05
+
+[node name="LaneToMeadow" parent="." instance=ExtResource("door")]
+position = Vector3(-1.25, 0.061, 20.3)
+target_area_id = "meadow"
+target_entry_id = "meadow_start"
+verb = 9
+
+[node name="Words" parent="LaneToMeadow" index="1"]
+words = "Walk to the Meadow"
+height = 1.6
+
+[node name="LanePosts" type="MeshInstance3D" parent="."]
+position = Vector3(-1.25, 0.055, 20.5)
+mesh = ExtResource("gate")
+
+[node name="PondSeat" parent="." instance=ExtResource("seat")]
+transform = Transform3D(0.50262, 0, -0.86451, 0, 1, 0, 0.86451, 0, 0.50262, 2.754, -0.001, 9.090)
+
+[node name="SeatPoint" parent="PondSeat" index="1"]
+position = Vector3(0, 0.42, 0)
+
+[node name="NeemSeat" parent="." instance=ExtResource("seat")]
+transform = Transform3D(-0.11915, 0, 0.99288, 0, 1, 0, -0.99288, 0, -0.11915, 1.031, -0.005, -13.086)
+
+[node name="SeatPoint" parent="NeemSeat" index="1"]
+position = Vector3(0, 0.42, 0)
+
+[node name="CotSeat" parent="." instance=ExtResource("seat")]
+transform = Transform3D(-0.93937, 0, -0.34290, 0, 1, 0, 0.34290, 0, -0.93937, -4.722, -0.025, 3.096)
+
+[node name="SeatPoint" parent="CotSeat" index="1"]
+position = Vector3(0, 0.45, 0)
+
+[node name="StandPoint" parent="CotSeat" index="2"]
+position = Vector3(0, 0, -0.8)
+
+[node name="AruguSeat" parent="." instance=ExtResource("seat")]
+transform = Transform3D(-1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, -1.00000, 1.850, 0.000, 0.270)
+
+[node name="SeatPoint" parent="AruguSeat" index="1"]
+position = Vector3(0, 0.535, 0)
+
+[node name="StandPoint" parent="AruguSeat" index="2"]
+position = Vector3(0, 0, -0.72)
+
+[node name="WellUse" type="Area3D" parent="."]
+position = Vector3(-3.2, -0.035, -12.4)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("well")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="WellUse"]
+position = Vector3(0, 0.75, 0.75)
+shape = SubResource("SphereShape3D_use")
+
+[node name="Wheel" type="MeshInstance3D" parent="WellUse"]
+position = Vector3(0, 1.84, 0)
+mesh = ExtResource("well_wheel")
+
+[node name="Rope" type="MeshInstance3D" parent="WellUse"]
+position = Vector3(0, 1.45, 0.135)
+mesh = SubResource("CylinderMesh_rope")
+surface_material_override/0 = SubResource("Material_rope")
+
+[node name="Pot" type="MeshInstance3D" parent="WellUse"]
+position = Vector3(0, 1.1, 0.135)
+mesh = ExtResource("well_pot")
+
+[node name="Drops" type="CPUParticles3D" parent="WellUse/Pot"]
+position = Vector3(0, -0.38, 0)
+emitting = false
+amount = 14
+lifetime = 0.6
+mesh = SubResource("SphereMesh_drop")
+emission_shape = 1
+emission_sphere_radius = 0.09
+direction = Vector3(0, -1, 0)
+spread = 12.0
+initial_velocity_min = 0.2
+initial_velocity_max = 0.6
+
+[node name="Splash" type="AudioStreamPlayer3D" parent="WellUse"]
+stream = ExtResource("splash")
+volume_db = -4.0
+unit_size = 5.0
+max_distance = 22.0
+
+[node name="Creak" type="AudioStreamPlayer3D" parent="WellUse"]
+position = Vector3(0, 1.8, 0)
+stream = ExtResource("creak")
+volume_db = -10.0
+unit_size = 4.0
+max_distance = 18.0
+
+[node name="Words" type="Node" parent="WellUse"]
+script = ExtResource("words")
+words = "Draw water"
+height = 2.45
+
+[node name="TulasiUse" type="Area3D" parent="."]
+position = Vector3(2.75, -0.035, 3.0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("tulasi")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TulasiUse"]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("SphereShape3D_use")
+
+[node name="Water" type="CPUParticles3D" parent="TulasiUse"]
+position = Vector3(0, 2.0, 0.1)
+emitting = false
+one_shot = true
+amount = 36
+lifetime = 0.75
+mesh = SubResource("SphereMesh_drop")
+emission_shape = 1
+emission_sphere_radius = 0.13
+direction = Vector3(0, -1, 0)
+spread = 10.0
+initial_velocity_min = 0.3
+initial_velocity_max = 0.8
+
+[node name="Pour" type="AudioStreamPlayer3D" parent="TulasiUse"]
+position = Vector3(0, 1.4, 0)
+stream = ExtResource("pour")
+volume_db = -6.0
+unit_size = 4.0
+max_distance = 16.0
+
+[node name="Words" type="Node" parent="TulasiUse"]
+script = ExtResource("words")
+words = "Water the tulasi"
+height = 2.35
+
+[node name="Lamps" type="Node3D" parent="."]
+
+[node name="Tulasi" type="OmniLight3D" parent="Lamps"]
+position = Vector3(2.75, 0.580, 3.42)
+light_color = Color(1, 0.62, 0.28, 1)
+light_energy = 1.7
+omni_range = 5.0
+omni_attenuation = 1.2
+metadata/full = 1.7
+
+[node name="Flame" type="MeshInstance3D" parent="Lamps/Tulasi"]
+position = Vector3(0, -0.05, 0)
+mesh = SubResource("SphereMesh_flame")
+surface_material_override/0 = SubResource("Material_flame")
+
+[node name="Arugu" type="OmniLight3D" parent="Lamps"]
+position = Vector3(0.95, 1.050, -1.15)
+light_color = Color(1, 0.62, 0.28, 1)
+light_energy = 1.7
+omni_range = 6.5
+omni_attenuation = 1.2
+metadata/full = 1.7
+
+[node name="Flame" type="MeshInstance3D" parent="Lamps/Arugu"]
+position = Vector3(0, -0.05, 0)
+mesh = SubResource("SphereMesh_flame")
+surface_material_override/0 = SubResource("Material_flame")
+
+[node name="Hut" type="OmniLight3D" parent="Lamps"]
+position = Vector3(12.83329568466236, 1.100, -11.925513106130158)
+light_color = Color(1, 0.62, 0.28, 1)
+light_energy = 1.7
+omni_range = 6.0
+omni_attenuation = 1.2
+metadata/full = 1.7
+
+[node name="SpotTulasi" type="Marker3D" parent="."]
+transform = Transform3D(0.36245, 0, -0.93200, 0, 1, 0, 0.93200, 0, 0.36245, 1.550, -0.035, 3.550)
+script = ExtResource("spot")
+spot_id = "neighbour_tulasi"
+
+[node name="SpotThreshold" type="Marker3D" parent="."]
+transform = Transform3D(-0.41036, 0, 0.91192, 0, 1, 0, -0.91192, 0, -0.41036, 1.450, -0.035, 1.750)
+script = ExtResource("spot")
+spot_id = "neighbour_threshold"
+
+[node name="SpotLine" type="Marker3D" parent="."]
+transform = Transform3D(0.97014, 0, 0.24254, 0, 1, 0, -0.24254, 0, 0.97014, 7.200, -0.006, 1.250)
+script = ExtResource("spot")
+spot_id = "neighbour_line"
+
+[node name="SpotWell" type="Marker3D" parent="."]
+transform = Transform3D(0.41036, 0, 0.91192, 0, 1, 0, -0.91192, 0, 0.41036, -1.150, -0.035, -11.300)
+script = ExtResource("spot")
+spot_id = "neighbour_well"
+
+[node name="SpotDoor" type="Marker3D" parent="."]
+transform = Transform3D(-0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, -0.94386, 12.550, -0.035, -10.950)
+script = ExtResource("spot")
+spot_id = "neighbour_door"
+
+[node name="SpotStove" type="Marker3D" parent="."]
+transform = Transform3D(0.78632, 0, -0.61782, 0, 1, 0, 0.61782, 0, 0.78632, 15.000, -0.035, -10.750)
+script = ExtResource("spot")
+spot_id = "neighbour_stove"
+
+[node name="Neighbour" parent="." instance=ExtResource("neighbour")]
+position = Vector3(1.55, 0.015, 3.55)
+
+[node name="Hens" type="Node3D" parent="."]
+
+[node name="Hen1" parent="Hens" instance=ExtResource("hen")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -1.9, -0.077, 5.0)
+
+[node name="Hen2" parent="Hens" instance=ExtResource("hen")]
+transform = Transform3D(0.94, 0, 0, 0, 0.94, 0, 0, 0, 0.94, -2.6, -0.393, 5.6)
+
+[node name="Hen3" parent="Hens" instance=ExtResource("hen")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -6.3, -0.001, 1.0)
+
+[node name="Hen4" parent="Hens" instance=ExtResource("hen")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 10.4, -0.034, -10.6)
+
+[node name="Hen5" parent="Hens" instance=ExtResource("hen")]
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 11.2, -0.035, -11.3)
+
+[node name="Butterflies" type="Node3D" parent="."]
+
+[node name="Butterfly1" parent="Butterflies" instance=ExtResource("butterfly")]
+position = Vector3(-3.9, 0.965, 1.6)
+
+[node name="Butterfly2" parent="Butterflies" instance=ExtResource("butterfly")]
+position = Vector3(4.6, 0.965, 1.1)
+
+[node name="Butterfly3" parent="Butterflies" instance=ExtResource("butterfly")]
+position = Vector3(7.0, 0.964, -2.0)
+
+[node name="Butterfly4" parent="Butterflies" instance=ExtResource("butterfly")]
+position = Vector3(16.6, 1.001, -6.3)
+
+[node name="Sound" type="Node" parent="." node_paths=PackedStringArray("placed")]
+script = ExtResource("sound")
+day = ExtResource("day")
+night = ExtResource("night")
+steps = Array[AudioStream]([ExtResource("step1"), ExtResource("step2"), ExtResource("step3"), ExtResource("step4")])
+placed = NodePath("../PondSound")
+
+[node name="PondSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(8.6, 0, 6.2)
+stream = ExtResource("pond")
+volume_db = -6.0
+unit_size = 5.0
+autoplay = true
+max_distance = 20.0
+
+[editable path="HouseDoor"]
+[editable path="LaneToMeadow"]
+[editable path="PondSeat"]
+[editable path="NeemSeat"]
+[editable path="CotSeat"]
+[editable path="AruguSeat"]

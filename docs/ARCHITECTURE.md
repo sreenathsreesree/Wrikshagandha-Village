@@ -21,6 +21,9 @@ a Direction note exists yet.
   - `tools/` — validation; ignored by Godot via `.gdignore`
 
 ## 2. Scene architecture
+
+The game starts in `scenes/village/MainVillage.tscn`, a shell that extends the one below (D-73, `docs/VILLAGE_SLICE.md`).
+
 ```
 Main (Node3D) — persistent shell    scenes/Main.tscn, scripts/main.gd
 ├── Meadow (GameArea, group navigation_source) — the current area   scenes/world/Meadow.tscn, scripts/world/meadow.gd (MeadowArea extends GameArea)

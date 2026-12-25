@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "neighbour_morning_2"
+lines = PackedStringArray("The lotus open while the air is cool. By noon they fold up again, like shopkeepers.", "There is a stone by the pond. It is a good stone to sit on.")

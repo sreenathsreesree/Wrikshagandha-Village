@@ -1,0 +1,1668 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/ground.res" id="1_kyu7q"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/ground_far.res" id="2_ta0wp"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/hills.res" id="3_kc38h"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/house.res" id="4_3x1qf"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/house_roof.res" id="5_ay86n"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/hut.res" id="6_hdmxt"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/hut_roof.res" id="7_ifsgc"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/yard.res" id="8_4h35m"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/tulasi_plant.res" id="9_icqpc"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/cloth.res" id="10_cg3w4"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/well.res" id="11_0ihgd"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/seats.res" id="12_olfkh"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/field.res" id="13_rlr50"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/straw.res" id="14_mxg8j"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/fence.res" id="15_cl2v7"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/lotus.res" id="16_gs1ie"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/roof_shade.res" id="17_aqe20"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/pond_water.res" id="18_wxnx1"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/neem_a.res" id="19_15h52"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/neem_far.res" id="20_rn2v6"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/neem_b.res" id="21_sbqd1"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/coconut.res" id="22_bobe7"]
+[ext_resource type="ArrayMesh" path="res://assets/village/meshes/banana.res" id="23_63fxx"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/marigold_0_-1.res" id="24_eday1"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/marigold_-1_0.res" id="25_wfs0o"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/marigold_0_0.res" id="26_28p14"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_red_0_-1.res" id="27_giarg"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_red_-1_0.res" id="28_j4tk4"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_red_0_0.res" id="29_edd5k"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_-1_-1.res" id="30_m4gbw"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_0_0.res" id="31_vclip"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_0_-1.res" id="32_gymal"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_1_0.res" id="33_it6f5"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_1_-1.res" id="34_e5wi5"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_1_-2.res" id="35_sdonn"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_-1_-2.res" id="36_hsaa7"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_pink_0_-2.res" id="37_mix8k"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_0_-1.res" id="38_ckvq1"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_-1_0.res" id="39_ig20h"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_0_0.res" id="40_4wlsg"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_1_0.res" id="41_c1l4l"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_1_-1.res" id="42_b0o1f"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_-1_-2.res" id="43_u5uak"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_yellow_0_-2.res" id="44_nx75s"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_-1_0.res" id="45_lc1wr"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_0_0.res" id="46_tn7xs"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_-1_-1.res" id="47_0wuse"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_0_-1.res" id="48_bf4ro"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_1_0.res" id="49_fr0t5"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_1_-1.res" id="50_mysu3"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_-1_-2.res" id="51_i0db6"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/shrub_green_0_-2.res" id="52_s1sgd"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_-1_-2.res" id="53_ulpml"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_-2_0.res" id="54_yxnkj"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_0_0.res" id="55_2fo14"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_1_-1.res" id="56_40jry"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_-1_0.res" id="57_2fs4d"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_0_-1.res" id="58_15hri"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_-1_-1.res" id="59_w5rqw"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_1_0.res" id="60_xtuy7"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/palmyra_-2_-1.res" id="61_le4xv"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_0_1.res" id="62_vshwq"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_-1_-1.res" id="63_resms"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_0_-2.res" id="64_b81ew"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_1_0.res" id="65_b64o3"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_-2_-1.res" id="66_e1sgy"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_-1_1.res" id="67_shsgx"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_1_-1.res" id="68_7krpv"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_-1_-2.res" id="69_bnsck"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_-1_0.res" id="70_5rkuo"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_0_0.res" id="71_wuagh"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_0_-1.res" id="72_w31ck"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/neem_far_-2_0.res" id="73_pckf7"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_-1.res" id="74_rc38n"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_-1.res" id="75_wkm73"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_1.res" id="76_xp7ap"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_1.res" id="77_lfnm1"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_-3.res" id="78_yjm36"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_-3.res" id="79_1cnlr"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_1.res" id="80_36mol"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_-3.res" id="81_btu5d"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_-3.res" id="82_2bynv"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_-3.res" id="83_r55wh"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_0.res" id="84_3xqu7"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_-1.res" id="85_jo2xk"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_-1.res" id="86_fftyd"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_0.res" id="87_rasdb"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_2.res" id="88_o2u0i"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_2.res" id="89_v8wy4"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_0.res" id="90_ioe8o"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_-2.res" id="91_1fgde"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_-1.res" id="92_d01b7"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_-2.res" id="93_mg387"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_-1.res" id="94_qt2rq"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_2.res" id="95_5ftje"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_-2.res" id="96_cdytn"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_2.res" id="97_j3wjo"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_2.res" id="98_b8g41"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_0.res" id="99_83cp0"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_-2.res" id="100_4cm0l"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_-3.res" id="101_qep6r"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_-4.res" id="102_ff6ja"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_-2.res" id="103_76oil"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_-2.res" id="104_vxypl"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_2.res" id="105_yxp1w"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_0.res" id="106_1a26h"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_2_-3.res" id="107_25338"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_2.res" id="108_we1ai"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_1.res" id="109_g2ylc"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_1.res" id="110_j0fci"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_-2.res" id="111_3mgqf"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_-4.res" id="112_y3li3"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_1.res" id="113_4a4cq"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_-1.res" id="114_0ym77"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-3_0.res" id="115_tiusv"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_0.res" id="116_2jdhd"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_1_-4.res" id="117_m03ro"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-2_-4.res" id="118_xgqu1"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_0_-4.res" id="119_hgvo3"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_-1_-4.res" id="120_so4mq"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_1.res" id="121_tbp8k"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/grass_3_-4.res" id="122_4yq5l"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/reed_0_0.res" id="123_vlh1q"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/reed_0_1.res" id="124_76i7p"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/reed_1_0.res" id="125_0nj3j"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/reed_1_1.res" id="126_o250k"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/reed_2_0.res" id="127_ym2ad"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/reed_2_1.res" id="128_31kfr"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-2_0.res" id="129_7s2wd"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-1_0.res" id="130_tc14p"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-3_0.res" id="131_hb0ju"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-3_1.res" id="132_hgh60"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-2_1.res" id="133_ydovg"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-1_1.res" id="134_2dtwm"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-3_-1.res" id="135_lwxkw"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-2_-1.res" id="136_0he1x"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-2_-2.res" id="137_156bn"]
+[ext_resource type="MultiMesh" path="res://assets/village/planting/paddy_-3_-2.res" id="138_16dxj"]
+[ext_resource type="Shape3D" path="res://assets/village/meshes/ground_shape.res" id="139_8y6g6"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_cbq4u"]
+height = 2.2
+radius = 0.19
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_my5xw"]
+height = 2.2
+radius = 0.19
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_3mkrq"]
+height = 2.2
+radius = 0.19
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_udvl2"]
+height = 2.2
+radius = 0.19
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3hbjx"]
+size = Vector3(8.12, 0.67, 6.56)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8iut8"]
+size = Vector3(2.3, 0.3, 1.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mhlnd"]
+size = Vector3(7.3, 2.9, 4.56)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_iv2r2"]
+height = 0.6
+radius = 0.27
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_7jxvl"]
+height = 0.6
+radius = 0.2025
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_di2xm"]
+height = 0.6
+radius = 0.1944
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_vhhlk"]
+height = 0.45
+radius = 0.2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vilsm"]
+size = Vector3(0.95, 0.7, 1.35)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_s1lim"]
+height = 2.6
+radius = 2.62
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_23o0s"]
+height = 0.7
+radius = 0.375
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ekdgc"]
+height = 0.7
+radius = 0.285
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ppxku"]
+height = 0.7
+radius = 0.216
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_jx60f"]
+height = 0.7
+radius = 0.186
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_rldde"]
+height = 0.9
+radius = 0.32
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tvl0t"]
+size = Vector3(1.4, 0.8, 0.8)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_afvk8"]
+height = 1.6
+radius = 0.62
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gtccp"]
+size = Vector3(2.1, 0.46, 0.84)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_enctl"]
+height = 0.7
+radius = 0.36
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_64rqg"]
+height = 0.7
+radius = 0.27
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_1ql6w"]
+height = 0.7
+radius = 0.33
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3lfai"]
+size = Vector3(3.535534, 1.4, 0.34)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eyeu5"]
+size = Vector3(4.1976185, 1.4, 0.34)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_l5cre"]
+radius = 0.1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_45a0n"]
+radius = 0.1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_kn0ob"]
+height = 1.2
+radius = 1.06
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6ohfr"]
+size = Vector3(0.26, 2.2, 0.28)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_n3a2u"]
+size = Vector3(0.26, 2.2, 0.28)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ihckc"]
+height = 0.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_5404k"]
+height = 0.7
+radius = 0.3
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b5i2t"]
+size = Vector3(1.5, 0.42, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_icgjn"]
+size = Vector3(1.5, 0.42, 0.3)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_5deor"]
+height = 2.6
+radius = 1.9
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_woavj"]
+height = 1.8
+radius = 0.22
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_0v1vx"]
+height = 1.8
+radius = 0.22
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bj8r2"]
+size = Vector3(41.6, 8, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rlpje"]
+size = Vector3(41.6, 8, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cxylk"]
+size = Vector3(1, 8, 46.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6uwo7"]
+size = Vector3(1, 8, 46.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_60wxv"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8js3l"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wv4si"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rjdn4"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qyt0t"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3fy80"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6l0vw"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_52cpo"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_n0ndq"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7pp50"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fbmid"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_aqoy3"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5miil"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5e4wu"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qb6c2"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f0o70"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_l5hvr"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mxrea"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lkr3i"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_et50a"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_f6hcb"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iaxnd"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cua3g"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1iyvy"]
+size = Vector3(1.2, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_38fie"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oxbah"]
+size = Vector3(1, 2.2, 0.3)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_mh18r"]
+height = 3.6
+radius = 0.4392
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_5735y"]
+height = 3.6
+radius = 0.45
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_evouo"]
+height = 3.6
+radius = 0.4032
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_cerpl"]
+height = 3.6
+radius = 0.45
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_7rg15"]
+height = 3.6
+radius = 0.45
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_he307"]
+height = 3.6
+radius = 0.3888
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_vux8i"]
+height = 3.6
+radius = 0.432
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_v13nl"]
+height = 3.6
+radius = 0.432
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_fggjp"]
+height = 3.6
+radius = 0.396
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ujrmi"]
+height = 3.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_xdr4j"]
+height = 3.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_bobqv"]
+height = 3.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_q4h4c"]
+height = 3.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_602pk"]
+height = 3.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_uh5h2"]
+height = 3.6
+radius = 0.2
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_w0wa3"]
+height = 3.6
+radius = 0.17
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_s1n25"]
+height = 3.6
+radius = 0.17
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_6ici3"]
+height = 3.6
+radius = 0.17
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_0w653"]
+height = 3.6
+radius = 0.17
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_yc4he"]
+height = 3.6
+radius = 0.17
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_n2n62"]
+height = 3.6
+radius = 0.17
+
+[node name="VillageWorld" type="Node3D" unique_id=1801330652]
+
+[node name="Models" type="Node3D" parent="." unique_id=1915701799]
+
+[node name="Ground" type="MeshInstance3D" parent="Models" unique_id=698253832]
+cast_shadow = 0
+mesh = ExtResource("1_kyu7q")
+
+[node name="GroundFar" type="MeshInstance3D" parent="Models" unique_id=1409109737]
+cast_shadow = 0
+mesh = ExtResource("2_ta0wp")
+
+[node name="Hills" type="MeshInstance3D" parent="Models" unique_id=1551103434]
+cast_shadow = 0
+mesh = ExtResource("3_kc38h")
+
+[node name="House" type="MeshInstance3D" parent="Models" unique_id=59131718]
+mesh = ExtResource("4_3x1qf")
+
+[node name="HouseRoof" type="MeshInstance3D" parent="Models" unique_id=425827327]
+cast_shadow = 0
+mesh = ExtResource("5_ay86n")
+
+[node name="Hut" type="MeshInstance3D" parent="Models" unique_id=23736334]
+mesh = ExtResource("6_hdmxt")
+
+[node name="HutRoof" type="MeshInstance3D" parent="Models" unique_id=1798189]
+cast_shadow = 0
+mesh = ExtResource("7_ifsgc")
+
+[node name="Yard" type="MeshInstance3D" parent="Models" unique_id=739783735]
+mesh = ExtResource("8_4h35m")
+
+[node name="TulasiPlant" type="MeshInstance3D" parent="Models" unique_id=885968742]
+mesh = ExtResource("9_icqpc")
+
+[node name="Cloth" type="MeshInstance3D" parent="Models" unique_id=1724656480]
+mesh = ExtResource("10_cg3w4")
+
+[node name="Well" type="MeshInstance3D" parent="Models" unique_id=1505576537]
+mesh = ExtResource("11_0ihgd")
+
+[node name="Seats" type="MeshInstance3D" parent="Models" unique_id=223789523]
+mesh = ExtResource("12_olfkh")
+
+[node name="Field" type="MeshInstance3D" parent="Models" unique_id=1958716114]
+cast_shadow = 0
+mesh = ExtResource("13_rlr50")
+
+[node name="Straw" type="MeshInstance3D" parent="Models" unique_id=1958645784]
+mesh = ExtResource("14_mxg8j")
+
+[node name="Fence" type="MeshInstance3D" parent="Models" unique_id=1017962352]
+mesh = ExtResource("15_cl2v7")
+
+[node name="Lotus" type="MeshInstance3D" parent="Models" unique_id=1252206569]
+cast_shadow = 0
+mesh = ExtResource("16_gs1ie")
+
+[node name="RoofShade" type="MeshInstance3D" parent="Models" unique_id=81325797]
+cast_shadow = 3
+mesh = ExtResource("17_aqe20")
+
+[node name="PondWater" type="MeshInstance3D" parent="Models" unique_id=1023389812]
+cast_shadow = 0
+mesh = ExtResource("18_wxnx1")
+
+[node name="Trees" type="Node3D" parent="." unique_id=1809508503]
+
+[node name="NeemA1" type="MeshInstance3D" parent="Trees" unique_id=326189677]
+transform = Transform3D(-0.8486717, 0, -0.87644535, 0, 1.22, 0, 0.87644535, 0, -0.8486717, -8.6, -0.033735774, -6.2)
+cast_shadow = 0
+mesh = ExtResource("19_15h52")
+
+[node name="NeemAShade1" type="MeshInstance3D" parent="Trees" unique_id=524326324]
+transform = Transform3D(-0.8486717, 0, -0.87644535, 0, 1.22, 0, 0.87644535, 0, -0.8486717, -8.6, -0.033735774, -6.2)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemA2" type="MeshInstance3D" parent="Trees" unique_id=965197331]
+transform = Transform3D(0.31546932, 0, 1.074653, 0, 1.12, 0, -1.074653, 0, 0.31546932, 17.2, 0.01387885, -8)
+cast_shadow = 0
+mesh = ExtResource("19_15h52")
+
+[node name="NeemAShade2" type="MeshInstance3D" parent="Trees" unique_id=1197619540]
+transform = Transform3D(0.31546932, 0, 1.074653, 0, 1.12, 0, -1.074653, 0, 0.31546932, 17.2, 0.01387885, -8)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemA3" type="MeshInstance3D" parent="Trees" unique_id=1676992320]
+transform = Transform3D(1.1867826, 0, -0.39248842, 0, 1.25, 0, 0.39248842, 0, 1.1867826, 12.6, 0.014374645, -21.2)
+cast_shadow = 0
+mesh = ExtResource("19_15h52")
+
+[node name="NeemAShade3" type="MeshInstance3D" parent="Trees" unique_id=666994192]
+transform = Transform3D(1.1867826, 0, -0.39248842, 0, 1.25, 0, 0.39248842, 0, 1.1867826, 12.6, 0.014374645, -21.2)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemA4" type="MeshInstance3D" parent="Trees" unique_id=1481543214]
+transform = Transform3D(-1.1514958, 0, 0.33772388, 0, 1.2, 0, -0.33772388, 0, -1.1514958, 16.4, -0.059511345, 14.2)
+cast_shadow = 0
+mesh = ExtResource("19_15h52")
+
+[node name="NeemAShade4" type="MeshInstance3D" parent="Trees" unique_id=506128606]
+transform = Transform3D(-1.1514958, 0, 0.33772388, 0, 1.2, 0, -0.33772388, 0, -1.1514958, 16.4, -0.059511345, 14.2)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemA5" type="MeshInstance3D" parent="Trees" unique_id=678210070]
+transform = Transform3D(-0.13641617, 0, -1.0915084, 0, 1.1, 0, 1.0915084, 0, -0.13641617, 19.4, -0.09595348, 1.2)
+cast_shadow = 0
+mesh = ExtResource("19_15h52")
+
+[node name="NeemAShade5" type="MeshInstance3D" parent="Trees" unique_id=1042648986]
+transform = Transform3D(-0.13641617, 0, -1.0915084, 0, 1.1, 0, 1.0915084, 0, -0.13641617, 19.4, -0.09595348, 1.2)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemB1" type="MeshInstance3D" parent="Trees" unique_id=1437255599]
+transform = Transform3D(0.6301255, 0, 1.0795562, 0, 1.25, 0, -1.0795562, 0, 0.6301255, -13.6, 0.07808481, -15)
+cast_shadow = 0
+mesh = ExtResource("21_sbqd1")
+
+[node name="NeemBShade1" type="MeshInstance3D" parent="Trees" unique_id=1106065316]
+transform = Transform3D(0.6301255, 0, 1.0795562, 0, 1.25, 0, -1.0795562, 0, 0.6301255, -13.6, 0.07808481, -15)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemB2" type="MeshInstance3D" parent="Trees" unique_id=542713929]
+transform = Transform3D(1.2303362, 0, -0.2208462, 0, 1.25, 0, 0.2208462, 0, 1.2303362, 3.4, -0.031885736, -15)
+cast_shadow = 0
+mesh = ExtResource("21_sbqd1")
+
+[node name="NeemBShade2" type="MeshInstance3D" parent="Trees" unique_id=2009499008]
+transform = Transform3D(1.2303362, 0, -0.2208462, 0, 1.25, 0, 0.2208462, 0, 1.2303362, 3.4, -0.031885736, -15)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemB3" type="MeshInstance3D" parent="Trees" unique_id=1820027597]
+transform = Transform3D(0.37222236, 0, -1.0138297, 0, 1.08, 0, 1.0138297, 0, 0.37222236, 4.2, 0.060157828, 14.6)
+cast_shadow = 0
+mesh = ExtResource("21_sbqd1")
+
+[node name="NeemBShade3" type="MeshInstance3D" parent="Trees" unique_id=1613331233]
+transform = Transform3D(0.37222236, 0, -1.0138297, 0, 1.08, 0, 1.0138297, 0, 0.37222236, 4.2, 0.060157828, 14.6)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="NeemB4" type="MeshInstance3D" parent="Trees" unique_id=2090628768]
+transform = Transform3D(-0.36677918, 0, -1.142573, 0, 1.2, 0, 1.142573, 0, -0.36677918, -8.4, 0.15482596, -20.4)
+cast_shadow = 0
+mesh = ExtResource("21_sbqd1")
+
+[node name="NeemBShade4" type="MeshInstance3D" parent="Trees" unique_id=891313023]
+transform = Transform3D(-0.36677918, 0, -1.142573, 0, 1.2, 0, 1.142573, 0, -0.36677918, -8.4, 0.15482596, -20.4)
+cast_shadow = 3
+mesh = ExtResource("20_rn2v6")
+
+[node name="Coconut1" type="MeshInstance3D" parent="Trees" unique_id=1740157639]
+transform = Transform3D(0.98, 0, 0, 0, 0.98, 0, 0, 0, 0.98, 6.7, 0.0010444084, -5.6)
+mesh = ExtResource("22_bobe7")
+
+[node name="Coconut2" type="MeshInstance3D" parent="Trees" unique_id=1488366869]
+transform = Transform3D(-1.1087916, 0, 0.1580544, 0, 1.12, 0, -0.1580544, 0, -1.1087916, 7.4, 0.0023276028, -9.4)
+mesh = ExtResource("22_bobe7")
+
+[node name="Coconut3" type="MeshInstance3D" parent="Trees" unique_id=1483551983]
+transform = Transform3D(0.97632456, 0, 0.4127834, 0, 1.06, 0, -0.4127834, 0, 0.97632456, -15.4, -0.05695237, -8.8)
+mesh = ExtResource("22_bobe7")
+
+[node name="Coconut4" type="MeshInstance3D" parent="Trees" unique_id=1097430854]
+transform = Transform3D(0.93106323, 0, 0.18873586, 0, 0.95, 0, -0.18873586, 0, 0.93106323, 14.2, -0.14096275, -0.8)
+mesh = ExtResource("22_bobe7")
+
+[node name="Coconut5" type="MeshInstance3D" parent="Trees" unique_id=1179386386]
+transform = Transform3D(-0.8011436, 0, 0.5984721, 0, 1, 0, -0.5984721, 0, -0.8011436, 13.8, 0.03161305, 9.6)
+mesh = ExtResource("22_bobe7")
+
+[node name="Coconut6" type="MeshInstance3D" parent="Trees" unique_id=1475681332]
+transform = Transform3D(0.38047558, 0, 0.978641, 0, 1.05, 0, -0.978641, 0, 0.38047558, -6.6, 0.065966256, -17.2)
+mesh = ExtResource("22_bobe7")
+
+[node name="Banana1" type="MeshInstance3D" parent="Trees" unique_id=796826387]
+transform = Transform3D(-0.66193223, 0, -0.6814291, 0, 0.95, 0, 0.6814291, 0, -0.66193223, 5.2, 0, -3.5)
+mesh = ExtResource("23_63fxx")
+
+[node name="Banana2" type="MeshInstance3D" parent="Trees" unique_id=871593023]
+transform = Transform3D(-0.57193494, 0, 0.9396225, 0, 1.1, 0, -0.9396225, 0, -0.57193494, 5.7, 0, -4.6)
+mesh = ExtResource("23_63fxx")
+
+[node name="Banana3" type="MeshInstance3D" parent="Trees" unique_id=1116705334]
+transform = Transform3D(-0.92058647, 0, -0.39053884, 0, 1, 0, 0.39053884, 0, -0.92058647, 5.1, 0, -5.5)
+mesh = ExtResource("23_63fxx")
+
+[node name="Banana4" type="MeshInstance3D" parent="Trees" unique_id=542406306]
+transform = Transform3D(0.8324728, 0, 0.17172384, 0, 0.85, 0, -0.17172384, 0, 0.8324728, -7.6, 0.00655155, -3.5)
+mesh = ExtResource("23_63fxx")
+
+[node name="Banana5" type="MeshInstance3D" parent="Trees" unique_id=1934172849]
+transform = Transform3D(-0.7430976, 0, -0.669183, 0, 1, 0, 0.669183, 0, -0.7430976, 17.6, 0, -13.2)
+mesh = ExtResource("23_63fxx")
+
+[node name="Banana6" type="MeshInstance3D" parent="Trees" unique_id=1860305247]
+transform = Transform3D(1.0582517, 0, 0.3001721, 0, 1.1, 0, -0.3001721, 0, 1.0582517, 18.3, 0, -14.3)
+mesh = ExtResource("23_63fxx")
+
+[node name="Planting" type="Node3D" parent="." unique_id=1878397479]
+
+[node name="Marigold_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1623721067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, -15)
+cast_shadow = 0
+visibility_range_end = 66.0
+multimesh = ExtResource("24_eday1")
+
+[node name="Marigold_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1179650122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 15)
+cast_shadow = 0
+visibility_range_end = 66.0
+multimesh = ExtResource("25_wfs0o")
+
+[node name="Marigold_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=4476983]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 15)
+cast_shadow = 0
+visibility_range_end = 66.0
+multimesh = ExtResource("26_28p14")
+
+[node name="ShrubRed_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1809069071]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("27_giarg")
+
+[node name="ShrubRed_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=2041770440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("28_j4tk4")
+
+[node name="ShrubRed_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=896711110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("29_edd5k")
+
+[node name="ShrubPink_-1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1277037564]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("30_m4gbw")
+
+[node name="ShrubPink_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1439188069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("31_vclip")
+
+[node name="ShrubPink_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1408192354]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("32_gymal")
+
+[node name="ShrubPink_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1210280180]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("33_it6f5")
+
+[node name="ShrubPink_1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1754040879]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("34_e5wi5")
+
+[node name="ShrubPink_1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1791891173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("35_sdonn")
+
+[node name="ShrubPink_-1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=679614565]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("36_hsaa7")
+
+[node name="ShrubPink_0_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1344523027]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("37_mix8k")
+
+[node name="ShrubYellow_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1384639083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("38_ckvq1")
+
+[node name="ShrubYellow_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1454043852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("39_ig20h")
+
+[node name="ShrubYellow_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=705990406]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("40_4wlsg")
+
+[node name="ShrubYellow_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=504010678]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("41_c1l4l")
+
+[node name="ShrubYellow_1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=749168421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("42_b0o1f")
+
+[node name="ShrubYellow_-1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=49950499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("43_u5uak")
+
+[node name="ShrubYellow_0_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1075637482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("44_nx75s")
+
+[node name="ShrubGreen_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=163793731]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("45_lc1wr")
+
+[node name="ShrubGreen_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=2038836064]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("46_tn7xs")
+
+[node name="ShrubGreen_-1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1706166660]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("47_0wuse")
+
+[node name="ShrubGreen_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=661208319]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("48_bf4ro")
+
+[node name="ShrubGreen_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1378693251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 11)
+visibility_range_end = 75.4
+multimesh = ExtResource("49_fr0t5")
+
+[node name="ShrubGreen_1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=828299629]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, -11)
+visibility_range_end = 75.4
+multimesh = ExtResource("50_mysu3")
+
+[node name="ShrubGreen_-1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1869425491]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("51_i0db6")
+
+[node name="ShrubGreen_0_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1383121008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -33)
+visibility_range_end = 75.4
+multimesh = ExtResource("52_s1sgd")
+
+[node name="Palmyra_-1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=125081928]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -90)
+cast_shadow = 0
+multimesh = ExtResource("53_ulpml")
+
+[node name="Palmyra_-2_0" type="MultiMeshInstance3D" parent="Planting" unique_id=2125221403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, 30)
+cast_shadow = 0
+multimesh = ExtResource("54_yxnkj")
+
+[node name="Palmyra_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=423183405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, 30)
+cast_shadow = 0
+multimesh = ExtResource("55_2fo14")
+
+[node name="Palmyra_1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=273357145]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, -30)
+cast_shadow = 0
+multimesh = ExtResource("56_40jry")
+
+[node name="Palmyra_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1944204272]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, 30)
+cast_shadow = 0
+multimesh = ExtResource("57_2fs4d")
+
+[node name="Palmyra_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=709187978]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -30)
+cast_shadow = 0
+multimesh = ExtResource("58_15hri")
+
+[node name="Palmyra_-1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=2114877542]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0, -30)
+cast_shadow = 0
+multimesh = ExtResource("59_w5rqw")
+
+[node name="Palmyra_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=195175435]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0, 30)
+cast_shadow = 0
+multimesh = ExtResource("60_xtuy7")
+
+[node name="Palmyra_-2_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1991690905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 0, -30)
+cast_shadow = 0
+multimesh = ExtResource("61_le4xv")
+
+[node name="NeemFar_0_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1383903907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 105)
+cast_shadow = 0
+multimesh = ExtResource("62_vshwq")
+
+[node name="NeemFar_-1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1361201874]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, -35)
+cast_shadow = 0
+multimesh = ExtResource("63_resms")
+
+[node name="NeemFar_0_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=2144845248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, -105)
+cast_shadow = 0
+multimesh = ExtResource("64_b81ew")
+
+[node name="NeemFar_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=149187746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, 35)
+cast_shadow = 0
+multimesh = ExtResource("65_b64o3")
+
+[node name="NeemFar_-2_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1848767917]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -105, 0, -35)
+cast_shadow = 0
+multimesh = ExtResource("66_e1sgy")
+
+[node name="NeemFar_-1_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1729068206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 105)
+cast_shadow = 0
+multimesh = ExtResource("67_shsgx")
+
+[node name="NeemFar_1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1586617938]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, -35)
+cast_shadow = 0
+multimesh = ExtResource("68_7krpv")
+
+[node name="NeemFar_-1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1497801181]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, -105)
+cast_shadow = 0
+multimesh = ExtResource("69_bnsck")
+
+[node name="NeemFar_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=65576818]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35, 0, 35)
+cast_shadow = 0
+multimesh = ExtResource("70_5rkuo")
+
+[node name="NeemFar_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1886274708]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, 35)
+cast_shadow = 0
+multimesh = ExtResource("71_wuagh")
+
+[node name="NeemFar_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1143850529]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 0, -35)
+cast_shadow = 0
+multimesh = ExtResource("72_w31ck")
+
+[node name="NeemFar_-2_0" type="MultiMeshInstance3D" parent="Planting" unique_id=18004790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -105, 0, 35)
+cast_shadow = 0
+multimesh = ExtResource("73_pckf7")
+
+[node name="Grass_-1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1285437998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("74_rc38n")
+
+[node name="Grass_3_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=962055598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("75_wkm73")
+
+[node name="Grass_0_1" type="MultiMeshInstance3D" parent="Planting" unique_id=2032602415]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("76_xp7ap")
+
+[node name="Grass_1_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1999904239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("77_lfnm1")
+
+[node name="Grass_-2_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=1422273106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("78_yjm36")
+
+[node name="Grass_-3_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=2054776094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("79_1cnlr")
+
+[node name="Grass_2_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1467427344]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("80_36mol")
+
+[node name="Grass_-1_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=770546044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("81_btu5d")
+
+[node name="Grass_1_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=1365985030]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("82_2bynv")
+
+[node name="Grass_3_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=1720228229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("83_r55wh")
+
+[node name="Grass_2_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1298859790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("84_3xqu7")
+
+[node name="Grass_-2_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1586502226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("85_jo2xk")
+
+[node name="Grass_0_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1663158007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("86_fftyd")
+
+[node name="Grass_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1044811566]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("87_rasdb")
+
+[node name="Grass_1_2" type="MultiMeshInstance3D" parent="Planting" unique_id=867869695]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("88_o2u0i")
+
+[node name="Grass_2_2" type="MultiMeshInstance3D" parent="Planting" unique_id=587928524]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("89_v8wy4")
+
+[node name="Grass_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1328292449]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("90_ioe8o")
+
+[node name="Grass_2_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=787820918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("91_1fgde")
+
+[node name="Grass_2_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=2098584527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("92_d01b7")
+
+[node name="Grass_3_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1334545292]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("93_mg387")
+
+[node name="Grass_1_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1849843114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("94_qt2rq")
+
+[node name="Grass_-3_2" type="MultiMeshInstance3D" parent="Planting" unique_id=1084748103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("95_5ftje")
+
+[node name="Grass_0_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=806400623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("96_cdytn")
+
+[node name="Grass_-2_2" type="MultiMeshInstance3D" parent="Planting" unique_id=1699737050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("97_j3wjo")
+
+[node name="Grass_0_2" type="MultiMeshInstance3D" parent="Planting" unique_id=1516037032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("98_b8g41")
+
+[node name="Grass_-2_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1351700728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("99_83cp0")
+
+[node name="Grass_-1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=812832597]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("100_4cm0l")
+
+[node name="Grass_0_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=1336954868]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("101_qep6r")
+
+[node name="Grass_2_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=991156642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("102_ff6ja")
+
+[node name="Grass_-2_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=702802287]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("103_76oil")
+
+[node name="Grass_-3_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=645586445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("104_vxypl")
+
+[node name="Grass_3_2" type="MultiMeshInstance3D" parent="Planting" unique_id=878388532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("105_yxp1w")
+
+[node name="Grass_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=192602606]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("106_1a26h")
+
+[node name="Grass_2_-3" type="MultiMeshInstance3D" parent="Planting" unique_id=988435510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("107_25338")
+
+[node name="Grass_-1_2" type="MultiMeshInstance3D" parent="Planting" unique_id=1599950791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 20)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("108_we1ai")
+
+[node name="Grass_-1_1" type="MultiMeshInstance3D" parent="Planting" unique_id=101066558]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("109_g2ylc")
+
+[node name="Grass_-3_1" type="MultiMeshInstance3D" parent="Planting" unique_id=778737937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("110_j0fci")
+
+[node name="Grass_1_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=14859544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("111_3mgqf")
+
+[node name="Grass_-3_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=1965179514]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("112_y3li3")
+
+[node name="Grass_-2_1" type="MultiMeshInstance3D" parent="Planting" unique_id=603532067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("113_4a4cq")
+
+[node name="Grass_-3_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=797739813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("114_0ym77")
+
+[node name="Grass_-3_0" type="MultiMeshInstance3D" parent="Planting" unique_id=435004151]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("115_tiusv")
+
+[node name="Grass_3_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1709448401]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 4)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("116_2jdhd")
+
+[node name="Grass_1_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=780197807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("117_m03ro")
+
+[node name="Grass_-2_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=577383732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("118_xgqu1")
+
+[node name="Grass_0_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=1067326067]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("119_hgvo3")
+
+[node name="Grass_-1_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=1143820310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("120_so4mq")
+
+[node name="Grass_3_1" type="MultiMeshInstance3D" parent="Planting" unique_id=26387623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 12)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("121_tbp8k")
+
+[node name="Grass_3_-4" type="MultiMeshInstance3D" parent="Planting" unique_id=1120506959]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, -28)
+cast_shadow = 0
+visibility_range_end = 29.6
+multimesh = ExtResource("122_4yq5l")
+
+[node name="Reed_0_0" type="MultiMeshInstance3D" parent="Planting" unique_id=738166418]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 3.5)
+cast_shadow = 0
+visibility_range_end = 44.9
+multimesh = ExtResource("123_vlh1q")
+
+[node name="Reed_0_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1112621879]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 10.5)
+cast_shadow = 0
+visibility_range_end = 44.9
+multimesh = ExtResource("124_76i7p")
+
+[node name="Reed_1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=515963598]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 3.5)
+cast_shadow = 0
+visibility_range_end = 44.9
+multimesh = ExtResource("125_0nj3j")
+
+[node name="Reed_1_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1195311012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, 10.5)
+cast_shadow = 0
+visibility_range_end = 44.9
+multimesh = ExtResource("126_o250k")
+
+[node name="Reed_2_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1005763787]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 3.5)
+cast_shadow = 0
+visibility_range_end = 44.9
+multimesh = ExtResource("127_ym2ad")
+
+[node name="Reed_2_1" type="MultiMeshInstance3D" parent="Planting" unique_id=1073187616]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 0, 10.5)
+cast_shadow = 0
+visibility_range_end = 44.9
+multimesh = ExtResource("128_31kfr")
+
+[node name="Paddy_-2_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1526346297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 5)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("129_7s2wd")
+
+[node name="Paddy_-1_0" type="MultiMeshInstance3D" parent="Planting" unique_id=175400300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("130_tc14p")
+
+[node name="Paddy_-3_0" type="MultiMeshInstance3D" parent="Planting" unique_id=1741655378]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 5)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("131_hb0ju")
+
+[node name="Paddy_-3_1" type="MultiMeshInstance3D" parent="Planting" unique_id=572883131]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, 15)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("132_hgh60")
+
+[node name="Paddy_-2_1" type="MultiMeshInstance3D" parent="Planting" unique_id=595925730]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 15)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("133_ydovg")
+
+[node name="Paddy_-1_1" type="MultiMeshInstance3D" parent="Planting" unique_id=888954664]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 15)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("134_2dtwm")
+
+[node name="Paddy_-3_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1255043654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -5)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("135_lwxkw")
+
+[node name="Paddy_-2_-1" type="MultiMeshInstance3D" parent="Planting" unique_id=1233295522]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -5)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("136_0he1x")
+
+[node name="Paddy_-2_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1843441307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -15)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("137_156bn")
+
+[node name="Paddy_-3_-2" type="MultiMeshInstance3D" parent="Planting" unique_id=1580364386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0, -15)
+cast_shadow = 0
+visibility_range_end = 49.0
+multimesh = ExtResource("138_16dxj")
+
+[node name="GroundBody" type="StaticBody3D" parent="." unique_id=1453765814 groups=["village_navigation_source"]]
+
+[node name="Ground" type="CollisionShape3D" parent="GroundBody" unique_id=30637985]
+shape = ExtResource("139_8y6g6")
+
+[node name="SolidBody" type="StaticBody3D" parent="." unique_id=1776872865 groups=["village_navigation_source"]]
+
+[node name="Pillar1" type="CollisionShape3D" parent="SolidBody" unique_id=1677323481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 1.6, -0.05)
+shape = SubResource("CylinderShape3D_cbq4u")
+
+[node name="Pillar2" type="CollisionShape3D" parent="SolidBody" unique_id=1221847041]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 1.6, -0.05)
+shape = SubResource("CylinderShape3D_my5xw")
+
+[node name="Pillar3" type="CollisionShape3D" parent="SolidBody" unique_id=1786146425]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 1.6, -0.05)
+shape = SubResource("CylinderShape3D_3mkrq")
+
+[node name="Pillar4" type="CollisionShape3D" parent="SolidBody" unique_id=1219870634]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.55, 1.6, -0.05)
+shape = SubResource("CylinderShape3D_udvl2")
+
+[node name="Floor5" type="CollisionShape3D" parent="SolidBody" unique_id=1763418203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -2.92)
+shape = SubResource("BoxShape3D_3hbjx")
+
+[node name="Ramp6" type="CollisionShape3D" parent="SolidBody" unique_id=1182564977]
+transform = Transform3D(1, 0, 0, 0, 0.89273643, -0.45057926, 0, 0.45057926, 0.89273643, 0, 0.125, 0.84)
+shape = SubResource("BoxShape3D_8iut8")
+
+[node name="Wall7" type="CollisionShape3D" parent="SolidBody" unique_id=291653159]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -3.85)
+shape = SubResource("BoxShape3D_mhlnd")
+
+[node name="Solid8" type="CollisionShape3D" parent="SolidBody" unique_id=844368028]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.835, -0.95)
+shape = SubResource("CylinderShape3D_iv2r2")
+
+[node name="Solid9" type="CollisionShape3D" parent="SolidBody" unique_id=1219469940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.45, 0.835, -1.12)
+shape = SubResource("CylinderShape3D_7jxvl")
+
+[node name="Solid10" type="CollisionShape3D" parent="SolidBody" unique_id=1595242956]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.72, 0.835, -0.62)
+shape = SubResource("CylinderShape3D_di2xm")
+
+[node name="Solid11" type="CollisionShape3D" parent="SolidBody" unique_id=1521474481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.95, 0.75, -0.95)
+shape = SubResource("CylinderShape3D_vhhlk")
+
+[node name="Solid12" type="CollisionShape3D" parent="SolidBody" unique_id=1246555104]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.55, 0.3, -3.4)
+shape = SubResource("BoxShape3D_vilsm")
+
+[node name="Hut13" type="CollisionShape3D" parent="SolidBody" unique_id=413759938]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 1.2, -14.5)
+shape = SubResource("CylinderShape3D_s1lim")
+
+[node name="Solid14" type="CollisionShape3D" parent="SolidBody" unique_id=840515120]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.283515, 0.265, -11.518958)
+shape = SubResource("CylinderShape3D_23o0s")
+
+[node name="Solid15" type="CollisionShape3D" parent="SolidBody" unique_id=1861492812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.91498, 0.265, -11.714893)
+shape = SubResource("CylinderShape3D_ekdgc")
+
+[node name="Solid16" type="CollisionShape3D" parent="SolidBody" unique_id=747367659]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.656062, 0.265, -11.292266)
+shape = SubResource("CylinderShape3D_ppxku")
+
+[node name="Solid17" type="CollisionShape3D" parent="SolidBody" unique_id=1681801998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.708265, 0.58, -13.094637)
+shape = SubResource("CylinderShape3D_jx60f")
+
+[node name="Solid18" type="CollisionShape3D" parent="SolidBody" unique_id=1730968101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.856049, 0.365, -11.855163)
+shape = SubResource("CylinderShape3D_rldde")
+
+[node name="Solid19" type="CollisionShape3D" parent="SolidBody" unique_id=1022452088]
+transform = Transform3D(0.19042264, 0, -0.9817022, 0, 1, 0, 0.9817022, 0, 0.19042264, 10.707638, 0.3, -13.900168)
+shape = SubResource("BoxShape3D_tvl0t")
+
+[node name="Tulasi20" type="CollisionShape3D" parent="SolidBody" unique_id=1290296954]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.75, 0.7, 3)
+shape = SubResource("CylinderShape3D_afvk8")
+
+[node name="Cot21" type="CollisionShape3D" parent="SolidBody" unique_id=666465649]
+transform = Transform3D(0.9393727, 0, 0.3428978, 0, 1, 0, -0.3428978, 0, 0.9393727, -4.6, 0.22, 2.7)
+shape = SubResource("BoxShape3D_gtccp")
+
+[node name="Solid22" type="CollisionShape3D" parent="SolidBody" unique_id=847703002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0.3, -0.55)
+shape = SubResource("CylinderShape3D_enctl")
+
+[node name="Solid23" type="CollisionShape3D" parent="SolidBody" unique_id=1960497846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.15, 0.3, -1.1)
+shape = SubResource("CylinderShape3D_64rqg")
+
+[node name="Solid24" type="CollisionShape3D" parent="SolidBody" unique_id=55869713]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.35, 0.3, 1.35)
+shape = SubResource("CylinderShape3D_1ql6w")
+
+[node name="Mudwall25" type="CollisionShape3D" parent="SolidBody" unique_id=1992765125]
+transform = Transform3D(0.98994946, 0, 0.14142135, 0, 1, 0, -0.14142135, 0, 0.98994946, -8.65, 0.5, -2.25)
+shape = SubResource("BoxShape3D_3lfai")
+
+[node name="Mudwall26" type="CollisionShape3D" parent="SolidBody" unique_id=305759929]
+transform = Transform3D(0.97674435, 0, 0.2144073, 0, 1, 0, -0.2144073, 0, 0.97674435, 11.35, 0.5, -3.15)
+shape = SubResource("BoxShape3D_eyeu5")
+
+[node name="Solid27" type="CollisionShape3D" parent="SolidBody" unique_id=887104268]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.9997688, 0.7)
+shape = SubResource("CylinderShape3D_l5cre")
+
+[node name="Solid28" type="CollisionShape3D" parent="SolidBody" unique_id=1132566656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.7, 0.9541911, -1)
+shape = SubResource("CylinderShape3D_45a0n")
+
+[node name="Well29" type="CollisionShape3D" parent="SolidBody" unique_id=1531068664]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0.465, -12.4)
+shape = SubResource("CylinderShape3D_kn0ob")
+
+[node name="Solid30" type="CollisionShape3D" parent="SolidBody" unique_id=1372096367]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.22, 1.065, -12.4)
+shape = SubResource("BoxShape3D_6ohfr")
+
+[node name="Solid31" type="CollisionShape3D" parent="SolidBody" unique_id=1381316178]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.18, 1.065, -12.4)
+shape = SubResource("BoxShape3D_n3a2u")
+
+[node name="Solid32" type="CollisionShape3D" parent="SolidBody" unique_id=1842645604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.55, 0.3, -11.45)
+shape = SubResource("CylinderShape3D_ihckc")
+
+[node name="Solid33" type="CollisionShape3D" parent="SolidBody" unique_id=1826488551]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.92, 0.3, -11.85)
+shape = SubResource("CylinderShape3D_5404k")
+
+[node name="Seat34" type="CollisionShape3D" parent="SolidBody" unique_id=1410117551]
+transform = Transform3D(-0.5026204, 0, 0.8645072, 0, 1, 0, -0.8645072, 0, -0.5026204, 2.5894845, 0.23268017, 9.185184)
+shape = SubResource("BoxShape3D_b5i2t")
+
+[node name="Seat35" type="CollisionShape3D" parent="SolidBody" unique_id=1714976547]
+transform = Transform3D(0.119145244, 0, -0.9928768, 0, 1, 0, 0.9928768, 0, 0.119145244, 1.2195014, 0.18483044, -13.10834)
+shape = SubResource("BoxShape3D_icgjn")
+
+[node name="Straw36" type="CollisionShape3D" parent="SolidBody" unique_id=249873235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 1.2, -6.4)
+shape = SubResource("CylinderShape3D_5deor")
+
+[node name="Solid37" type="CollisionShape3D" parent="SolidBody" unique_id=1908543583]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.55, 0.7, 20.5)
+shape = SubResource("CylinderShape3D_woavj")
+
+[node name="Solid38" type="CollisionShape3D" parent="SolidBody" unique_id=172857479]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0.7, 20.5)
+shape = SubResource("CylinderShape3D_0v1vx")
+
+[node name="Edge39" type="CollisionShape3D" parent="SolidBody" unique_id=1458744340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 2, 21.1)
+shape = SubResource("BoxShape3D_bj8r2")
+
+[node name="Edge40" type="CollisionShape3D" parent="SolidBody" unique_id=1114678688]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 2, -24.5)
+shape = SubResource("BoxShape3D_rlpje")
+
+[node name="Edge41" type="CollisionShape3D" parent="SolidBody" unique_id=1961242809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 2, -1.7)
+shape = SubResource("BoxShape3D_cxylk")
+
+[node name="Edge42" type="CollisionShape3D" parent="SolidBody" unique_id=298492443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 2, -1.7)
+shape = SubResource("BoxShape3D_6uwo7")
+
+[node name="Water43" type="CollisionShape3D" parent="SolidBody" unique_id=1493676366]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 13.292, 0.2, 6.2)
+shape = SubResource("BoxShape3D_60wxv")
+
+[node name="Water44" type="CollisionShape3D" parent="SolidBody" unique_id=1667764078]
+transform = Transform3D(-0.3249319, 0, 0.9457374, 0, 1, 0, -0.9457374, 0, -0.3249319, 13.155659, 0.2, 5.3944635)
+shape = SubResource("BoxShape3D_8js3l")
+
+[node name="Water45" type="CollisionShape3D" parent="SolidBody" unique_id=1009573296]
+transform = Transform3D(-0.59045136, 0, 0.80707324, 0, 1, 0, -0.80707324, 0, -0.59045136, 12.7545595, 0.2, 4.6357417)
+shape = SubResource("BoxShape3D_wv4si")
+
+[node name="Water46" type="CollisionShape3D" parent="SolidBody" unique_id=385629106]
+transform = Transform3D(-0.77715236, 0, 0.6293125, 0, 1, 0, -0.6293125, 0, -0.77715236, 12.112013, 0.2, 3.9679291)
+shape = SubResource("BoxShape3D_rjdn4")
+
+[node name="Water47" type="CollisionShape3D" parent="SolidBody" unique_id=1909854365]
+transform = Transform3D(-0.8961485, 0, 0.4437543, 0, 1, 0, -0.4437543, 0, -0.8961485, 11.26536, 0.2, 3.4298363)
+shape = SubResource("BoxShape3D_qyt0t")
+
+[node name="Water48" type="CollisionShape3D" parent="SolidBody" unique_id=228485165]
+transform = Transform3D(-0.96492445, 0, 0.26252773, 0, 1, 0, -0.26252773, 0, -0.96492445, 10.263806, 0.2, 3.0527353)
+shape = SubResource("BoxShape3D_3fy80")
+
+[node name="Water49" type="CollisionShape3D" parent="SolidBody" unique_id=594446294]
+transform = Transform3D(-0.9962276, 0, 0.08677846, 0, 1, 0, -0.08677846, 0, -0.9962276, 9.165558, 0.2, 2.858542)
+shape = SubResource("BoxShape3D_6l0vw")
+
+[node name="Water50" type="CollisionShape3D" parent="SolidBody" unique_id=1496984338]
+transform = Transform3D(-0.9962276, 0, -0.08677846, 0, 1, 0, 0.08677846, 0, -0.9962276, 8.034442, 0.2, 2.858542)
+shape = SubResource("BoxShape3D_52cpo")
+
+[node name="Water51" type="CollisionShape3D" parent="SolidBody" unique_id=1891553264]
+transform = Transform3D(-0.96492445, 0, -0.26252773, 0, 1, 0, 0.26252773, 0, -0.96492445, 6.936194, 0.2, 3.0527353)
+shape = SubResource("BoxShape3D_n0ndq")
+
+[node name="Water52" type="CollisionShape3D" parent="SolidBody" unique_id=151612442]
+transform = Transform3D(-0.8961485, 0, -0.4437543, 0, 1, 0, 0.4437543, 0, -0.8961485, 5.9346404, 0.2, 3.4298363)
+shape = SubResource("BoxShape3D_7pp50")
+
+[node name="Water53" type="CollisionShape3D" parent="SolidBody" unique_id=747788767]
+transform = Transform3D(-0.77715236, 0, -0.6293125, 0, 1, 0, 0.6293125, 0, -0.77715236, 5.397871, 0.2, 4.1648765)
+shape = SubResource("BoxShape3D_fbmid")
+
+[node name="Water54" type="CollisionShape3D" parent="SolidBody" unique_id=1232908997]
+transform = Transform3D(-0.59045136, 0, -0.80707324, 0, 1, 0, 0.80707324, 0, -0.59045136, 4.8120193, 0.2, 4.7737646)
+shape = SubResource("BoxShape3D_aqoy3")
+
+[node name="Water55" type="CollisionShape3D" parent="SolidBody" unique_id=441415764]
+transform = Transform3D(-0.3249319, 0, -0.9457374, 0, 1, 0, 0.9457374, 0, -0.3249319, 4.446311, 0.2, 5.4655404)
+shape = SubResource("BoxShape3D_5miil")
+
+[node name="Water56" type="CollisionShape3D" parent="SolidBody" unique_id=371211481]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.908, 0.2, 6.2)
+shape = SubResource("BoxShape3D_5e4wu")
+
+[node name="Water57" type="CollisionShape3D" parent="SolidBody" unique_id=1205090473]
+transform = Transform3D(0.32493192, 0, -0.9457374, 0, 1, 0, 0.9457374, 0, 0.32493192, 4.044341, 0.2, 7.0055366)
+shape = SubResource("BoxShape3D_qb6c2")
+
+[node name="Water58" type="CollisionShape3D" parent="SolidBody" unique_id=2017471230]
+transform = Transform3D(0.5904514, 0, -0.8070732, 0, 1, 0, 0.8070732, 0, 0.5904514, 4.4454403, 0.2, 7.7642584)
+shape = SubResource("BoxShape3D_f0o70")
+
+[node name="Water59" type="CollisionShape3D" parent="SolidBody" unique_id=13063014]
+transform = Transform3D(0.7771523, 0, -0.6293126, 0, 1, 0, 0.6293126, 0, 0.7771523, 5.0879874, 0.2, 8.432071)
+shape = SubResource("BoxShape3D_l5hvr")
+
+[node name="Water60" type="CollisionShape3D" parent="SolidBody" unique_id=445176371]
+transform = Transform3D(0.8961485, 0, -0.44375435, 0, 1, 0, 0.44375435, 0, 0.8961485, 5.9346404, 0.2, 8.970163)
+shape = SubResource("BoxShape3D_mxrea")
+
+[node name="Water61" type="CollisionShape3D" parent="SolidBody" unique_id=2116620395]
+transform = Transform3D(0.96492445, 0, -0.2625276, 0, 1, 0, 0.2625276, 0, 0.96492445, 6.936194, 0.2, 9.347264)
+shape = SubResource("BoxShape3D_lkr3i")
+
+[node name="Water62" type="CollisionShape3D" parent="SolidBody" unique_id=1449724063]
+transform = Transform3D(0.9962276, 0, -0.08677848, 0, 1, 0, 0.08677848, 0, 0.9962276, 8.034442, 0.2, 9.541458)
+shape = SubResource("BoxShape3D_et50a")
+
+[node name="Water63" type="CollisionShape3D" parent="SolidBody" unique_id=169790290]
+transform = Transform3D(0.9962276, 0, 0.08677848, 0, 1, 0, -0.08677848, 0, 0.9962276, 9.165558, 0.2, 9.541458)
+shape = SubResource("BoxShape3D_f6hcb")
+
+[node name="Water64" type="CollisionShape3D" parent="SolidBody" unique_id=531458779]
+transform = Transform3D(0.96492445, 0, 0.2625276, 0, 1, 0, -0.2625276, 0, 0.96492445, 10.263806, 0.2, 9.347264)
+shape = SubResource("BoxShape3D_iaxnd")
+
+[node name="Water65" type="CollisionShape3D" parent="SolidBody" unique_id=425900412]
+transform = Transform3D(0.8961485, 0, 0.44375435, 0, 1, 0, -0.44375435, 0, 0.8961485, 11.26536, 0.2, 8.970163)
+shape = SubResource("BoxShape3D_cua3g")
+
+[node name="Water66" type="CollisionShape3D" parent="SolidBody" unique_id=1465679850]
+transform = Transform3D(0.7771523, 0, 0.6293126, 0, 1, 0, -0.6293126, 0, 0.7771523, 12.112013, 0.2, 8.432071)
+shape = SubResource("BoxShape3D_1iyvy")
+
+[node name="Water67" type="CollisionShape3D" parent="SolidBody" unique_id=340489178]
+transform = Transform3D(0.5904514, 0, 0.8070732, 0, 1, 0, -0.8070732, 0, 0.5904514, 12.7545595, 0.2, 7.7642584)
+shape = SubResource("BoxShape3D_38fie")
+
+[node name="Water68" type="CollisionShape3D" parent="SolidBody" unique_id=1719854653]
+transform = Transform3D(0.32493192, 0, 0.9457374, 0, 1, 0, -0.9457374, 0, 0.32493192, 13.155659, 0.2, 7.0055366)
+shape = SubResource("BoxShape3D_oxbah")
+
+[node name="Tree69" type="CollisionShape3D" parent="SolidBody" unique_id=706688226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 1.4662642, -6.2)
+shape = SubResource("CylinderShape3D_mh18r")
+
+[node name="Tree70" type="CollisionShape3D" parent="SolidBody" unique_id=597047811]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6, 1.5780848, -15)
+shape = SubResource("CylinderShape3D_5735y")
+
+[node name="Tree71" type="CollisionShape3D" parent="SolidBody" unique_id=1600912193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, 1.5138788, -8)
+shape = SubResource("CylinderShape3D_evouo")
+
+[node name="Tree72" type="CollisionShape3D" parent="SolidBody" unique_id=1919214716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.4681143, -15)
+shape = SubResource("CylinderShape3D_cerpl")
+
+[node name="Tree73" type="CollisionShape3D" parent="SolidBody" unique_id=960708495]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 1.5143746, -21.2)
+shape = SubResource("CylinderShape3D_7rg15")
+
+[node name="Tree74" type="CollisionShape3D" parent="SolidBody" unique_id=128504746]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 1.5601578, 14.6)
+shape = SubResource("CylinderShape3D_he307")
+
+[node name="Tree75" type="CollisionShape3D" parent="SolidBody" unique_id=1775018744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 1.4404887, 14.2)
+shape = SubResource("CylinderShape3D_vux8i")
+
+[node name="Tree76" type="CollisionShape3D" parent="SolidBody" unique_id=881111088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.4, 1.6548259, -20.4)
+shape = SubResource("CylinderShape3D_v13nl")
+
+[node name="Tree77" type="CollisionShape3D" parent="SolidBody" unique_id=1079877068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 1.4040465, 1.2)
+shape = SubResource("CylinderShape3D_fggjp")
+
+[node name="Tree78" type="CollisionShape3D" parent="SolidBody" unique_id=479848695]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.7, 1.5010444, -5.6)
+shape = SubResource("CylinderShape3D_ujrmi")
+
+[node name="Tree79" type="CollisionShape3D" parent="SolidBody" unique_id=1433433599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.4, 1.5023276, -9.4)
+shape = SubResource("CylinderShape3D_xdr4j")
+
+[node name="Tree80" type="CollisionShape3D" parent="SolidBody" unique_id=2003076865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 1.4430476, -8.8)
+shape = SubResource("CylinderShape3D_bobqv")
+
+[node name="Tree81" type="CollisionShape3D" parent="SolidBody" unique_id=1076921251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.2, 1.3590373, -0.8)
+shape = SubResource("CylinderShape3D_q4h4c")
+
+[node name="Tree82" type="CollisionShape3D" parent="SolidBody" unique_id=1575814317]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.8, 1.531613, 9.6)
+shape = SubResource("CylinderShape3D_602pk")
+
+[node name="Tree83" type="CollisionShape3D" parent="SolidBody" unique_id=896140212]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.6, 1.5659662, -17.2)
+shape = SubResource("CylinderShape3D_uh5h2")
+
+[node name="Tree84" type="CollisionShape3D" parent="SolidBody" unique_id=502643095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 1.5, -3.5)
+shape = SubResource("CylinderShape3D_w0wa3")
+
+[node name="Tree85" type="CollisionShape3D" parent="SolidBody" unique_id=1763654591]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 1.5, -4.6)
+shape = SubResource("CylinderShape3D_s1n25")
+
+[node name="Tree86" type="CollisionShape3D" parent="SolidBody" unique_id=568392362]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 1.5, -5.5)
+shape = SubResource("CylinderShape3D_6ici3")
+
+[node name="Tree87" type="CollisionShape3D" parent="SolidBody" unique_id=1037320585]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 1.5065515, -3.5)
+shape = SubResource("CylinderShape3D_0w653")
+
+[node name="Tree88" type="CollisionShape3D" parent="SolidBody" unique_id=1609658259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.6, 1.5, -13.2)
+shape = SubResource("CylinderShape3D_yc4he")
+
+[node name="Tree89" type="CollisionShape3D" parent="SolidBody" unique_id=322873413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.3, 1.5, -14.3)
+shape = SubResource("CylinderShape3D_n2n62")

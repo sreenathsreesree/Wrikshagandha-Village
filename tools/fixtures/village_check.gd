@@ -1,0 +1,93 @@
+extends SceneTree
+## Plays the village slice the way a player would (stick, taps, buttons) and checks each step.
+## Run by tools/fixtures/run_village_check.sh, one part per launch:
+##   a  arriving, walking, the neighbour, the steps up to the arugu
+##   b  the four places to sit outdoors
+##   c  the well, the tulasi, into the house, its cot, and out
+##   d  to the Meadow and back, with the Meadow's own screen and camera
+##   e  the words that offer things, and changing the newcomer
+var part := "a"; var main: Node; var fails := 0
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="): part = a.trim_prefix("part=")
+	_run()
+func ok(name: String, good: bool, note: Variant = "") -> void:
+	print(("PASS " if good else "FAIL ") + name + ("  " + str(note) if str(note) != "" else ""))
+	if not good: fails += 1
+func secs(t: float) -> void:
+	var until := Engine.get_physics_frames() + int(t * Engine.physics_ticks_per_second)
+	while Engine.get_physics_frames() < until: await physics_frame
+func P() -> Node3D: return main.player
+func at(x: float, z: float) -> float: return Vector2(P().global_position.x - x, P().global_position.z - z).length()
+func im() -> Node: return root.get_node("InputManager")
+func walk_to(x: float, z: float, limit := 14.0) -> bool:
+	im().move_target_requested.emit(Vector3(x, P().global_position.y, z))
+	var t := 0.0
+	while t < limit:
+		await secs(0.2); t += 0.2
+		if at(x, z) < 0.6: return true
+		if not P()._navigating and t > 0.6: break
+	return at(x, z) < 0.9
+func use(path: String) -> Node:
+	var thing: Node = main.area.get_node(path); im().interact_target_requested.emit(thing); return thing
+func state() -> int: return P().get_animation_state()
+func _run() -> void:
+	await process_frame
+	var began := Time.get_ticks_msec()
+	main = load("res://scenes/village/MainVillage.tscn").instantiate(); root.add_child(main); current_scene = main
+	await secs(1.0)
+	var map: RID = main.area.get_world_3d().navigation_map
+	var t := 0.0
+	while t < 20.0 and NavigationServer3D.map_get_closest_point(map, P().global_position).distance_to(P().global_position) > 0.6: await secs(0.25); t += 0.25
+	ok("walkable mesh ready", t < 19.0, "%.2f s after start" % t)
+	if part == "a":
+		ok("starts in the village", root.get_node("AreaRouter").get_current_area_id() == "village")
+		await secs(2.2)
+		ok("score hidden", not main.hud.get_node("TopArea/TopColumn/TopBar/PointsPill").is_visible_in_tree()); ok("journal still there", main.hud.journal_button.is_visible_in_tree())
+		im()._keyboard_vector = Vector2(0, -1); await secs(1.6); im()._keyboard_vector = Vector2.ZERO; await secs(0.5)
+		ok("stick walks up the lane", P().global_position.z < 11.5, P().global_position)
+		ok("walk to the yard", await walk_to(-0.6, 5.0), P().global_position); await secs(0.6)
+		var talk: Node = main.area.get_node("Neighbour/NpcTalk"); im().interact_target_requested.emit(talk); await secs(5.0)
+		var panel = main.hud.speech_panel; ok("neighbour talks", panel.visible, panel.line_label.text if panel.visible else "")
+		for i in 3: panel.advance(); await secs(0.2)
+		ok("talk ends", not panel.visible)
+		ok("up the steps onto the arugu", await walk_to(0.0, -0.75) and P().global_position.y > 0.45, P().global_position); await secs(0.7)
+	if part == "b":
+		P().place_at(Transform3D(Basis(), Vector3(-1.5, 0.3, 8.0))); await secs(0.5)
+		for s: Array in [["PondSeat", 0.42], ["CotSeat", 0.45], ["AruguSeat", 0.535], ["NeemSeat", 0.42]]:
+			use(s[0]); var w := 0.0
+			while w < 16.0 and state() != 3: await secs(0.25); w += 0.25
+			var q: Transform3D = main.area.get_node(s[0]).get_seat_transform(); ok("sits: " + s[0], state() == 3, "%.1f s, stood %.2f m from the seat point, player %s seat %s" % [w, at(q.origin.x, q.origin.z), P().global_position, q.origin]); await secs(2.6)
+			if s[0] == "PondSeat":
+				var sound: Node = main.area.get_node("Sound"); var aam: Node = root.get_node("AmbientAudioManager")
+				ok("resting hears the village", aam._rest_player.stream == sound.day and aam._rest_player.playing)
+				main.hud.mute_button.pressed.emit(); await secs(4.0); ok("mute quiets the village", sound._day_player.volume_db < -45.0 and sound.placed.volume_db < -45.0, sound._day_player.volume_db)
+				main.hud.mute_button.pressed.emit(); await secs(4.0); ok("and lets it back", sound._day_player.volume_db > -20.0, sound._day_player.volume_db)
+			P().stand(); await secs(2.0); ok("stands: " + s[0], state() != 3)
+	if part == "c":
+		P().place_at(Transform3D(Basis(), Vector3(-2.0, 0.3, -9.0))); await secs(0.5)
+		var well := use("WellUse"); await secs(3.4); ok("well pot goes down", well.get_node("Pot").position.y < 0.6, well.get_node("Pot").position.y); await secs(5.5); ok("well pot comes back", well.get_node("Pot").position.y > 1.05 and not well._busy)
+		P().place_at(Transform3D(Basis(), Vector3(1.0, 0.3, 4.8))); await secs(0.4); use("TulasiUse"); await secs(1.3)
+		P().place_at(Transform3D(Basis(), Vector3(0.0, 0.7, -0.7))); await secs(0.5); use("HouseDoor"); await secs(2.5)
+		ok("goes into the house", root.get_node("AreaRouter").get_current_area_id() == "village_home"); await secs(1.2)
+		await secs(1.0); use("CotSeat"); var w := 0.0
+		while w < 9.0 and state() != 3: await secs(0.25); w += 0.25
+		ok("sits on the home cot", state() == 3, w); await secs(2.0); P().stand(); await secs(2.2)
+		use("WayOut"); await secs(3.0); ok("comes out on the arugu", root.get_node("AreaRouter").get_current_area_id() == "village" and P().global_position.y > 0.45, P().global_position)
+	if part == "d":
+		P().place_at(Transform3D(Basis(), Vector3(-1.7, 0.3, 17.6))); await secs(0.5); use("LaneToMeadow"); await secs(4.0)
+		ok("walks to the Meadow", root.get_node("AreaRouter").get_current_area_id() == "meadow"); await secs(1.0)
+		ok("the Meadow's own screen is back", main.hud.get_node("TopArea/TopColumn/TopBar/PointsPill").is_visible_in_tree()); ok("camera back to the Meadow's", absf(main.follow_camera.get_zoom_distance() - 11.0) < 0.01)
+		await secs(1.0); var gate: Node = main.area.get_node("MeadowGate/Way"); im().interact_target_requested.emit(gate); var w := 0.0
+		while w < 9.0 and root.get_node("AreaRouter").get_current_area_id() != "village": await secs(0.25); w += 0.25
+		await secs(1.5); ok("and back to the village", root.get_node("AreaRouter").get_current_area_id() == "village", P().global_position)
+		for h: Array in [[12.0, "noon"], [17.75, "evening"], [21.0, "night"]]:
+			var tp = load("res://scripts/world_simulation/time_preview.gd"); tp.minutes = int(h[0] * 60.0); P().place_at(Transform3D(Basis(), Vector3(-0.8, 0.3, 6.4))); await secs(1.0)
+	if part == "e":
+		var pr: Control = main.village_hud.prompts
+		for q: Array in [["door", 0.0, 0.6, -0.7], ["tulasi", 1.6, 0.2, 4.4], ["seat", 3.6, 0.2, 8.3], ["well", -3.0, 0.2, -10.2], ["cot", -4.2, 0.2, 4.3], ["lane", -1.4, 0.2, 18.9]]:
+			P().place_at(Transform3D(Basis(), Vector3(q[1], q[2], q[3]))); await secs(1.2)
+			ok("words at the " + q[0], pr._pill.visible and pr._pill.modulate.a > 0.9 and Rect2(Vector2.ZERO, pr.size).encloses(Rect2(pr._pill.position, pr._pill.size)), "%s at %s of %s, group %d" % [pr._pill.text, pr._pill.position, pr.size, get_nodes_in_group(&"village_prompt").size()])
+		main.hud.options_screen.open(); await secs(0.3); main.hud.options_screen.visible = false
+		var c: Node = P().get_node("Visual/Character"); load("res://scripts/village/village_settings.gd").set_newcomer("man"); await secs(0.5); ok("changes to the man", c.get_node("Model").has_node("KinemIQ_Mannequin") and c._body_scale > 0.95); im()._keyboard_vector = Vector2(0, -1); await secs(1.2); im()._keyboard_vector = Vector2.ZERO; load("res://scripts/village/village_settings.gd").set_newcomer("woman"); await secs(0.4); ok("and back", c._body_scale < 0.95)
+	print("PART %s: %s (%d ms)" % [part, "ALL PASS" if fails == 0 else "%d FAILED" % fails, Time.get_ticks_msec() - began]); quit(1 if fails else 0)

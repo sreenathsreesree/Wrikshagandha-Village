@@ -99,7 +99,8 @@ func _run() -> void:
 			quit(1)
 
 func _act() -> void:
-	root.add_child(load(str(ProjectSettings.get_setting("application/run/main_scene"))).instantiate())
+	# The collecting happens in the Meadow, so the Meadow's own shell (the game starts in the village).
+	root.add_child(load("res://scenes/Main.tscn").instantiate())
 	var dm := al("DiscoveryManager")
 	dm.discovery_made.connect(func(_d: Variant) -> void: _made += 1)
 	dm.discovery_repeated.connect(func(_d: Variant) -> void: _repeated += 1)

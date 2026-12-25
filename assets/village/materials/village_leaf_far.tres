@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_leaf_far.gdshader" id="1_gs1jv"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_06bbt"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_gs1jv")
+shader_parameter/brush = ExtResource("2_06bbt")
+shader_parameter/glow_through = 0.55

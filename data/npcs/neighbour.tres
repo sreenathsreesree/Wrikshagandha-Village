@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dialogues/neighbour_welcome.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "neighbour"
+display_name = "Peddamma"
+dialogue = ExtResource("2")
+wander_radius = 0.5
+routine = {
+"afternoon": "neighbour_stove",
+"dawn": "neighbour_door",
+"evening": "neighbour_tulasi",
+"morning": "neighbour_tulasi",
+"night": "neighbour_door"
+}
