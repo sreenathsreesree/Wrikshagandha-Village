@@ -1,6 +1,6 @@
 [gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/village/village_player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/village/village_character.gd" id="2"]
 [ext_resource type="AnimationLibrary" path="res://assets/village/people/woman_animations.res" id="3"]
 

@@ -261,7 +261,7 @@ def yard():
                 v.append((p[0] + nrm[0] * of, p[1] + nrm[1] * of, p[2] - hh * s * (1 - .06 * math.sin(9 * u)))); cc.append(srgb(brd) if (s > .87 or min(u, 1 - u) < .03) else srgb(col) * (.92 + .14 * math.sin(fo * 2 * math.pi * u))); ww.append(s ** 1.3)
         F = [(j * nu + i, (j + 1) * nu + i, (j + 1) * nu + i + 1, j * nu + i + 1) for j in range(nv - 1) for i in range(nu - 1)]; c.add(v, F, np.array(cc), CLOTH, True, np.array(ww))
     # flowers and shrubs round the yard
-    for (x, y, s, k) in ((-3.9, -1.55, .8, "red"), (4.6, -1.05, .9, "red"), (-7.0, 1.1, 1.15, "pink"), (7.0, 2.1, 1.05, "yellow"), (-7.6, -.3, .85, "green"), (4.6, -11.6, .75, "green"), (14.6, -4.4, 1.2, "green"), (13.4, -2.0, .95, "pink"), (-1.0, -11.4, .65, "yellow"), (1.7, -11.9, .8, "green"), (-9.8, 3.6, 1.1, "green"), (6.2, 8.2, 1.0, "red"), (-7.4, 11.0, 1.0, "pink"), (3.6, 9.4, .9, "yellow"), (16.8, 6.4, 1.2, "red"), (18.6, 10.6, 1.1, "green"), (9.0, 16.6, 1.0, "pink"), (-9.0, 15.4, 1.1, "green"), (1.6, -16.8, .9, "pink"), (-4.9, -17.2, .8, "red"), (17.4, -9.8, 1.2, "yellow"), (12.8, -13.4, 1.0, "red")): put("shrub_" + k, x, y, s=s)
+    for (x, y, s, k) in ((-3.9, -1.55, .8, "red"), (4.6, -1.05, .9, "red"), (-7.0, 1.1, 1.15, "pink"), (7.0, 2.1, 1.05, "yellow"), (-7.6, -.3, .85, "green"), (8.8, -11.0, .75, "green"), (14.6, -4.4, 1.2, "green"), (13.4, -2.0, .95, "pink"), (-1.0, -11.4, .65, "yellow"), (.2, -10.7, .7, "green"), (-9.8, 3.6, 1.1, "green"), (6.2, 8.2, 1.0, "red"), (-7.4, 11.0, 1.0, "pink"), (3.6, 9.4, .9, "yellow"), (16.8, 6.4, 1.2, "red"), (18.6, 10.6, 1.1, "green"), (9.0, 16.6, 1.0, "pink"), (-9.0, 15.4, 1.1, "green"), (-.2, -18.6, .9, "pink"), (-4.9, -17.2, .8, "red"), (17.4, -9.8, 1.2, "yellow"), (12.8, -13.4, 1.0, "red")): put("shrub_" + k, x, y, s=s)
     for x in (*np.linspace(-3.5, -1.7, 7), *np.linspace(2.45, 3.5, 5)): put("marigold", x + rng.uniform(-.1, .1), -.66 + rng.uniform(-.08, .05), s=rng.uniform(.85, 1.1))
 
 
@@ -417,7 +417,7 @@ def plants():
 
 def planting():
     solid_tree = lambda x, y, r: cyl_solid((x, y, gz(x, y) + 1.5), r, 3.6, "tree")
-    for i, (x, y, s) in enumerate(((-8.6, 6.2, 1.22), (-13.6, 15.0, 1.25), (17.2, 8.0, 1.12), (3.4, 15.0, 1.25), (12.6, 21.2, 1.25), (4.2, -14.6, 1.08), (16.4, -14.2, 1.2), (-8.4, 20.4, 1.2), (19.4, -1.2, 1.1))): put("neem_a" if i % 2 == 0 else "neem_b", x, y, s=s); solid_tree(x, y, .36 * s)
+    for i, (x, y, s) in enumerate(((-8.6, 6.2, 1.22), (-13.6, 15.0, 1.25), (17.2, 8.0, 1.12), (3.4, 15.0, 1.25), (12.6, 21.2, 1.25), (11.9, -17.8, 1.08), (16.4, -14.2, 1.2), (-8.4, 20.4, 1.2), (19.4, -1.2, 1.1))): put("neem_a" if i % 2 == 0 else "neem_b", x, y, s=s); solid_tree(x, y, .36 * s)
     for (x, y, s, yaw) in ((6.7, 5.6, .98, .0), (7.4, 9.4, 1.12, 3.0), (-15.4, 8.8, 1.06, .4), (14.2, .8, .95, .2), (13.8, -9.6, 1.0, 2.5), (-6.6, 17.2, 1.05, 1.2)): put("coconut", x, y, yaw, s); solid_tree(x, y, .20)
     for (x, y, s) in ((5.2, 3.5, .95), (5.7, 4.6, 1.1), (5.1, 5.5, 1.0), (-7.6, 3.5, .85), (17.6, 13.2, 1.0), (18.3, 14.3, 1.1)): put("banana", x, y, s=s); solid_tree(x, y, .17)
     for k in range(26): a = rng.uniform(0, 6.283); r = rng.uniform(34, 80); put("palmyra", 2 + r * math.cos(a), 3 + r * .9 * math.sin(a), s=rng.uniform(.9, 1.25))
@@ -519,15 +519,93 @@ def carried():
     for k in range(26): a, q = rng.uniform(0, 6.28), .098 * math.sqrt(rng.random()); m.lathe((q * math.cos(a), q * .85 * math.sin(a), -.018 + .012 * rng.random()), [(.0, 0), (.0175, .004), (.0165, .014), (0, .018)], jit(srgb(("ee9a25", "e0701c", "f2bb3a")[k % 3]), .1), PAINT, 7)
 
 
+def thatch_slope(r, y0, y1, xr, zr, xe, ze, n):
+    """One side of a straw roof: a slab from ridge to eaves with loose straw laid on it."""
+    d = np.array([xe - xr, ze - zr]); L = np.hypot(*d); d /= L; up = np.array([-d[1], d[0]]) * (1 if xe > xr else -1); sg = 1 if xe > xr else -1; ny = 13; ns = 7; v, c = [], []
+    for j in range(ns + 1):
+        for i in range(ny + 1): s = j / ns; y = y0 + (y1 - y0) * i / ny; bump = .05 * math.sin(i * 1.7 + j * 2.3) * (j > 0) + .03 * math.sin(math.pi * s); v.append((xr + d[0] * L * s + up[0] * bump, y, zr + d[1] * L * s + up[1] * bump)); c.append(srgb("a08150") * (.86 + .10 * (j % 2)))
+    F = [(j * (ny + 1) + i, j * (ny + 1) + i + 1, (j + 1) * (ny + 1) + i + 1, (j + 1) * (ny + 1) + i) for j in range(ns) for i in range(ny)]; F = F if sg < 0 else [f[::-1] for f in F]; r.add(v, F, np.array(c), THATCH, True)
+    u = [(x, y, z - .17) for x, y, z in v]; r.add(u, [f[::-1] for f in F], srgb("5e4a2c"), THATCH, True)
+    for lay in range(9):
+        t = 1 - lay / 9
+        for k in range(n):
+            y = rng.uniform(y0 - .05, y1 + .05); s = np.clip(t + rng.uniform(-.05, .05), .02, 1) * L; ln = rng.uniform(.46, .82); w = rng.uniform(.018, .040); h = rng.uniform(.03, .10); a = np.array([xr, zr]) + d * max(0, s - ln * .8) + up * (h + .03); b = np.array([xr, zr]) + d * (s + ln * .22) + up * h * .35; dy = rng.normal(0, .05); q = srgb("c0a067") * (.72 + .44 * rng.random()) * (1 - .10 * (lay % 2)); nn = (up[0], 0, up[1])
+            r.raw([(a[0], y - w, a[1]), (b[0], y + dy, b[1]), (a[0], y + w, a[1])], [(0, 2, 1)] if sg < 0 else [(0, 1, 2)], np.tile(nn, (3, 1)), np.array([q * .86, q * 1.08, q * .86]), THATCH)
+    for k in range(int(n * 2.6)):
+        y = rng.uniform(y0, y1); w = rng.uniform(.006, .013); q = srgb("b3935a") * (.72 + .45 * rng.random()); x = xe + sg * rng.uniform(-.05, .05); z = ze + rng.uniform(-.06, .03); r.raw([(x, y - w, z), (x + sg * .04, y + rng.normal(0, .02), z - rng.uniform(.14, .34)), (x, y + w, z)], [(0, 2, 1)] if sg < 0 else [(0, 1, 2)], np.tile([sg * .9, 0, .25], (3, 1)), q, THATCH)
+
+
+def goshala():
+    """The cow shed: teak posts under a straw roof, a long clay manger on the open side, a low limewashed wall behind."""
+    x0, x1, y0, y1 = GOSHALA; z = gz(5.0, -15.4) - .035; m = new("goshala"); r = new("goshala_roof"); xf, xb, xr = 4.62, 7.55, 6.1; ys = [y1, -13.62, -15.37, -17.07, y0]
+    for x in (xf, xb):
+        for y in ys: m.tube([(x, y, z - .1), (x + .02, y, z + 1.2), (x, y, z + 2.45)], .078, jit(TEAK, .10), WOOD, 8); m.box((x, y, z + .10), (.26, .26, .30), jit(srgb("a39684"), .08), STONE if "STONE" in globals() else WALL); cyl_solid((x, y, z + 1.0), .12, 2.2, "goshala")
+        m.tube([(x, y0 - .55, z + 2.47), (x, y1 + .55, z + 2.47)], .070, TEAK, WOOD, 7, cap=True)
+    for y in ys: m.tube([(xf - .75, y, z + 2.30), (xb + .75, y, z + 2.30)], .055, TEAKD, WOOD, 6, cap=True); m.tube([(xr, y, z + 2.30), (xr, y, z + 3.72)], .05, TEAKD, WOOD, 6); [m.tube([(xr, y, z + 3.72), (xe, y, z + 2.18)], .045, TEAKD, WOOD, 6) for xe in (3.62, 8.55)]
+    m.tube([(xr, y0 - .7, z + 3.74), (xr, y1 + .7, z + 3.74)], .06, TEAK, WOOD, 6)
+    for xe in (3.42, 8.75): thatch_slope(r, y0 - .72, y1 + .72, xr, z + 3.90, xe, z + 2.12, 150)
+    for y in np.arange(y0 - .7, y1 + .7, .16): r.tube([(xr - .26, y, z + 3.80), (xr, y + .06, z + 4.00), (xr + .26, y, z + 3.80)], .055, jit(srgb("a5864f"), .14), THATCH, 5)
+    for x in (xr - .13, xr + .13): r.tube([(x, y0 - .72, z + 3.97), (x, y1 + .72, z + 3.97)], .024, srgb("7a5a34"), WOOD, 5)
+    # floor: worn stone slabs with straw
+    for i in range(6):
+        for j in range(10): a, b = (7.75 - 4.35) / 6, (y1 - y0) / 10; m.box((4.35 + a * (i + .5), y0 + b * (j + .5), z - .01 + rng.uniform(-.006, .006)), (a - .018, b - .018, .07), jit(srgb("a08e78"), .10), WALL)
+    for k in range(420):
+        x, y = rng.uniform(4.4, 7.4), rng.uniform(y0, y1); a = rng.uniform(0, 3.14); L = rng.uniform(.08, .22); w = .007; c = srgb("cfae68") * rng.uniform(.75, 1.15); u, v_ = np.array([math.cos(a), math.sin(a)]) * L, np.array([-math.sin(a), math.cos(a)]) * w; q = z + .032 + rng.uniform(0, .02); m.raw([(x - u[0], y - u[1], q), (x + v_[0], y + v_[1], q + .004), (x + u[0], y + u[1], q)], [(0, 2, 1), (0, 1, 2)], np.tile([0, 0, 1], (3, 1)), c, THATCH)
+    # the manger: ochre clay with a white hand-drawn line, a bed of straw inside
+    mx, mh = MANGER; ln = y1 - y0 + .1; cy = (y0 + y1) / 2; pl = lambda P: OCH * (.88 + .22 * vn(P[:, 0] + P[:, 1], P[:, 2], .5))[:, None]; li = lambda P: LIME * (.88 + .18 * vn(P[:, 1], P[:, 2], .5))[:, None]
+    m.box((mx - .27, cy, z + mh / 2 - .05), (.10, ln, mh + .1), pl, PAINT, cell=.3); m.box((mx + .27, cy, z + mh / 2 - .08), (.10, ln, mh + .04), pl, PAINT, cell=.3); m.box((mx - .27, cy, z + mh + .02), (.15, ln + .06, .055), li, PAINT, cell=.4); m.box((mx + .27, cy, z + mh - .04), (.14, ln + .06, .05), li, PAINT, cell=.4)
+    for y in (y0 - .02, y1 + .02): m.box((mx, y, z + mh / 2 - .05), (.64, .10, mh + .1), pl, PAINT)
+    m.box((mx, cy, z + .16), (.46, ln - .1, .3), srgb("7a5e3e"), WALL)
+    pts = [(mx - .324, y, z + .30 + .055 * math.sin((y - y0) * 7.18)) for y in np.linspace(y0 + .05, y1 - .05, 150)]; m.ribbon(pts, .020, WHITE, (-1, 0, 0), PAINT); m.ribbon([(a, b, 2 * (z + .30) - c) for a, b, c in pts], .020, WHITE, (-1, 0, 0), PAINT)
+    for k in range(17):
+        y = y0 + .05 + math.pi / 7.18 * (k + .5); c = (mx - .325, y, z + .30); t = np.linspace(0, 2 * np.pi, 10, endpoint=False)
+        if y < y1 - .05: m.raw([c] + [(c[0], y + .026 * math.cos(u), c[2] + .026 * math.sin(u)) for u in t], [(0, 1 + (i + 1) % 10, 1 + i) for i in range(10)], np.tile([-1, 0, 0], (11, 1)), srgb("a5402c") if k % 2 else WHITE, PAINT)
+    for k in range(950):
+        x, y = mx + rng.uniform(-.19, .19), rng.uniform(y0 + .08, y1 - .08); a = rng.uniform(0, 6.28); L = rng.uniform(.10, .24); c = srgb("d2b46c") * rng.uniform(.70, 1.15); q = z + .31 + rng.uniform(0, .07) - 1.2 * (x - mx) ** 2; u = np.array([math.cos(a), math.sin(a)]) * L; w = .009; m.raw([(x - w, y, q), (x + u[0] * .5, y + u[1], q + rng.uniform(.0, .07)), (x + w, y, q)], [(0, 1, 2), (0, 2, 1)], np.tile([0, 0, 1], (3, 1)), c, THATCH)
+    box_solid((mx, cy, .5), (.68, ln + .1, 1.4), tag="goshala")
+    # behind: a low limewashed wall with an ochre foot; bamboo rails at both ends
+    wx = 7.82; m.box((wx, cy, z + .62), (.24, y1 - y0 + .24, 1.44), lambda P: np.where((P[:, 2] < z + .46)[:, None], OCH, LIME) * (.88 + .18 * vn(P[:, 1], P[:, 2], .6))[:, None], PAINT, cell=.24); m.box((wx, cy, z + 1.38), (.34, y1 - y0 + .34, .08), jit(srgb("a5673f"), .06), TILE, cell=.4); box_solid((wx, cy, .7), (.30, y1 - y0 + .3, 1.8), tag="goshala")
+    for y in (y0, y1):
+        for h in (.55, .95, 1.32): m.tube([(xf, y, z + h), (wx, y, z + h + .02)], .034, jit(srgb("b9985a"), .10), WOOD, 6)
+        box_solid(((xf + wx) / 2, y, .7), (wx - xf, .16, 1.8), tag="goshala")
+    for y in ys[1:-1]: m.tube([(xf, y, z + 1.0), (6.3, y, z + .98)], .036, jit(srgb("b9985a"), .10), WOOD, 6)
+    # strings of mango leaf and marigold along the open eaves
+    n = 58
+    for k in range(n):
+        y = y0 + (y1 - y0) * (k + .5) / n; sagz = z + 2.36 - .13 * (1 - (2 * ((k + .5) / n * 4 % 1) - 1) ** 2); x = xf - .10
+        if k % 3 == 1: m.lathe((x, y, sagz - .03), [(.0, 0), (.034, .012), (.034, .040), (0, .055)], jit(srgb("ee9a25"), .10), PAINT, 7)
+        else: L = .17 + .03 * (k % 2); q = srgb("4c7a34") * (.85 + .35 * (k % 2)); m.raw([(x, y, sagz), (x, y - .030, sagz - L * .45), (x, y, sagz - L), (x, y + .030, sagz - L * .45)], [(0, 1, 2), (0, 2, 3), (0, 2, 1), (0, 3, 2)], np.tile([-1, 0, .2], (4, 1)), q, LEAF)
+    # the cut green grass, on a mat by the path, and a stone water trough
+    hx, hy = GRASS_HEAP; g = gz(hx, hy) - .035; m.lathe((hx, hy, g), [(.0, .012), (.72, .012), (.74, .0)], srgb("b08a52"), THATCH, 18)
+    for k in range(1500):
+        a = rng.uniform(0, 6.28); q = .62 * math.sqrt(rng.random()); h = .62 * (1 - (q / .66) ** 2) * rng.uniform(.55, 1) + .02; b = a + rng.normal(0, 1.1); L = rng.uniform(.18, .36); w = .010; x, y = hx + q * math.cos(a), hy + q * math.sin(a); c = mix_(srgb("4f7a2c"), srgb("a4c04c"), rng.random() * (.4 + h)); t = np.array([-math.sin(b), math.cos(b)]) * w
+        m.raw([(x - t[0], y - t[1], g + h), (x + math.cos(b) * L, y + math.sin(b) * L, max(g + .02, g + h - L * rng.uniform(.15, .7))), (x + t[0], y + t[1], g + h)], [(0, 1, 2), (0, 2, 1)], np.tile([math.cos(a) * .5, math.sin(a) * .5, .75], (3, 1)), np.array([c * .8, c * 1.12, c * .8]), LEAF)
+    cyl_solid((hx, hy, g + .3), .55, .8, "goshala")
+    tx, ty = 1.5, -18.3; g = gz(tx, ty) - .035
+    for dx, dy, sx, sy in ((-.33, 0, .12, 1.3), (.33, 0, .12, 1.3), (0, -.59, .78, .12), (0, .59, .78, .12)): m.box((tx + dx, ty + dy, g + .22), (sx, sy, .52), lambda P: srgb("9c9080") * (.84 + .28 * vn(P[:, 0] + P[:, 1], P[:, 2], .3))[:, None], WALL, cell=.2)
+    m.box((tx, ty, g + .36), (.56, 1.08, .02), srgb("5f7f86"), PAINT); m.box((tx, ty, g + .1), (.6, 1.1, .3), srgb("6a6258"), WALL); box_solid((tx, ty, .4), (.8, 1.34, 1.0), tag="goshala")
+    pot(m, 1.25, -17.25, gz(1.25, -17.25) - .035, .85, jit(srgb("a65632"), .1)); cyl_solid((1.25, -17.25, .3), .28, .7)
+    muggu(m, 1.9, -14.95, .78)
+    b = new("grass_bundle")                                                                              # an armful, tied; its middle is the origin
+    for k in range(230):
+        a = rng.uniform(0, 6.28); q = .085 * math.sqrt(rng.random()); sd = 1 if k % 3 else -1; L = rng.uniform(.26, .44) if sd > 0 else rng.uniform(.14, .24); sp = q * rng.uniform(1.2, 2.6); w = .008; c = mix_(srgb("4f7a2c"), srgb("a9c552"), rng.random()); y, z_ = q * math.cos(a), q * math.sin(a) * .8; b.raw([(0, y - w, z_), (sd * L, y + math.cos(a) * sp + rng.normal(0, .02), z_ + math.sin(a) * sp - .05 * (L / .4) ** 2), (0, y + w, z_)], [(0, 1, 2), (0, 2, 1)], np.tile([0, math.cos(a), max(.3, math.sin(a))], (3, 1)), np.array([c * .8, c * 1.12, c * .8]), LEAF)
+    b.tube([(.01 * math.sin(t * 3), .088 * math.cos(t), .074 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 15)], .010, srgb("b9985a"), THATCH, 5)
+
+
+mix_ = lambda a, b, t: np.asarray(a) * (1 - t) + np.asarray(b) * t
+
+
 def shades():
     """What the two roofs cast on the ground: plain shapes, unseen themselves, far lighter than the tiles and straw."""
     m = new("roof_shade"); x0, x1 = -4.4, 4.4
     for a, b in (((3.9, 5.0), (1.5, 3.6)), ((1.5, 3.6), (-.8, 2.8)), ((3.9, 5.0), (6.9, 3.05))):
         q = [(x0, *a), (x1, *a), (x1, *b), (x0, *b)]; m.add(q, [(0, 1, 2, 3)], TEAKD, WOOD); m.add(q, [(3, 2, 1, 0)], TEAKD, WOOD)
+    gy0, gy1 = GOSHALA[2] - .7, GOSHALA[3] + .7
+    for xe in (3.42, 8.75): q = [(6.1, gy0, 3.86), (6.1, gy1, 3.86), (xe, gy1, 2.08), (xe, gy0, 2.08)]; m.add(q, [(0, 1, 2, 3)], TEAKD, WOOD); m.add(q, [(3, 2, 1, 0)], TEAKD, WOOD)
     x, y = HUT; m.lathe((x, y, gz(x, y)), [(3.55, 1.72), (3.45, 1.98), (.1, 5.3)], TEAKD, WOOD, 18); m.lathe((x, y, gz(x, y)), [(.1, 5.2), (3.55, 1.70)], TEAKD, WOOD, 18)
 
 
-for f in (ground, house, hut, yard, well, land, lotus, plants, planting, home, carried, shades): f()
+for f in (ground, house, hut, yard, well, land, lotus, plants, planting, home, carried, goshala, shades): f()
 grid = M.pop("_ground_grid")
 
 
@@ -541,7 +619,7 @@ def bake():
         me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.normals_split_custom_set_from_vertices(a["n"].tolist())
         if attr: at = me.color_attributes.new("AO", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = at
         o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
-    names = ["ground", "house", "house_roof", "hut", "hut_roof", "yard", "well", "seats", "field", "straw", "fence", "tulasi_plant"]; objs = {n: obj(n, ARR[n]) for n in names}
+    names = ["ground", "house", "house_roof", "hut", "hut_roof", "goshala", "goshala_roof", "yard", "well", "seats", "field", "straw", "fence", "tulasi_plant"]; objs = {n: obj(n, ARR[n]) for n in names}
     mat = bpy.data.materials.new("m")
     for o in objs.values(): o.data.materials.append(mat)
     for n in ("neem_a", "neem_b", "coconut", "banana", "shrub_red", "shrub_pink", "shrub_yellow", "shrub_green"):       # they shade the ground beneath them

@@ -6,6 +6,7 @@ extends SceneTree
 ##   c  the well, the tulasi, into the house, its cot, and out
 ##   d  to the Meadow and back, with the Meadow's own screen and camera
 ##   e  the words that offer things, and changing the newcomer
+##   f  walk and run, and the goshala: taking grass, feeding, stroking
 var part := "a"; var main: Node; var fails := 0
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -20,7 +21,7 @@ func secs(t: float) -> void:
 func P() -> Node3D: return main.player
 func at(x: float, z: float) -> float: return Vector2(P().global_position.x - x, P().global_position.z - z).length()
 func im() -> Node: return root.get_node("InputManager")
-func walk_to(x: float, z: float, limit := 14.0) -> bool:
+func walk_to(x: float, z: float, limit := 22.0) -> bool:
 	im().move_target_requested.emit(Vector3(x, P().global_position.y, z))
 	var t := 0.0
 	while t < limit:
@@ -44,7 +45,7 @@ func _run() -> void:
 		ok("starts in the village", root.get_node("AreaRouter").get_current_area_id() == "village")
 		await secs(2.2)
 		ok("score hidden", not main.hud.get_node("TopArea/TopColumn/TopBar/PointsPill").is_visible_in_tree()); ok("journal still there", main.hud.journal_button.is_visible_in_tree())
-		im()._keyboard_vector = Vector2(0, -1); await secs(1.6); im()._keyboard_vector = Vector2.ZERO; await secs(0.5)
+		im()._keyboard_vector = Vector2(0, -1); await secs(3.0); im()._keyboard_vector = Vector2.ZERO; await secs(0.5)
 		ok("stick walks up the lane", P().global_position.z < 11.5, P().global_position)
 		ok("walk to the yard", await walk_to(-0.6, 5.0), P().global_position); await secs(0.6)
 		var talk: Node = main.area.get_node("Neighbour/NpcTalk"); im().interact_target_requested.emit(talk); await secs(5.0)
@@ -89,5 +90,22 @@ func _run() -> void:
 			P().place_at(Transform3D(Basis(), Vector3(q[1], q[2], q[3]))); await secs(1.2)
 			ok("words at the " + q[0], pr._pill.visible and pr._pill.modulate.a > 0.9 and Rect2(Vector2.ZERO, pr.size).encloses(Rect2(pr._pill.position, pr._pill.size)), "%s at %s of %s, group %d" % [pr._pill.text, pr._pill.position, pr.size, get_nodes_in_group(&"village_prompt").size()])
 		main.hud.options_screen.open(); await secs(0.3); main.hud.options_screen.visible = false
-		var c: Node = P().get_node("Visual/Character"); load("res://scripts/village/village_settings.gd").set_newcomer("man"); await secs(0.5); ok("changes to the man", c.get_node("Model").has_node("KinemIQ_Mannequin") and c._body_scale > 0.95); im()._keyboard_vector = Vector2(0, -1); await secs(1.2); im()._keyboard_vector = Vector2.ZERO; load("res://scripts/village/village_settings.gd").set_newcomer("woman"); await secs(0.4); ok("and back", c._body_scale < 0.95)
+		var c: Node = P().get_node("Visual/Character"); load("res://scripts/village/village_settings.gd").set_newcomer("woman"); await secs(0.4); load("res://scripts/village/village_settings.gd").set_newcomer("man"); await secs(0.5); ok("changes to the man", c.get_node("Model").has_node("KinemIQ_Mannequin") and c._body_scale > 0.95); im()._keyboard_vector = Vector2(0, -1); await secs(1.2); im()._keyboard_vector = Vector2.ZERO; load("res://scripts/village/village_settings.gd").set_newcomer("woman"); await secs(0.4); ok("and back", c._body_scale < 0.95)
+	if part == "f":
+		await secs(1.5)
+		ok("walks by default", not P().running); im()._keyboard_vector = Vector2(0, -1); await secs(1.2); var v0 := Vector2(P().velocity.x, P().velocity.z).length()
+		main.village_hud._gait.pressed.emit(); await secs(1.2); var v1 := Vector2(P().velocity.x, P().velocity.z).length(); im()._keyboard_vector = Vector2.ZERO
+		ok("the button changes walk to run", v0 > 1.4 and v0 < 1.8 and v1 > 3.7 and v1 < 4.2, "%.2f then %.2f m/s" % [v0, v1]); main.village_hud._gait.pressed.emit(); await secs(0.6); ok("and back", not P().running)
+		P().place_at(Transform3D(Basis(), Vector3(-1.6, 0.2, 14.4))); await secs(0.8)
+		use("Goshala/Heap"); var w := 0.0
+		while w < 9.0 and not P().holding_grass: await secs(0.25); w += 0.25
+		ok("takes grass", P().holding_grass, "%.1f s" % w); await secs(0.8)
+		use("Goshala/LakshmiCare"); var cow = main.area.get_node("Goshala/Lakshmi"); w = 0.0
+		while w < 9.0 and not cow.is_eating():
+			await secs(0.25); w += 0.25
+			if P().get_node("Visual/Character")._giving: await secs(0.45)
+		ok("gives it to the cow", cow.is_eating() and not P().holding_grass, "%.1f s, player %s" % [w, P().global_position]); await secs(3.2)
+		var m: Vector3 = cow._skeleton.global_transform * cow._skeleton.get_bone_global_pose(cow._bones["jaw"]) * Vector3(0, -0.2, 0.33); ok("her muzzle reaches the manger", m.y < 0.62 and absf(m.x - 3.98) < 0.35, m)
+		main.follow_camera.set_zoom_distance(4.2); main.follow_camera._set_yaw(-0.9); main.follow_camera._set_pitch(deg_to_rad(-9.0)); await secs(0.8)
+		await secs(12.0); ok("she finishes", not cow.is_eating()); use("Goshala/NandiniCare"); await secs(3.4); ok("a stroke pleases her", main.area.get_node("Goshala/Nandini")._pleased > 0.3)
 	print("PART %s: %s (%d ms)" % [part, "ALL PASS" if fails == 0 else "%d FAILED" % fails, Time.get_ticks_msec() - began]); quit(1 if fails else 0)

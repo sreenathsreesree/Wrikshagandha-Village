@@ -114,3 +114,12 @@ def water():
 
 
 day(); night(); steps(); water()
+
+# the goshala: a small bronze bell, and grass being chewed
+rng = np.random.default_rng(77); t = np.arange(int(1.6 * SR)) / SR
+save("cowbell", sum(a * np.exp(-t * d) * np.sin(2 * np.pi * f * t) for f, a, d in ((742, 1, 4.5), (1128, .75, 6), (1876, .45, 9), (2540, .3, 13), (3390, .16, 19))) * np.clip(t / .002, 0, 1) + .35 * np.r_[np.zeros(int(.21 * SR)), (np.exp(-t * 7) * np.sin(2 * np.pi * 748 * t))[:-int(.21 * SR)]], .45)
+n = int(3.72 * SR); m = np.zeros(n)
+for k in range(5):
+    for off, L, g in ((0, .24, 1.0), (.33, .16, .55)):
+        i = int((k * .73 + off + rng.uniform(-.015, .015) + .02) * SR); q = int(L * SR); grain = (rng.random(q) < .035) * rng.normal(size=q); m[i:i + q] += g * (bp(rng.normal(size=q), 900, 3800) * .35 + bp(grain, 1200, 6000) * 2.2) * np.sin(np.linspace(0, np.pi, q)) ** 1.4
+save("munch", m, .5)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The village slice played in real Godot: five launches side by side, each with
+# The village slice played in real Godot: six launches side by side, each with
 # its own data folder (XDG_DATA_HOME), so the developer's save is never touched.
 # Fails on any FAIL line, any SCRIPT ERROR, or a part that does not finish.
 # Usage: GODOT=/path/to/Godot_v4.7.2 [PROJECT=<dir>] [PARTS="a b"] tools/fixtures/run_village_check.sh
@@ -7,7 +7,7 @@ set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 project="${PROJECT:-$(cd "$here/../.." && pwd)}"
 godot="${GODOT:-godot}"
-parts="${PARTS:-a b c d e}"
+parts="${PARTS:-a b c d e f}"
 work="$(mktemp -d)"
 failed=0
 if [ ! -d "$project/.godot" ]; then timeout 600 "$godot" --headless --editor --quit --path "$project" > "$work/import.log" 2>&1; fi

@@ -22,6 +22,7 @@ const SLOW_FPS := 40.0
 const WATCH_SECONDS := 4.0
 
 var prompts: VillagePrompts
+var _gait: VillageGaitButton
 var _hud: GameHUD
 var _view: Viewport
 var _rate: Label
@@ -38,6 +39,13 @@ func setup(hud: GameHUD, player: Player, view: Viewport) -> void:
 	prompts.name = "Prompts"
 	prompts.player = player
 	add_child(prompts)
+	_gait = VillageGaitButton.new()
+	_gait.name = "Gait"
+	_gait.player = player as VillagePlayer
+	add_child(_gait)
+	_hud.get_node("ScreenButtons").resized.connect(_place_gait)
+	_hud.get_node("ScreenButtons").item_rect_changed.connect(_place_gait)
+	_place_gait.call_deferred()
 	_greeting = _label(76, Color(1.0, 0.97, 0.90))
 	_greeting.anchor_right = 1.0
 	_greeting.offset_top = 96.0
@@ -53,6 +61,11 @@ func setup(hud: GameHUD, player: Player, view: Viewport) -> void:
 	_rate.visible = VillageSettings.show_frame_rate
 	VillageSettings.on_change(_on_settings_changed)
 	_add_options()
+
+## Above the bag and the basket, by the right thumb.
+func _place_gait() -> void:
+	var buttons := (_hud.get_node("ScreenButtons") as Control).get_global_rect()
+	_gait.position = Vector2(buttons.end.x - VillageGaitButton.SIZE, buttons.position.y - VillageGaitButton.SIZE - 26.0)
 
 func _on_settings_changed() -> void:
 	_rate.visible = VillageSettings.show_frame_rate

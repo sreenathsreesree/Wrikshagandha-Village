@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_character.gdshader" id="1_6lwgj"]
+[ext_resource type="Texture2D" path="res://assets/village/animals/cow_form.png" id="2_3pp75"]
+[ext_resource type="Texture2D" path="res://assets/village/animals/cow_white.png" id="3_5l3wk"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_6lwgj")
+shader_parameter/paint = ExtResource("3_5l3wk")
+shader_parameter/form = ExtResource("2_3pp75")
+shader_parameter/rim_strength = null

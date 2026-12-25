@@ -15,12 +15,12 @@ import people
 
 NAME, OUT, SKEL = sys.argv[1:4]; os.makedirs(OUT, exist_ok=True)
 #            skeleton scale, shoulder x, shoulder z, upper arm, forearm, hip x
-BODY = dict(woman=(.907, .118, 1.320, .228, .220, .083), man=(.968, .146, 1.408, .243, .236, .088), neighbour=(.830, .116, 1.200, .208, .202, .080))[NAME]
+BODY = dict(woman=(.907, .118, 1.320, .228, .220, .083), man=(.968, .156, 1.412, .243, .236, .088), neighbour=(.830, .116, 1.200, .208, .202, .080))[NAME]
 K, SX, SZ, UP, FORE, HX = BODY
 #      piece: (triangles, weighting)
-BUDGET = dict(head=2300, hair=1250, bun=220, torso=2300, arm=330, neck=260, hand=460, skirt=1500, leg=620, foot=300, foot_sole=0, shawl=1000, panel=900, strap=160, bag=260)
+BUDGET = dict(head=2300, hair=1250, bun=220, torso=2300, arm=330, neck=260, hand=460, skirt=1500, leg=620, foot=300, foot_sole=0, shawl=1000, flowers=420, cowl=700, belt=260, panel=900, strap=160, bag=260)
 if NAME == "neighbour": BUDGET.update(skirt=2300, shawl=1500)
-if NAME == "man": BUDGET.update(skirt=1900)
+if NAME == "man": BUDGET.update(skirt=1900, hair=3000, shawl=1500, head=2600, bag=420)
 base = lambda t: t.replace("_l", "").replace("_r", "")
 TEX = 1024
 
@@ -52,7 +52,7 @@ for o in high.values(): only(o); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.m
 for o in high.values(): only(o); bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
 for tag, o in high.items():
     me = o.data; N = len(me.vertices); c = np.empty(N * 4, np.float32); a = np.empty(N * 4, np.float32); me.color_attributes["Col"].data.foreach_get("color", c); me.color_attributes["AO"].data.foreach_get("color", a); c = c.reshape(-1, 4); ao = np.clip(a.reshape(-1, 4)[:, :1], 0, 1)
-    q = me.color_attributes.new("Paint", "FLOAT_COLOR", "POINT"); s = 1 - (1 - ao) * np.array([[.50, .56, .60]]) * (.45 if base(tag).startswith("head") else 1); q.data.foreach_set("color", np.c_[c[:, :3] * s, np.ones(N)].astype(np.float32).ravel())
+    q = me.color_attributes.new("Paint", "FLOAT_COLOR", "POINT"); s = 1 - (1 - ao) * np.array([[.50, .56, .60]]) * (.45 if base(tag).startswith(("head", "neck")) else 1); q.data.foreach_set("color", np.c_[c[:, :3] * s, np.ones(N)].astype(np.float32).ravel())
 
 
 # ---- the light mesh
@@ -152,7 +152,7 @@ def skirt(P, W):
 
 def weigh(tag, P):
     W = np.zeros((len(P), len(bones))); b = base(tag)
-    if b in ("head", "hair", "bun"): add(W, "Head", 1)
+    if b in ("head", "hair", "bun", "flowers"): add(W, "Head", 1)
     elif b == "neck": z = P[:, 2]; a = S(1.45 * K, 1.53 * K, z); h = S(1.545 * K, 1.61 * K, z); add(W, "spine_03", 1 - a); add(W, "neck_01", a * (1 - h)); add(W, "Head", h)
     elif b == "braid": z = P[:, 2]; a = S(1.60 * K, 1.48 * K, z); c = S(1.30 * K, 1.10 * K, z); add(W, "Head", 1 - a); add(W, "spine_03", a * (1 - c)); add(W, "spine_02", a * c)
     elif b in ("torso", "arm"): limb(P, W, tag)
@@ -160,7 +160,7 @@ def weigh(tag, P):
     elif b.startswith("foot"): leg(P, W, "l" if "_l" in tag else "r")
     elif b == "leg": leg(P, W, tag[-1])
     elif b == "skirt": skirt(P, W)
-    elif b in ("panel", "strap"): torso(P, W)
+    elif b in ("panel", "strap", "cowl", "belt"): torso(P, W)
     elif b == "shawl":
         torso(P, W); low_ = S(.97 * K, .80 * K, P[:, 2]) * S(.02, -.06, P[:, 1]) * .55                         # its hanging front end follows the thighs a little
         W *= (1 - low_)[:, None]; add(W, "thigh_l", low_ * .7); add(W, "thigh_r", low_ * .3)
