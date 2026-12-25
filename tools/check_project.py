@@ -328,7 +328,7 @@ for _p in glob.glob("**/*.tscn", recursive=True):
     for _k, _a, _b in parse_scene(_p)[1]:
         if _k == "node" and not re.search(r'^script = ', _b, re.M) and "instance" not in _a:
             BUILTIN_PROPS |= set(re.findall(r"^([\w/]+) = ", _b, re.M))
-BUILTIN_PROPS |= {"floor_snap_length", "floor_max_angle", "custom_minimum_size"}
+BUILTIN_PROPS |= {"floor_snap_length", "floor_max_angle", "custom_minimum_size", "layer"}
 def instance_node_paths(scene_path):
     out = set()
     for k, a, b in parse_scene(scene_path)[1]:
@@ -406,7 +406,8 @@ for path in glob.glob("**/*.tscn", recursive=True):
             target = "/".join(parts) if parts else "."
             if target not in nodes:
                 # may point inside an instanced scene; accept if prefix is an instance
-                prefix_ok = False
+                # (the village player's Model is put in by VillageCharacter: the newcomer the player chose)
+                prefix_ok = path == "scenes/village/VillagePlayer.tscn" and target == "Visual/Character/Model"
                 for n in nodes:
                     if n == "." or not target.startswith(n + "/") or "instance" not in nodes[n][2]:
                         continue
@@ -578,7 +579,7 @@ for m in OBJECT_SPECIFIC.finditer(base_code):
 subclasses = sorted(f for f in scripts if f != BASE and BASE in chain(f))
 sub_names = sorted(file_class[f] for f in subclasses if f in file_class)
 for f in subclasses:
-    body = func_body(scripts[f], "interact")
+    body = next((b for b in (func_body(scripts[g], "interact") for g in [f] + [x for x in chain(f) if x in scripts and x != BASE]) if b), None)
     if body is None or not re.match(r"func interact\(\)\s*->\s*bool:", body):
         err(f"{f}: an Interactable must implement interact() -> bool")
 for f in (PL, IM):
@@ -863,11 +864,48 @@ if "Vector2(offset.x, offset.z).length() - reach" not in td:
 # reviewed change to this list (docs/ARCHITECTURE.md §17), never a side effect.
 # (M09.2, D-42: WorldSimulation._process — the one driver of WorldClock.)
 PER_FRAME = [('scripts/camera/follow_camera.gd', '_physics_process'), ('scripts/player/player_character.gd', '_physics_process'), ('scripts/interactables/indicator_bob.gd', '_process'), ('scripts/npc/npc.gd', '_physics_process'), ('scripts/player/player.gd', '_physics_process'), ('scripts/ui/virtual_joystick.gd', '_process'), ('scripts/world/butterfly.gd', '_process'), ('scripts/world/drifting_leaf.gd', '_process'), ('scripts/world/floating_motes.gd', '_process'), ('scripts/world_simulation/environmental_event_controller.gd', '_process'), ('scripts/world_simulation/exploration_landmark_controller.gd', '_process'), ('scripts/world_simulation/time_of_day.gd', '_process'), ('scripts/world_simulation/vegetation_controller.gd', '_process'), ('scripts/world_simulation/wildlife_actor.gd', '_process'), ('scripts/world_simulation/wildlife_butterfly.gd', '_process'), ('scripts/world_simulation/world_simulation.gd', '_process')]
+# The village slice (D-73): its light and houses giving way, its people's clips, the hens, the words, its sound.
+PER_FRAME += [('scripts/village/village_area.gd', '_process'), ('scripts/village/village_character.gd', '_physics_process'), ('scripts/village/village_hen.gd', '_process'), ('scripts/village/village_hud.gd', '_process'), ('scripts/village/village_neighbour.gd', '_physics_process'), ('scripts/village/village_prompts.gd', '_process'), ('scripts/village/village_sound.gd', '_process')]
 found = sorted((f, m) for f, s2 in scripts.items() if not f.startswith("tools/") or f.startswith("tools/fixtures/")
                for m in re.findall(r"^func (_process|_physics_process)\(", s2, re.M))
 if found != sorted(tuple(x) for x in PER_FRAME):
     err(f"per-frame callbacks changed: added {sorted(set(found) - set(map(tuple, PER_FRAME)))}, removed {sorted(set(map(tuple, PER_FRAME)) - set(found))}")
 notes.append("tap feedback + selection contracts checked: 18; per-frame callbacks: %d" % len(PER_FRAME))
+
+# ------------------------------------------------------------ the village slice (2026-12-25, D-73)
+# The village (scenes/village/, scripts/village/, data with its ids) stands beside the original game: it adds a shell, two
+# areas, a neighbour and its art, and edits none of the game's own scenes or scripts. The contracts below this section
+# describe the original game's own parts ("only Main does X", "exactly one Y"), so they are read without the slice's
+# scripts; the slice has its own contract, here. Everything above (scenes, exports, layers, interactables, per-frame
+# callbacks) covers both.
+SLICE_SCENE, SLICE_AREAS, SLICE_NPCS = "scenes/village/MainVillage.tscn", {"village", "village_home"}, {"neighbour"}
+def in_slice(f): return f.startswith(("scripts/village/", "tools/art/village/")) or f == "tools/fixtures/village_check.gd"
+slice_scripts = {f: s2 for f, s2 in scripts.items() if in_slice(f)}
+all_script_count = len(scripts)
+scripts = {f: s2 for f, s2 in scripts.items() if not in_slice(f)}
+subclasses = [f for f in subclasses if not in_slice(f)]
+sub_names = sorted(file_class[f] for f in subclasses if f in file_class)
+SLICE_FILE = "scripts/village/village_settings.gd"  # the player's comfort settings on this device: never the save
+for f, s2 in slice_scripts.items():
+    if not f.startswith("scripts/"): continue
+    code = code_only(s2)
+    if re.search(r"\b(SaveManager|PointsManager|Wallet|Inventory|Market|FarmManager|DiscoveryManager|DailyDiscoveryManager|CollectionManager|JournalManager|ExplorationManager|Requests)\b", code):
+        err(f"{f}: the village only looks and sounds — it never touches progress, items, money or the save")
+    if set(re.findall(r"\bWorldClock\.(\w+)", code)) - {"get_fraction"}:
+        err(f"{f}: the village reads the hour (WorldClock.get_fraction) and nothing else of the clock")
+    if set(re.findall(r"\bRelationships\.(\w+)", code)) - {"get_friendship"} or ("Relationships" in code and f != "scripts/village/village_neighbour.gd"):
+        err(f"{f}: only the neighbour asks whether she has met the player; nothing in the village changes or shows friendship (D-38)")
+    if set(re.findall(r"\bweather_controller\.(\w+)", code)) - {"get_rain_intensity"}:
+        err(f"{f}: the village reads how much it rains and drives nothing of the weather (D-43)")
+    if re.search(r"FileAccess|DirAccess|\"user://|JSON\.|ConfigFile", code) and (f != SLICE_FILE or set(re.findall(r"user://[\w.]+", code)) != {"user://village.cfg"}):
+        err(f"{f}: only {SLICE_FILE} keeps a file, user://village.cfg (which newcomer, frame rate shown) — the save belongs to SaveManager")
+if [f for f, s2 in slice_scripts.items() if re.search(r'^extends "res://scripts/main\.gd"', s2, re.M)] != ["scripts/village/village_shell.gd"]:
+    err("scripts/village/village_shell.gd: the one shell of the village, and it is Main with additions (extends main.gd)")
+for path in sorted(glob.glob("scenes/**/*.tscn", recursive=True) + glob.glob("scripts/**/*.gd", recursive=True) + glob.glob("data/**/*.tres", recursive=True)):
+    if path.startswith(("scenes/village/", "scripts/village/")) or os.path.basename(path)[:-5] in SLICE_AREAS | SLICE_NPCS or os.path.basename(path).startswith("neighbour_"): continue
+    if re.search(r"scenes/village/|scripts/village/|assets/village/", open(path, encoding="utf-8").read()):
+        err(f"{path}: depends on the village slice — the original game must stand without it")
+notes.append("village slice contracts checked: %d scripts, start scene %s" % (len(slice_scripts), SLICE_SCENE))
 
 # ------------------------------------------------------------ persistent shell (M03.1)
 # Main is the persistent runtime shell: it owns the Player, the FollowCamera
@@ -897,8 +935,8 @@ def expand(scene, prefix="", depth=0):
             out.append((full or ".", a.get("type", "").strip('"'), None))
     return out
 main_cfg = re.search(r'^run/main_scene="res://([^"]+)"', cfg, re.M)
-if not main_cfg or main_cfg.group(1) != MAIN_SCENE:
-    err(f"project.godot: the startup scene must be res://{MAIN_SCENE} (found {main_cfg.group(1) if main_cfg else None})")
+if not main_cfg or main_cfg.group(1) != SLICE_SCENE:  # the village, whose shell is Main (D-73); Main.tscn still starts the Meadow alone
+    err(f"project.godot: the startup scene must be res://{SLICE_SCENE} (found {main_cfg.group(1) if main_cfg else None})")
 if not os.path.exists(MAIN_SCENE):
     err(f"{MAIN_SCENE} missing")
 else:
@@ -1179,7 +1217,7 @@ for path in glob.glob("**/*.tscn", recursive=True):
         m = re.search(r'^script = ExtResource\("([^"]+)"\)', b, re.M)
         if k == "node" and m and script_for_ext(ext, m.group(1)) == CB_GD:
             bounds_nodes.setdefault(path, []).append((a.get("parent", "").strip('"'), b))
-AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn"]  # M08.1: one AreaCameraBounds per area scene
+AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn", "scenes/village/Village.tscn", "scenes/village/VillageHome.tscn"]  # M08.1: one AreaCameraBounds per area scene
 if sorted(bounds_nodes) != sorted(AREA_SCENES) or any(len(v) != 1 for v in bounds_nodes.values()):
     err(f"camera bounds: exactly one AreaCameraBounds in each area {AREA_SCENES} (found {[(p, len(v)) for p, v in bounds_nodes.items()]}) — never in Main")
 else:
@@ -2767,11 +2805,11 @@ for path in sorted(glob.glob("data/areas/*.tres")):
     fields = dict(re.findall(r'^(\w+) = "?([^"\n]*)"?$', txt.split("[resource]", 1)[-1], re.M))
     aid = fields.get("id", "")
     if 'path="res://scripts/world/area_definition.gd"' not in txt or aid != os.path.basename(path)[:-5] or not re.fullmatch(r"[a-z][a-z0-9_]*", aid) \
-       or not fields.get("display_name") or not fields.get("scene_path", "").startswith("res://scenes/world/"):
+       or not fields.get("display_name") or not fields.get("scene_path", "").startswith("res://scenes/village/" if aid in SLICE_AREAS else "res://scenes/world/"):
         err(f"{path}: an AreaDefinition with a lower_snake id equal to its file name, a display name and an area scene")
         continue
     area_defs[aid] = fields
-if sorted(area_defs) != ["home", "meadow"]:
+if sorted(set(area_defs) - SLICE_AREAS) != ["home", "meadow"] or not SLICE_AREAS <= set(area_defs):
     err(f"data/areas: the M08.1 areas are the Meadow and the home interior (found {sorted(area_defs)})")
 zlo, zhi = const_val(cam_src, "ZOOM_MIN_DISTANCE") or 0, const_val(cam_src, "ZOOM_MAX_DISTANCE") or 0
 area_entries = {}
@@ -2782,8 +2820,17 @@ for aid, fields in area_defs.items():
     st = open(scene, encoding="utf-8").read()
     root_script = scene_root_script_of(scene)
     root_id = re.search(r'^\[node name="[^"]+" type="Node3D"[^\n]*\]\n(?:[^\[]*\n)?area_id = "([^"]*)"', st, re.M)
-    if root_script not in (GAME_AREA_GD, MEADOW_GD) or not root_id or root_id.group(1) != aid:
+    slice_roots = ("scripts/village/village_area.gd", "scripts/village/village_home_area.gd") if aid in SLICE_AREAS else ()
+    if root_script not in (GAME_AREA_GD, MEADOW_GD) + slice_roots or not root_id or root_id.group(1) != aid:
         err(f"{scene}: the root is a GameArea whose area_id is '{aid}' (its AreaDefinition)")
+    if aid in SLICE_AREAS:  # the slice's walkable meshes are baked ahead (tools/art/village/bake_navigation.gd) and kept as resources
+        baked = re.search(r'^\[ext_resource type="NavigationMesh" path="res://(assets/village/meshes/\w+\.res)" id="navigation"\]$', st, re.M)
+        if not baked or not os.path.exists(baked.group(1)) or 'parent="."]\nnavigation_mesh = ExtResource("navigation")' not in st:
+            err(f"{scene}: a village area walks on its own mesh, baked ahead into assets/village/meshes/")
+        if not re.search(r'type="WorldEnvironment"', st) or not re.search(r'type="\w+Light3D"', st):
+            err(f"{scene}: an area brings its own WorldEnvironment and light")
+        area_entries[aid] = [e for e, _ in entry_scenes.get(scene, [])]
+        continue
     if not re.search(r'^\[node name="[^"]+" type="Node3D" groups=\["navigation_source"\]\]', st, re.M) \
        or not re.search(r'\[node name="NavigationRegion3D" type="NavigationRegion3D" parent="\."\]', st) \
        or nav_shared(dict(re.findall(r"^(\w+) = (.+)$", (re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', st, re.S) or re.search("()", "")).group(1), re.M))) != NAV_PINS:
@@ -3021,7 +3068,7 @@ for path in sorted(glob.glob("data/npcs/*.tres")):
     if re.search(r"rishi", txt, re.I):
         err(f"{path}: an NPC is never a Rishi until R-01..R-07 are decided")
     npc_defs[nid] = fields
-if sorted(npc_defs) != ["villager"]:
+if sorted(set(npc_defs) - SLICE_NPCS) != ["villager"]:
     err(f"data/npcs: M08.3 has one placeholder villager (found {sorted(npc_defs)})")
 # The Npc: data in, a small wander on the existing navigation, notice, step aside, no state.
 if not re.search(r"^extends CharacterBody3D\s*\nclass_name Npc", np_src, re.M) or "@export var definition: NpcDefinition" not in np_src \
@@ -3521,8 +3568,9 @@ for path in sorted(glob.glob("data/npcs/*.tres")):
     txt = open(path, encoding="utf-8").read()
     rb = re.search(r"^routine = \{(.*?)\}$", txt, re.M | re.S)
     routine = dict(re.findall(r'"(\w+)": "(\w+)"', rb.group(1))) if rb else {}
-    if sorted(routine) != sorted(PHASES) or not set(routine.values()) <= set(spot_ids):
-        err(f"{path}: the routine names every time-of-day phase {PHASES} once, each with a routine spot in the Meadow (found {routine})")
+    here = spot_ids if os.path.basename(path)[:-5] not in SLICE_NPCS else re.findall(r'^spot_id = "(\w+)"', open("scenes/village/Village.tscn", encoding="utf-8").read(), re.M)
+    if sorted(routine) != sorted(PHASES) or not set(routine.values()) <= set(here):
+        err(f"{path}: the routine names every time-of-day phase {PHASES} once, each with a routine spot in its own area (found {routine})")
     if os.path.basename(path) == "villager.tres" and (routine.get("morning") != routine.get("afternoon") or len({routine.get(p) for p in ("dawn", "evening", "night")}) != 1
                                                      or routine.get("morning") == routine.get("night") or not npc_spot
                                                      or homes.get(routine.get("night")) != (float(npc_spot.group(1)), float(npc_spot.group(3)))):
@@ -4304,7 +4352,7 @@ if _callers(r"\bAmbientAudioManager\.(start_rest_ambience|stop_rest_ambience)\(\
    or not all(0.0 < (const_val(aam_src, k) or 0) <= 3.0 for k in ("REST_FADE_IN_SECONDS", "REST_FADE_OUT_SECONDS", "REST_MUTE_FADE_SECONDS")) \
    or re.search(r"\b(SaveManager|GameState|get_settings_data|apply_settings_data|FileAccess|ConfigFile|user://)", code_only(aam_src)) \
    or [f for f in persist_files if re.search(r"mute|rest_ambience|_rest_", code_only(scripts.get(f, "")), re.I)] \
-   or [f for f in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split() if re.search(r"\.(ogg|wav|mp3|opus|flac)$", f, re.I)] \
+   or [f for f in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split() if re.search(r"\.(ogg|wav|mp3|opus|flac)$", f, re.I) and not f.startswith("assets/village/sounds/")] \
    or not mute_tscn or mute_props.get("visible") != "false" or mute_props.get("theme_type_variation") != '&"HudButton"' or mute_props.get("theme") != 'ExtResource("9")' \
    or not mute_size or min(int(mute_size.group(1)), int(mute_size.group(2))) < 120 or len(re.findall(r'name="MuteButton"', hud_tscn)) != 1 \
    or "@onready var mute_button: Button = $MuteButton" not in hud_src or "mute_button.pressed.connect(_on_mute_button_pressed)" not in hfn["_ready"] \
@@ -5185,7 +5233,7 @@ if re.search(r"\bTimer\b|create_timer", scripts.get(PL, "")):
 notes.append(f"animation contracts checked: {len(anim_contracts) + 3}")
 
 print("NOTES:"); [print("  " + n) for n in notes]
-print(f"{len(scripts)} scripts, {len(all_res)} resources checked")
+print(f"{all_script_count} scripts, {len(all_res)} resources checked")
 if errors:
     print("ERRORS:"); [print("  " + e) for e in errors]; sys.exit(1)
 print("ALL CHECKS PASSED")

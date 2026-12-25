@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_surface.gdshader" id="1_v747d"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_x5cu1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_v747d")
+shader_parameter/brush = ExtResource("2_x5cu1")

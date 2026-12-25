@@ -1,6 +1,7 @@
 # Audio assets
 
-The project bundles **no audio files**. Every `AmbientAudioManager` hook (`scripts/autoload/ambient_audio_manager.gd`)
+The only audio files are the village slice's own (`assets/village/sounds/`), made by `tools/art/village/make_sounds.py`
+and not yet judged by ear (`docs/VILLAGE_SLICE.md`). Outside the village nothing is bundled: every `AmbientAudioManager` hook (`scripts/autoload/ambient_audio_manager.gd`)
 is an unassigned `AudioStream` that plays nothing, except Rest Mode's ambience (D-62, R4), which falls back to a
 temporary technical placeholder generated in code.
 
