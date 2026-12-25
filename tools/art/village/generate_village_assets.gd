@@ -17,16 +17,16 @@ const PLANTS := {
 	"shrub_red": [22.0, 60.0, true], "shrub_pink": [22.0, 60.0, true], "shrub_yellow": [22.0, 60.0, true], "shrub_green": [22.0, 60.0, true],
 }
 const MATERIAL_OF := {
-	"ground": "ground", "ground_far": "ground", "house": "house", "house_roof": "house_roof", "hut": "hut", "hut_roof": "hut_roof", "hills": "hills", "cloth": "leaf_far", "lotus": "leaf_far", "tulasi_plant": "leaf_far",
+	"ground": "ground", "ground_far": "ground", "house": "house", "house_roof": "house_roof", "hut": "hut", "hut_roof": "hut_roof", "goshala_roof": "goshala_roof", "grass_bundle": "leaf_far", "hills": "hills", "cloth": "leaf_far", "lotus": "leaf_far", "tulasi_plant": "leaf_far",
 	"neem_a": "leaf", "neem_b": "leaf", "coconut": "leaf", "banana": "leaf", "neem_far": "leaf_far", "palmyra": "leaf_far", "marigold": "leaf_far",
 	"shrub_red": "leaf_far", "shrub_pink": "leaf_far", "shrub_yellow": "leaf_far", "shrub_green": "leaf_far", "grass": "grass", "reed": "reed", "paddy": "paddy",
 }
-const NO_SHADOW := ["ground", "ground_far", "hills", "lotus", "field", "house_roof", "hut_roof"]
+const NO_SHADOW := ["ground", "ground_far", "hills", "lotus", "field", "house_roof", "hut_roof", "goshala_roof"]
 ## Seen only as shadows: the roofs' plain shapes, and for each neem the light
 ## far-off tree in the same place.
 const SHADE_ONLY := ["roof_shade"]
 const SHADE_FOR := {"neem_a": "neem_far", "neem_b": "neem_far"}
-const SEPARATE := ["well_wheel", "well_pot", "hen", "home", "flower_tray", "gate"]
+const SEPARATE := ["well_wheel", "well_pot", "hen", "home", "flower_tray", "gate", "grass_bundle"]
 
 var _meta: Dictionary
 var _bin: PackedByteArray
@@ -52,7 +52,7 @@ func _initialize() -> void:
 
 func _make_materials() -> void:
 	var brush: Texture2D = load(ROOT + "textures/brush.png")
-	for spec: Array in [["surface", "village_surface", {}], ["house", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["house_roof", "village_roof", {"reveal_radius": 1.4}], ["hut", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["hut_roof", "village_roof", {"reveal_radius": 1.4}], ["ground", "village_ground", {}], ["water", "village_water", {}],
+	for spec: Array in [["surface", "village_surface", {}], ["house", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["house_roof", "village_roof", {"reveal_radius": 1.4}], ["hut", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["hut_roof", "village_roof", {"reveal_radius": 1.4}], ["goshala_roof", "village_roof", {"reveal_radius": 1.6}], ["ground", "village_ground", {}], ["water", "village_water", {}],
 			["leaf", "village_leaf", {}], ["leaf_far", "village_leaf_far", {}], ["grass", "village_grass", {}],
 			["reed", "village_grass", {"fade_begin": 30.0, "fade_end": 40.0}], ["paddy", "village_grass", {"fade_begin": 32.0, "fade_end": 42.0}]]:
 		var m := ShaderMaterial.new()

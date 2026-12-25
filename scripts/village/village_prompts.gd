@@ -55,6 +55,9 @@ func _process(delta: float) -> void:
 		_pill.reset_size()
 	var shown := next != null and next == _target
 	_pill.modulate.a = move_toward(_pill.modulate.a, 1.0 if shown else 0.0, FADE * delta)
+	if shown and _pill.text != String(_target.get_meta(WORDS)):
+		_pill.text = String(_target.get_meta(WORDS))      # its words may change while it is near
+		_pill.reset_size()
 	_pill.visible = _pill.modulate.a > 0.01
 	_pill.disabled = not shown
 	if _pill.visible and is_instance_valid(_target) and _target.is_inside_tree():

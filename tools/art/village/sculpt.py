@@ -41,7 +41,7 @@ class Fig:
         F=[(j*nu+i,j*nu+(i+1)%nu,(j+1)*nu+(i+1)%nu,(j+1)*nu+i) for j in range(nv-1) for i in range(nu if closed else nu-1)]; s.add(P,F,C,m)
 def st(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def mix(a,b,t): return np.asarray(a)*(1-t[...,None])+np.asarray(b)*t[...,None]
-def head(F,c,sk,hair,age=0,male=False,scale=1.0,look=0):
+def head(F,c,sk,hair,age=0,male=False,scale=1.0,look=0,eye=.80):
     """face towards -y; c = centre of the skull"""
     c=np.array(c,float); S=scale
     L=lambda x,y,z:c+np.array([x,y,z])*S
@@ -69,10 +69,10 @@ def head(F,c,sk,hair,age=0,male=False,scale=1.0,look=0):
         return k
     lo=c-np.array([.115,.135,.135])*S; hi=c+np.array([.115,.125,.145])*S; F.tag='head'; F.sdf(f,lo,hi,.0028*S,col,"skin"); F.tag='head_d'
     for sx in(-1,1):                                                                                                 # eyes
-        e=L(sx*.0335,-.0755,.0065); F.sdf(lambda p:ell(p,e,np.array([.0168,.0122,.0100])*S),e-.02*S,e+.02*S,.0014*S,lin("f3ece0"),"eye")
-        i=e+np.array([-sx*.0012+look*.004,-.0082,-.0006])*S; F.sdf(lambda p:ell(p,i,np.array([.0100,.0046,.0098])*S),i-.012*S,i+.012*S,.0010*S,lambda v:mix(lin("3d2414"),lin("120b08"),(np.linalg.norm((v-i)[:,[0,2]]/S,axis=1)<.0050).astype(float)),"eye")
+        e=L(sx*.0335,-.0755,.0065); F.sdf(lambda p:ell(p,e,np.array([.0164,.0122,.0100*eye])*S),e-.02*S,e+.02*S,.0014*S,lin("f3ece0"),"eye")
+        i=e+np.array([-sx*.0012+look*.004,-.0082,-.0006])*S; F.sdf(lambda p:ell(p,i,np.array([.0098,.0046,.0094])*S),i-.012*S,i+.012*S,.0010*S,lambda v:mix(lin("3d2414"),lin("120b08"),(np.linalg.norm((v-i)[:,[0,2]]/S,axis=1)<.0050).astype(float)),"eye")
         g=i+np.array([.0026,-.0044,.0032])*S; F.sdf(lambda p:ell(p,g,np.array([.0017,.0010,.0017])*S),g-.003*S,g+.003*S,.0005*S,np.array([1.,1,1]),"glow")
-        t=np.linspace(-1,1,13); F.tube([e+np.array([sx*x*.0178,-.0118+.0052*abs(x)**2.2,.0080*(1-abs(x)**2.0)+.0006-(.002*(x<0))*abs(x)])*S for x in t],[(.0008+.0024*(1-abs(x)**3)+.0004*(x>.4))*S for x in t],lin("1d120d"),"hair",6)
+        t=np.linspace(-1,1,13); F.tube([e+np.array([sx*x*.0178,-.0118+.0052*abs(x)**2.2,.0080*eye*(1-abs(x)**2.0)+.0006-(.002*(x<0))*abs(x)])*S for x in t],[(.0008+.0024*(1-abs(x)**3)+.0004*(x>.4))*S for x in t],lin("1d120d"),"hair",6)
         F.tube([L(sx*(.016+.034*k),-.0935+.030*k**2.2,.0355+.0052*math.sin(math.pi*k)-.0080*k*k) for k in np.linspace(0,1,11)],[(.0012+.0019*math.sin(math.pi*min(1,k*.8+.2))) *S*(1.25 if male else 1) for k in np.linspace(0,1,11)],hair if age<2 else lin("8f877e"),"hair",7)
     return f,L
 def hand(F,w,d,sk,S=1.0,curl=.5,side=1,fwd=(0,-1,0)):

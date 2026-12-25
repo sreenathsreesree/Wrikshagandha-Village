@@ -9,4 +9,4 @@ render_priority = 0
 shader = ExtResource("1_n6af7")
 shader_parameter/paint = ExtResource("3_nl3qk")
 shader_parameter/form = ExtResource("2_op6oq")
-shader_parameter/rim_strength = 0.18
+shader_parameter/rim_strength = null

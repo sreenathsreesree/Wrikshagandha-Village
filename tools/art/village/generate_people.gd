@@ -10,6 +10,7 @@ extends SceneTree
 ##   <name>_animations.res — the game's clips, fitted to that villager.
 ## Run it after generate_village_assets.gd (the neighbour's tray is made there).
 
+const Gaits := preload("res://tools/art/village/gaits.gd")
 const ROOT := "res://assets/village/people/"
 const CLIPS := "res://assets/organic/character/kinemiq_animations.res"
 const SKELETON_PATH := "KinemIQ_Mannequin/Scene/Armature/Skeleton3D"
@@ -97,12 +98,11 @@ func _make(from: String, n: String) -> void:
 	print("VILLAGE person %s: %d vertices, %d triangles, scale %.3f" % [n, count, int(d.t), float(d.scale)])
 	top.free()
 
-## Each villager's own copy of the game's clips: in the idle the feet stand
-## closer together (the clips come from a broad-shouldered mannequin), and the
+## Each villager's own copy of the game's clips, with the walk, the run, the
+## idle and the giving made for this village (gaits.gd), and the
 ## neighbour's left arm is held to carry her winnowing tray: upper arm down and
 ## a little back, forearm forward, palm up. Directions are in the skeleton's
 ## own space (+Z ahead).
-const STANCE := {"woman": 6.5, "neighbour": 6.5, "man": 3.0}
 const CARRY_ALONG := {"upperarm_l": Vector3(0.20, -0.96, -0.10), "lowerarm_l": Vector3(-0.34, 0.06, 0.94), "hand_l": Vector3(-0.52, 0.04, 0.85)}
 const CARRY_PALM := {"upperarm_l": Vector3(-1, 0, 0), "lowerarm_l": Vector3(-0.2, 1, 0), "hand_l": Vector3(0, 1, 0)}
 
@@ -111,13 +111,13 @@ func _make_clips(n: String) -> void:
 	var source: AnimationLibrary = load(CLIPS)
 	var model := (load("res://scenes/village/people/%sModel.tscn" % n.to_pascal_case()) as PackedScene).instantiate()
 	var skeleton := model.get_node(SKELETON_PATH) as Skeleton3D
-	for clip in source.get_animation_list():
-		var animation: Animation = source.get_animation(clip).duplicate(true)
-		if clip == &"idle":
-			for side: float in [1.0, -1.0]:
-				var s := "_l" if side > 0.0 else "_r"
-				_turn_bone(animation, skeleton, "thigh" + s, Vector3.BACK, -side * STANCE[n])
-				_turn_bone(animation, skeleton, "foot" + s, Vector3.BACK, side * STANCE[n])
+	var gaits := Gaits.new(skeleton, SKELETON_PATH)
+	var moves := gaits.make(n, source.get_animation("idle"))
+	moves["jog"] = moves["run"]       # the name the game's blend tree knows
+	moves.erase("run")
+	print("VILLAGE gaits for %s: worst over-reach of a leg %.1f mm" % [n, gaits._worst * 1000.0])
+	for clip: StringName in source.get_animation_list() + ["give", "carry"]:
+		var animation: Animation = moves[String(clip)] if moves.has(String(clip)) else source.get_animation(clip).duplicate(true)
 		if n == "neighbour":
 			for bone: String in CARRY_ALONG:
 				var i := skeleton.find_bone(bone)
@@ -142,15 +142,6 @@ func _global_rotation(animation: Animation, skeleton: Skeleton3D, bone: int, tim
 	var q := animation.rotation_track_interpolate(track, time) if track >= 0 else skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 	var parent := skeleton.get_bone_parent(bone)
 	return q if parent < 0 else _global_rotation(animation, skeleton, parent, time) * q
-
-## Turns one bone, in every key of a clip, about an axis of the whole body.
-func _turn_bone(animation: Animation, skeleton: Skeleton3D, bone: String, axis: Vector3, degrees: float) -> void:
-	var track := _rotation_track(animation, bone)
-	var parent := skeleton.get_bone_parent(skeleton.find_bone(bone))
-	var turn := Quaternion(axis, deg_to_rad(degrees))
-	for k in animation.track_get_key_count(track):
-		var p := _global_rotation(animation, skeleton, parent, animation.track_get_key_time(track, k))
-		animation.track_set_key_value(track, k, (p.inverse() * turn * p * (animation.track_get_key_value(track, k) as Quaternion)).normalized())
 
 ## The tray of marigolds rests on her palm, level while she stands.
 func _give_tray(model: Node, skeleton: Skeleton3D, idle: Animation) -> void:

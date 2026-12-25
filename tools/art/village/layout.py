@@ -9,6 +9,10 @@ HUT = (13.8, 14.5)
 WELL = (-3.2, 12.4)
 TULASI = (2.75, -3.0)
 COT = (-4.6, -2.7, .35)
+GOSHALA = (3.4, 7.9, -19.0, -11.8)                       # the cow shed: x0, x1, y0, y1; its open side looks west, to the lane
+STALLS = (-12.75, -14.50, -16.25, -17.90)                # the cows, north to south (the last is the calf)
+MANGER = (3.98, .58)                                     # its middle (x) and height
+GRASS_HEAP = (1.15, -12.1)
 WATER_Z = -.30
 FIELDS = [(-16.5, -7.0, -9.4, -1.2), (-27.5, -17.6, -9.4, -1.2), (-27.5, -7.4, -19.4, -10.6), (-27.5, -17.8, .2, 12.5)]
 PATHS = [                                                # (points, half width)
@@ -18,6 +22,9 @@ PATHS = [                                                # (points, half width)
     ([(4.4, -.6), (6.3, .9), (8.0, 3.6), (9.6, 6.6), (12.0, 10.4)], .64),
     ([(1.8, -4.6), (4.4, -4.4)], .70),
     ([(-2.6, -9.2), (.4, -9.5), (3.0, -9.0)], .55),
+    ([(-2.8, -14.4), (.2, -14.6), (2.6, -15.0)], .85),
+    ([(2.5, -11.7), (2.6, -15.0), (2.5, -18.6)], 1.05),
+    ([(.4, -12.3), (2.4, -12.4)], .75),
 ]
 SEATS = [                                                # id, x, y, the way the sitter faces, seat height
     ("pond_seat", 2.65, -9.15, (.86, .5), .42),
@@ -52,12 +59,13 @@ def earth(x, y):
     under = sstep(1.10, .92, np.maximum(np.abs(x) / 4.7, np.abs(y - 3.4) / 3.9))
     hut = sstep(1.14, .84, np.hypot((x - HUT[0] + .9) / 4.1, (y - HUT[1] + 1.9) / 3.9) + .35 * n)
     well = sstep(1.12, .86, np.hypot((x - WELL[0]) / 3.2, (y - WELL[1]) / 2.9) + .35 * n)
-    return np.maximum.reduce([m, yard, under, hut, well])
+    gx0, gx1, gy0, gy1 = GOSHALA; shed = sstep(.45, -.05, np.maximum(np.abs(x - (gx0 + gx1) / 2) - (gx1 - gx0) / 2, np.abs(y - (gy0 + gy1) / 2) - (gy1 - gy0) / 2) + .5 * n)
+    return np.maximum.reduce([m, yard, under, hut, well, shed])
 
 
 def height(x, y):
     x = np.asarray(x, float); y = np.asarray(y, float)
-    flat = np.minimum.reduce([np.hypot(x - .3, y - 2.2) - 6.2, np.hypot(x - HUT[0], y - HUT[1]) - 4.6, np.hypot(x - WELL[0], y - WELL[1]) - 3.0])
+    flat = np.minimum.reduce([np.hypot(x - .3, y - 2.2) - 6.2, np.hypot(x - HUT[0], y - HUT[1]) - 4.6, np.hypot(x - WELL[0], y - WELL[1]) - 3.0, np.hypot(x - 5.0, y + 15.4) - 5.4])
     fd = field(x, y); h = .62 * (vn(x, y, 9.0) - .5) * sstep(0, 7, flat) * (1 - fd)
     far = np.hypot(x - 2, y - 1); h = h + sstep(26, 60, far) * (vn(x, y, 26.0) - .35) * 7.0
     p = pond(x, y); h = np.where(p < 1.30, h * sstep(.98, 1.30, p) - 1.05 * sstep(1.10, .55, p), h)

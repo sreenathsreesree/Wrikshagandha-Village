@@ -8,7 +8,7 @@ class_name VillageSettings
 const FILE := "user://village.cfg"
 const SECTION := "village"
 
-static var newcomer: String = "woman"
+static var newcomer: String = "man"
 static var show_frame_rate: bool = false
 static var _loaded := false
 

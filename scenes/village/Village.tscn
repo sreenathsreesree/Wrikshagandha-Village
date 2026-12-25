@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="NavigationMesh" path="res://assets/village/meshes/village_navigation.res" id="navigation"]
 [ext_resource type="Script" path="res://scripts/village/village_area.gd" id="area"]
@@ -11,6 +11,7 @@
 [ext_resource type="Material" path="res://assets/village/materials/village_hills.tres" id="hills"]
 
 [ext_resource type="Script" path="res://scripts/village/village_sound.gd" id="sound"]
+[ext_resource type="PackedScene" path="res://scenes/village/Goshala.tscn" id="goshala"]
 [ext_resource type="AudioStream" path="res://assets/village/sounds/day.ogg" id="day"]
 [ext_resource type="AudioStream" path="res://assets/village/sounds/night.ogg" id="night"]
 [ext_resource type="AudioStream" path="res://assets/village/sounds/pond.ogg" id="pond"]
@@ -360,6 +361,9 @@ spot_id = "neighbour_stove"
 
 [node name="Neighbour" parent="." instance=ExtResource("neighbour")]
 position = Vector3(1.55, 0.015, 3.55)
+
+[node name="Goshala" parent="." instance=ExtResource("goshala")]
+position = Vector3(0, -0.035, 0)
 
 [node name="Hens" type="Node3D" parent="."]
 

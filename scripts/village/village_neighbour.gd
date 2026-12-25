@@ -19,7 +19,7 @@ class_name VillageNeighbour
 @export var welcome: DialogueDefinition
 @export var talk_by_phase: Dictionary = {}
 
-const WALK_CLIP_SPEED := 1.043
+const WALK_CLIP_SPEED := 1.40
 const STAY_SECONDS := Vector2(22.0, 48.0)
 const BLEND := 0.35
 
@@ -53,7 +53,7 @@ func _physics_process(delta: float) -> void:
 	var clip := "walk" if walking else "idle"
 	if _animation.current_animation != clip:
 		_animation.play(clip, BLEND)
-	_animation.speed_scale = clampf(speed / (WALK_CLIP_SPEED * body_scale), 0.6, 1.6) if walking else 0.85
+	_animation.speed_scale = clampf(speed / (WALK_CLIP_SPEED * body_scale), 0.5, 1.5) if walking else 0.85
 	if not walking and not is_noticing_player() and not _is_travelling():
 		visual.rotation.y = lerp_angle(visual.rotation.y, _face_at_spot, 1.0 - exp(-2.5 * delta))
 		_facing_angle = visual.rotation.y

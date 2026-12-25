@@ -14,11 +14,22 @@ This is a playable first version for the founder's review. Names, look and custo
   (which newcomer, frame rate shown).
 - In the village the score, daily target and counters are hidden; the journal, bag and options stay. The Meadow keeps its screen.
 
+## The goshala, the two paces and the people (2026-12-26, for the founder's review)
+
+- **Goshala** (`scenes/village/Goshala.tscn`): three cows and a calf after the Ongole breed, beside the lane. Take an armful
+  from the grass heap, give it to a cow, or stroke her. `village_cow.gd` moves each joint itself, so they never repeat a loop.
+  Nothing is counted, earned or saved; the grass is only held.
+- **Walk and run**: one round button (`village_gait_button.gd`); `village_player.gd` extends the Player with the two speeds.
+  The walk, run, idle and giving are original clips from `tools/art/village/gaits.gd`: a foot on the ground moves back at
+  exactly the body's speed.
+- **People**: the man is after the founder's concept pictures (curls, beard, cream kurta, maroon shawl, brass pot) and is
+  now the first choice; the woman has jasmine, bangles and maroon trousers.
+
 ## Rebuilding the art
 
 `tools/art/village/`: `build_village.py` and `build_people.py` (Python, numpy and Blender's `bpy`) write plain data;
 `generate_village_assets.gd`, then `generate_people.gd`, turn it into Godot resources, and `bake_navigation.gd` bakes the
-walkable meshes. The generators need a real renderer (not `--headless`), because MultiMesh data is lost without one.
+walkable meshes. `build_cow.py` and `generate_cow.gd` do the same for the cow. The generators need a real renderer (not `--headless`), because MultiMesh data is lost without one.
 
 ## Origin of the assets
 
