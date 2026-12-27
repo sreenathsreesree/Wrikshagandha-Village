@@ -102,6 +102,8 @@ Milestones for the current and next phase are written out in full. Later phases 
 
 When a milestone reaches a state that needs Godot or Android testing, implementation **stops** and the report says **"PLAYTEST REQUIRED"** with a short checklist.
 
+- **Android acceptance (developer policy, recorded with T1):** final Android acceptance — every "Android" runtime test, the Phase 16 gate, and `[~]` → `[x]` for anything that needs a device — requires an **exported Android build made with Godot 4.7.x** (the project's 4.7 line), installed and running on the phone. A run inside a Godot editor on the phone may be recorded as **preliminary** testing only; it never counts as final acceptance. The sessions are in `docs/PLAYTEST_PACK.md`.
+
 - The developer runs it and reports back.
 - No unrelated work continues past a gate.
 - A milestone moves from `[~]` to `[x]` only on the developer's report.
@@ -141,26 +143,42 @@ When a milestone reaches a state that needs Godot or Android testing, implementa
 
 ## 11. Current repository status
 
+Corrected by T1 (2026-10-19) from the milestones below and their test records. **"Desktop verified"** means real
+Godot 4.7.2 runs on a desktop (headless or windowed probes, fixtures, simulations) — **no Android device test has been
+run yet** (M01.6 has never been played); a milestone moves to `[x]` only on the developer's device report. *Update
+2026-12-02:* the developer's device results (exported APK of `4c81035`, OPPO Reno8 Pro 5G) are recorded under M01.6 and
+the Phase 16 gate. All 14 gate items are reported Pass and **the Phase 16 gate is satisfied**. M01.6 remains open, and
+the milestone statuses below are unchanged. The
+session-by-session device checks are in `docs/PLAYTEST_PACK.md`.
+
+Status words used below, in order: **implemented** (in code) → **desktop verified** / **desktop automated validation
+passed** (real Godot on a desktop) → **Android/device test pending** → **visual acceptance pending** (PC and phone
+review, where a milestone has a visual result) → **fully verified** (`[x]` on the developer's report). No area below is
+fully verified on a device yet; the only `[x]` milestones are ones with no runtime component (M06.5, M07.1, M11.0,
+M15.2, M15.3) and M00.1–M00.4.
+
 | Area | Status | Notes |
 |---|---|---|
-| Movement (joystick) | `[~]` implemented | Not tested in Godot/Android |
-| Tap-to-move + navigation | `[~]` implemented | Navmesh baked at runtime from static colliders; never executed |
-| Tap-to-interact | `[~]` implemented | Area raycast + small-object tolerance; walk to the object, interact on entering the interaction zone (M01.3) |
-| Camera | Partial | Follow + look-ahead; no bounds or zoom |
-| Farming | Advanced prototype, **frozen** | 4 crops, quality, basket, 7 plots, Elderbloom, exploration seeds, milestones, persistence |
-| Exploration | Partial | Landmarks, secrets, bonuses; place list hard-coded; progress not saved |
-| Discovery / journal / collection | Partial | 9 discoveries, respawns, clues, daily discovery, journal, collection |
-| Wildlife / day-night / events | Prototype | 14 wildlife actors, 600 s day, environmental events |
-| Saving | Partial | One JSON save; farm block versioned; no top-level version |
-| Inventory | Missing | Seeds/basket live inside FarmManager |
-| Economy / wallet | In code (M05.1–M05.6, M06.2) | Wriksha Points = the score; coins = the `Wallet` (ledger), earned only by selling produce (`Market`, D-25; no sinks yet); reward amounts as data; points and coins independent (D-24) |
-| NPCs, dialogue, houses, interiors, area loading | Missing | — |
-| Audio | Hooks only | 10 empty sound slots; no audio files in the repo |
-| Five Elements | Earth-like Meadow only | — |
+| Movement (joystick) | `[~]` implemented; desktop verified | Floating joystick on the left half (D-58), keyboard on desktop; Android pending (M01.6) |
+| Tap-to-move + navigation | `[~]` implemented; desktop verified | Navmesh baked at area load from static colliders; routes walked on desktop (M07.3, M08.2a); Android pending |
+| Tap-to-interact | `[~]` implemented; desktop verified | Walk to the object, face it, interact (M01.3, M02.3); tap feedback and small-object tolerance (M02.4); Android pending |
+| Camera | `[~]` implemented; desktop verified | Follow + look-ahead, area bounds (M03.4), pinch/wheel zoom 7–15 m (M03.5), the Rest Mode settle and seated view (E1, D-62); Android pending |
+| Farming | Advanced prototype, **frozen** (D-11) | 4 crops, quality, basket, 7 plots, Elderbloom, exploration seeds, milestones, persistence; seeds and produce are inventory items (M06.1); device farm loop pending |
+| Exploration | `[~]` implemented; desktop verified | Landmarks, five secrets including the Hidden Hollow (M10), place data (M03.6), progress saved (M05.2); Android pending |
+| Discovery / journal / collection | `[~]` implemented; desktop verified | 9 discoveries, respawns, clues, daily discovery, journal, collection, Wildlife Journal (M14.1a), player memories (M14.1, derived only); Android pending |
+| Wildlife / day-night / events | `[~]` implemented; desktop verified | 14 wildlife actors, a 600 s day saved as world time (M09.2), Clear/Rain weather (M09.3), rain startles the birds (M09.4), wildlife settles in the rain (W2, D-69), environmental events; Android pending |
+| Saving | `[~]` implemented; desktop verified | One JSON save, `save_version` 9 with step migrations (D-17); old-save fixtures (M15.3, 318 checks) and force-stop cases (M15.4, 16) pass in real Godot; Android pending |
+| Inventory | `[~]` implemented; desktop verified | `Inventory` autoload: seeds, produce (quality split) and collectibles as items (M04.1–M04.5); Android pending |
+| Economy / wallet | In code (M05.1–M05.6, M06.2, M08.7) | Wriksha Points = the score; coins = the `Wallet` (ledger), earned by selling produce (`Market`, D-25) and the villager's stone trade (D-40); reward amounts as data; points and coins independent (D-24) |
+| NPCs, dialogue, houses, interiors, area loading | `[~]` implemented; desktop verified | Area loader and transitions (M03.2, M08.1), the house and its interior (M08.2), one villager with routine, dialogue, friendship, a request and a service (M08.3–M08.7, M09.1); Android pending |
+| Peaceful places / Rest Mode | `[~]` implemented; desktop automated validation passed | The Pond Rest Spot (E1) and Rest Mode R1–R4 (D-62); licensed ambience, listening validation and Android pending |
+| Organic art / world atmosphere | `[~]` implemented; desktop verified | Organic props, ground and paths (B0, B0.1; D-60, D-61), the Living Pond Edge (W1, D-63); PC and Android visual review pending |
+| Audio | Hooks; one generated placeholder | 11 empty `AudioStream` slots, no audio files in the repo; Rest Mode plays a code-generated **temporary technical placeholder** (`docs/AUDIO_ASSETS.md`); a licensed recording is pending |
+| Five Elements | Earth prototype only | Earth — Nurture (M11.1) desktop verified, Android pending; the other elements blocked on O-09 |
 | Five Rishis | Missing — design pending | — |
-| Full world | Intentionally missing | — |
-| Android build | Never built | Export preset exists |
-| Runtime testing | None yet | Only one editor open, which exposed load errors (fixed `ebb6f2b`) |
+| Full world | Intentionally missing | Stage A (A0 blueprint) not started. The Phase 16 gate is satisfied (2026-12-02); each Stage A step (A1–A4) still needs its own approval |
+| Android build | Never built | Export preset exists (arm64-v8a, `com.wrikshagandha.village`); no export templates or SDK in the development environment |
+| Runtime testing | Desktop only | Desktop runtime checks in real Godot 4.7.2 (probes, fixtures, force-stop, the Rest Mode probe); **no Android device test yet** — `docs/PLAYTEST_PACK.md` |
 
 ## 12. Known architecture risks
 
@@ -458,6 +476,40 @@ Goal: comfortable, reliable movement in both modes on a real phone.
   - **M06.2 selling** (Android + desktop, `user://save.json`): harvest a crop → the card shows "+N Wriksha Points · +1 seed" and **no coins**; open the 🧺 Basket → the header shows "Coins 0" (never ✿), each quality held has "Sell <Quality> · N each" (Wild Carrot 4 / 5 / 7, Meadow Herb 5 / 6 / 8, Golden Sunflower 6 / 8 / 11, Elderbloom 10 / 12 / 17); tap one → the sell panel shows item, quality, "(n held)", a − / + stepper that stops at 1 and at the number held, and "You receive N Coins"; Cancel changes nothing; Sell → a "+N Coins" card, the header balance rises by exactly N, the row's count drops (the row and the 🧺 button disappear when nothing is left), the ✿ points total does not change; 3 Fine Wild Carrots pay 21; relaunch (and after killing the app right after a sale) → the balance and the lower counts are both kept, and the save has `"save_version":5` and one ledger entry per sale like `{"amount":21,"reason":"sell:wild_carrot:2"}`; seeds and collectibles have no Sell button (🎒 Inventory stays read-only); an M05.x save loads with 0 coins and its produce sells normally; no ₹ anywhere. *Desktop verified (M06.2 record, "Runtime"); Android pending.*
   - **M06.3 UI** (Android + desktop; landscape since M07.4, D-30): the top bar sits at the top edge (✿ points pill, "Discoveries n/9", 📚 📖 ⭐ 🕹) — never a tall column; nothing overlaps a notch or the status bar; 🧺 (after a harvest) and 🎒 sit bottom-right and are easy to reach with the right thumb, clear of the joystick; every button is comfortably tappable (≥ 120 canvas px); notifications appear just under the top bar, each fully inside its card; a harvest card reads "✦ HARVESTED ✦" / "<Crop> · <Quality>" / the care note / "+N Wriksha Points" / "+1 Seed"; a sale card "<CROP>" / "<Quality> ×n" / "+N Coins"; Basket: "BASKET" and the amber "Coins N" chip, crop cards with Sell buttons that wrap, the sell panel reads top to bottom, the empty state shows 🧺 "Nothing harvested yet."; Inventory matches the Basket's look, collectibles have icons, no Sell anywhere; points and coins never appear in the same element; Collection, Journal, Daily and the SeedPicker look as before; repeat at a ~540×960 desktop window.
   - **M06.4 milestones** (regression only — behaviour should be identical): from a fresh save the first planting shows the "first seed" card with no points; the first harvest pays +10 and opens plot 06; growing all starter crops pays +40 and opens plot 07; every starter plot harvested pays +30; the garden in bloom pays +50 and its decorations grow in; a Fine harvest shows its card with no points; the Journal's milestone list ticks them off; after a relaunch none repeats.
+- **Pre-playtest fix P0.3 — the nine startup `det == 0` errors (2026-11-10; desktop verified; device check pending):** for this gate's first item, "no errors".
+  - **Issue and cause:** every launch logged `ERROR: Condition "det == 0" is true.` (`invert`, `core/math/basis.cpp`) nine times — recorded since M06.2 as pre-existing engine errors at boot, cause not investigated. Each of the Meadow's nine `DiscoverySpawnPoint`s spawns its discovery in `_ready()`, and `DiscoveryInteractable.play_spawn_animation()` set the discovery — a physics `Area3D` — to a scale of exactly zero before growing it. Godot's physics inverts every collision object's transform, and a zero scale can't be inverted, so it logged one error per area. The collect shrink (`_play_harvest_feedback()`) also ended at exactly zero, so collecting and respawning logged more during play. Confirmed in Godot 4.7.2: a 0.001 starting scale removed all nine; the indicator's zero scale (a mesh, not a physics object) made none; a minimal scene logged one error per zero-scaled `Area3D` or `StaticBody3D` and none for a zero-scaled mesh. Gameplay was unaffected: after the error each discovery was at full scale, monitorable and hit by physics queries, and collected normally.
+  - **Fix:** `scripts/interactables/discovery_interactable.gd` only — `MIN_AREA_SCALE` (0.001 on each axis); the spawn grow starts at it and the collect shrink ends at it, instead of zero, so the discovery's `Area3D` never has an exactly zero scale. The indicator's own zero scales (a mesh) are unchanged. Not changed: scenes, data, saves, rewards, navigation (the `agent_radius` warning at each area load remains), the mounds (O-15 stays open), any milestone status.
+  - **Desktop verification (Godot 4.7.2, scratch copies, against the unfixed `5981538`):**
+    - launch: 0 `det == 0` (was 9) in three headless boots and one rendered boot (OpenGL under Xvfb);
+    - a scratch probe: after boot all nine discoveries at full scale, visible, monitorable and hit by physics queries; all nine collected (a second `interact()` refused while collecting, unavailable before the shrink, then removed); the River Stone and the Meadow Flower respawned and were collected twice more, each respawn at full scale, monitorable and hit by physics; 0 `det == 0` (was 20);
+    - the grow and the shrink sampled every frame against the tweens' own clock: both follow Godot's back easing exactly and differ from the original curves (from and to zero) by at most 0.001 of full size; the scale never reaches zero;
+    - `tools/run_all.sh` passes (the API check skipped as before); `tools/fixtures/run_collect_check.sh` 69/69 PASS on both copies (`det == 0` 13 → 0); `tools/fixtures/run_force_stop.sh` 18/18 on both.
+  - **Not verified:** anything on a device — S0.4 and S1.1 (no errors, with Editor output) and S1.4 (collect a discovery) on an exported Godot 4.7.x build. M01.6 stays `[ ]`. No checker contract guards the minimum scale yet; a regression would show again as these boot errors.
+- **Device results — first report (developer, recorded 2026-12-02; partial).** Test numbers are `docs/PLAYTEST_PACK.md`'s.
+  - **Build and device:**
+    - Route B: exported Android APK `Wrikshagandha-4c81035-debug.apk`, built from `recovery/organic-world-nov-2026` at `4c81035` with Godot 4.7.2 (debug).
+    - SHA-256 `57f4dbf65b880920fda560aff95a6a66db249882efeb2df51beeaf63a4f90738`.
+    - Device: OPPO Reno8 Pro 5G, Android 14, display resolution setting "High"; the phone is normally locked to portrait.
+  - **Overall impression (developer):** "working great". Recorded as an impression only; no individual result below is inferred from it.
+  - **Pass (individually reported):**
+    - S1.1 Launch — the character spawns, the camera follows, the HUD appears. The "no errors or warnings" part is *Not tested — needs Editor output* (an installed APK has none).
+    - S1.2 Landscape and safe area — the game launches in landscape automatically although the phone is portrait-locked. Pass as reported. The notch, status-bar and gesture-bar clearance parts were not separately reported.
+    - S1.3 Move and tap — joystick movement, turning and stopping, and ground-tap movement.
+  - **Not tested — not reported:** S0.5, S1.4, S1.5, S2.1–S2.8, S3.1–S3.13, S4.1, S4.2, S7.2 (impression part), S7.3.
+    - The Phase 16 grouped results below overlap some of these; they are not counted as these tests' results.
+  - **Not tested — needs something an installed APK lacks:**
+    - S0.4 and S1.1's "no errors" part — needs Editor output.
+    - S2.9, S4.3, and the S7.1 figures — need the Remote debugger.
+    - S2.10 — PC keyboard only.
+    - S4.4 — (a) needs an older APK with a save; (b)–(e) need Save access.
+  - **Not yet measured or decided:**
+    - S2.11 load time — not measured.
+    - O-06 default movement mode — **decided by the developer (2026-12-02): Joystick** (D-72; closes O-06).
+  - **Device facts (S0.1–S0.3):**
+    - Recorded above.
+    - Screen aspect and cut-out or gesture bar not reported, so S0.1 is incomplete.
+    - No Pass or Fail was reported for S0.1–S0.3.
+  - **Status:** M01.6 stays `[ ]`. The default mode is now recorded (D-72), but its untested tests stay Not tested, and the S2.11 load time is still unmeasured. The milestones it covers keep their statuses.
 - **Done when:** the developer reports results; the default mode is recorded in `DESIGN_DECISIONS.md`.
 
 ---
@@ -992,7 +1044,7 @@ Goal: connect the existing farming to inventory, economy, saving and progression
 |---|---|---|---|---|
 | M06.1 | Farming uses inventory items end to end | No seed/produce storage left in FarmManager | Farm loop on device | `[~]` (achieved by M04.2–M04.3; desktop farm loop verified; device pending) |
 | M06.2 | Harvest/sell rewards through the economy (O-01 → D-25: coins only by selling produce) | Coins via ledger | Sell on device | `[~]` |
-| M06.3 | UI surfaces and HUD for mobile (D-26): shared theme, top-anchored top bar, thumb-zone Basket/Inventory, Basket/Inventory/notification polish | Coherent portrait layout; touch targets ≥ 120 px; points and coins visually separate; no gameplay change | Portrait layout + touch on device | `[~]` |
+| M06.3 | UI surfaces and HUD for mobile (D-26): shared theme, top-anchored top bar, thumb-zone Basket/Inventory, Basket/Inventory/notification polish | Coherent landscape layout (built for the portrait canvas of the time; D-30 / M07.4 later locked landscape and superseded D-26's portrait canvas); touch targets ≥ 120 px; points and coins visually separate; no gameplay change | Landscape layout + touch on device (originally "portrait"; D-30) | `[~]` |
 | M06.4 | Farm milestones through progression hooks *(was M06.3, renumbered by M06.3)* | One reward path | Milestone cards/unlocks as before on device | `[~]` |
 | M06.5 | FarmManager reduced to farm rules/plots; farming frozen *(was M06.4)* | Responsibilities documented in ARCHITECTURE.md | — | `[x]` (docs + checker only; no game code changed) |
 
@@ -1717,7 +1769,7 @@ Goal: the small playable test area (placeholders).
 - **Pre-existing issues (documented, not fixed):** as M09.4; and a save from before M05.2 (version < 5) with four secrets has no bonus flag, which `_was_paid` reads as unpaid, so such a save would pay the 50 on the Hollow (dev-era saves only; unchanged rule from D-21).
 - **Pending (Android):** deferred by the developer — M10.3's "Find it on device".
 - **Files:** changed `scenes/world/Meadow.tscn`, `tools/check_project.py`, `tools/sims/sim_slice_layout.py`, `tools/sims/sim_places.py`, `tools/sims/sim_economy.py`, `tools/README.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_DECISIONS.md` (D-45), `docs/VERTICAL_SLICE_LAYOUT.md`, this plan; new `data/places/hidden_hollow.tres`, `tools/sims/sim_hidden_hollow.py`.
-- **Commit:** §15.
+- **Commit:** `e5483d0` (§15).
 
 ### PHASE 11 — FIVE ELEMENTS (one at a time)
 | Milestone | Objective | Done when | Status |
@@ -1763,7 +1815,7 @@ Goal: the small playable test area (placeholders).
   - Headless editor import: no error or warning (as on `e5483d0`). Headless resource load (Godot's own `ResourceLoader`): 5 elements (script variables exactly `id`, `display_name`, `order`), 9 places, 17 items, 9 discoveries all load with `element_id`; the 9 non-empty values resolve; no problem.
   - Desktop regression (the 52-run set plus the Hidden Hollow HH1/HH2), compared with `e5483d0` (the same probe): 53 of 54 logs identical line for line (numbers aside); in L the documented pre-existing walk after the loop times out at the same spot on both, the baseline fitting one more re-tap before its 30 s timeout (timing only). Script errors 0 / 0; non-finite 0 / 0; the engine's `ERR_CANT_OPEN` (54) and `det == 0` (493) lines identical in number; node counts identical (1351 outdoors; 346 indoors with 1114 parked).
   - Scope audit: exactly the planned 23 files; no scene, `project.godot`, autoload, save, Journal, HUD, manager or pinned file changed; existing-world digest `89878544adee7640` and scene digest `97d36b491f83d13d` unchanged; `SAVE_VERSION` 8.
-- **Commit:** §15 (after approval).
+- **Commit:** `c66f895` (§15).
 
 **M11.1 — Earth prototype mechanic: Nurture (D-47)** `[~]` Implemented and verified on desktop; Android pending
 - **Objective:** the first playable elemental prototype. Earth as nurture: the player uses one dormant Earth-responsive wild plant in the Meadow and it visibly awakens, holds briefly and relaxes back to dormant — repeatable; "the world responds to care". A distinct Earth interaction based on growth and living physical response — not farming, a spell, a reward or a progression step.
@@ -1820,7 +1872,7 @@ Goal: the small playable test area (placeholders).
   - **L and NPC are not deterministic in this environment, on either tree.** L and NPC were re-run three times each on both the M11.1 working tree and `c66f895` (12 runs, run in parallel at about 8–22 fps): no script errors in any of the 12; the same classes of varying outcome appeared on **both** trees — door and talk taps registering as `none` (the 450 ms limit at a low frame rate) or `offscreen`, "through-line" walks arriving 7–10 / 10, the talk beside the door opening or not, and the re-tap count of L's documented pre-existing walk after the loop. One baseline NPC run lost sync after a missed door tap and then logged repeated `!is_inside_tree()` messages from the probe reading parked nodes. The variation is pre-existing and not attributed to M11.1; nothing here shows these two phases to be deterministic, and none of the varying outcomes is unique in kind to the M11.1 tree.
   - Scope: only the files above; no farming, save, reward, progression, HUD or element-data code touched; `SAVE_VERSION` 8; existing-world digest `89878544adee7640` unchanged; scene digest re-recorded deliberately (`97d36b491f83d13d` → `b03dc4ae99ac6b03`: the `EarthPrototype` node); all pins unchanged.
   - Pending: the Android/device gate (`[~]` → `[x]` only after it).
-- **Commit:** §15 (after approval).
+- **Commit:** `0e31e10` (§15).
 
 ### PHASE 12 — FIVE RISHIS — `[!]` blocked on R-01…R-07
 - Only after the Rishi design is formally locked. Milestones will be written from the decisions.
@@ -1828,15 +1880,32 @@ Goal: the small playable test area (placeholders).
 ### PHASE 13 — PROGRESSION
 | Milestone | Objective | Done when | Status |
 |---|---|---|---|
-| M13.1 | Unify farm milestones, exploration bonuses and future rewards into one progression record | One path; paid once ever | `[ ]` |
+| M13.1 | Unify farm milestones, exploration bonuses and future rewards into one progression record | One path; paid once ever | `[~]` implemented; desktop automated validation passed; device regression pending — one shared recording-and-payment path for the once-ever rewards, each system keeping its own saved record (D-70); O-04 stays open |
 | M13.2 | Discovery → Understanding → World Change → New Access → New Discovery (per O-04) | One full chain in the slice | `[!]` O-04 |
+
+**M13.1 — One progression path** `[~]` implemented; desktop automated validation passed; device regression pending (D-70)
+- **Developer-approved scope:** before O-04 (which stays open; M13.2 not started); one shared recording-and-payment path, each system keeping its own saved state (no save-format change); once-ever rewards only — D-21's per-session discovery-count bonuses unchanged.
+- **Game code:** `scripts/rewards/progression_rewards.gd` (`ProgressionRewards.reach(record, id, rewards, rule)`, one static function, no state); `FarmManager._reach` records and pays through it (pin re-recorded with its reason); ExplorationManager's landmark, secret, curiosity and every-secret rewards through it, the two bonus flags now one record, `_bonuses_paid`, saved as `curiosity_bonus` / `all_secrets_bonus` exactly as before.
+- **Tooling:** checker section "one progression path (M13.1, D-70)" and the old-code contracts restated (M05.2, the pay sites, M06.4, the Hidden Hollow, the state registry); `tools/sims/sim_progression.py`; the shared path in `sim_economy`, `sim_milestones`, `sim_hidden_hollow`, `sim_rewards`, `sim_points_coins`, `sim_repeat_rewards` and `sim_state_registry`; `force_stop_check.gd` reads the two flags through `get_save_data()`.
+- *Reconstructed 2026-11-01 after the original commit was lost unpushed; D-70's text survived. Results of this reconstruction's runs are in D-70.*
+- **Pending:** the device regression — Device Playtest Pack S3.2, S3.5, S4.1 and S4.2 on an exported Godot 4.7.x build (§7): milestone cards, exploration bonuses, relaunch and force-stop exactly as before; `[~]` → `[x]` only on the developer's report.
+- **Commit:** `277f2dd` (reconstructed, on `recovery/organic-world-nov-2026`; not merged into `prototype/organic-world` or `main`); the original `d1bc986` was lost unpushed and is not restored.
 
 ### PHASE 14 — JOURNAL / COLLECTION
 | Milestone | Objective | Done when | Status |
 |---|---|---|---|
-| M14.1 | Journal sections: discoveries, crops, wildlife, places, secrets, player memories | All sections fed by data | `[ ]` |
+| M14.1 | Journal sections: discoveries, crops, wildlife, places, secrets, player memories | All sections fed by data | `[~]` Implemented and verified on desktop (real Godot: fixtures, force-stop); Android pending — the last section, player memories, derived only (D-71; commit `3d6bdc9` on `recovery/organic-world-nov-2026`); the others under their own milestones (Places M03.6, the landscape Journal M07.4a, Wildlife M14.1a) |
 | M14.1a | Wildlife Journal (first slice of M14.1): rabbit, small bird and butterfly as data; a species is seen once ever when the player enters a creature's existing alert distance; shown in the Journal; saved at once (save v9); no reward | Seen species survive close/force-stop/relaunch; old saves load with none seen | `[~]` Implemented and verified on desktop; Android pending |
 | M14.2 | Elements and Rishis sections | After Phases 11–12 | `[!]` |
+
+**M14.1 — Player memories (the last Journal section)** `[~]` Implemented and verified on desktop (real Godot: fixtures, force-stop); Android pending
+- **Developer-approved design (derived only, D-71):** a memory describes a moment already lived and appears only where existing saved data reliably proves it — no save v10, migration or new persistent state; nothing inferred from current state; no points, coins, items, relationship change, unlock or reward; no notification. The evidence table is D-71's; unsupported parts were narrowed, not invented (the first secret place is not named). **Final review corrections (2026-11-01):** the garden memory was removed — it repeated the Places list and the garden section — and with it the landmark record; First Seed is the first milestone in any save written by the game.
+- **Game code:** `scripts/journal/memory_definition.gd` (`MemoryDefinition`: id, text, order, record, fact_id; three records as constants; no functions) and `data/memories/` — `first_seed`, `first_harvest` (farm milestones), `first_secret_place` (any secret place), `first_rabbit`, `first_small_bird`, `first_butterfly` (wildlife); `journal_manager.gd` loads them (`_load_memories`, data) and derives them on each call (`get_memories`, `is_remembered` — each record owner's own read-only query; nothing stored, no signal); `exploration_manager.gd` gains one read-only query, `get_found_secret_count()`; `journal_screen.gd` adds the Memories section last on the left, only once there is one, one note each. Save format (v9), SaveManager, GameState, FarmManager and every other system unchanged.
+- **Tooling:** checker section "player memories (M14.1, D-71)" and the M15.2 note (3 items deferred); the state registry (`journal_manager._memories data`; `player_memories` off the deferred list; `sim_state_registry` +3 broken designs); `tools/sims/sim_player_memories.py`; `save_fixture_check.gd` / `run_save_fixtures.sh` (each fixture's memories against what its raw `save.json` proves — worked out from the JSON, not through the game — in both passes; none from a record the version never saved; a new game remembers nothing); `force_stop_check.gd` / `run_force_stop.sh` (every case's memories survive the kill; `secret` and `sighting` must have made theirs; the new case `sighting_bird` — a real SmallBird — gives the small bird's memory real-Godot coverage).
+- **Verification (actual runs, 2026-11-01 reconstruction, desktop):** see D-71 and the recovery report — the checker, `run_all.sh`, the sim (13 broken designs), 28 checker mutations, and real Godot 4.7.2: import clean, 359 save-fixture checks (v0–v4 first seed and first harvest; v5–v8 also the first secret place; v9 also the rabbit and the butterfly), 18 force-stop runs, the collection check, two real-Godot mutants failing. Desktop screenshots (Godot's OpenGL fallback under Xvfb — layout only, not a device check): no section for a new game, a short card for two memories, one card of about ten wrapped lines for all six; points unchanged by opening the Journal.
+- **Limits:** a moment lived before its record existed (a secret before save v5, wildlife before v9) is not remembered; memories carry no chronology; the section sits at the bottom of the left column, below Places, Wildlife and the garden.
+- **Pending:** device acceptance — Device Playtest Pack S3.13, S4.1 and S4.2 on an exported Godot 4.7.x build (§7); `[~]` → `[x]` only on the developer's report.
+- **Commit:** `3d6bdc9` (on `recovery/organic-world-nov-2026`, pushed; not merged into `prototype/organic-world` or `main`) — M14.1's first commit; the lost first implementation was never committed.
 
 **M14.1a — Wildlife Journal** `[~]` Implemented and verified on desktop (real Godot: fixtures, force-stop, regression); Android pending
 - **Developer-approved defaults (1–4):** species as data; a sighting at the existing alert distance, once per species ever; no rewards of any kind; persisted in a new save section with a migration, real historical fixtures and an immediate save. **Workflow: Option A** — Commit 1 establishes the v9 history; the genuine v9 fixture is then generated from that commit with the established historical generator, the pending-fixture exception removed and the checks rerun (Commit 2, separately approved). Decision record: D-59.
@@ -1845,12 +1914,12 @@ Goal: the small playable test area (placeholders).
 - **Tooling:** M15.2 registry (`journal_manager._sighted_species persistent:wildlife_sightings`, `journal_manager._species data`); M15.3 coverage (the runner's sections and current version read from the build, a sightings check per fixture, `v9_newer` renamed `newer` and stamped `SAVE_VERSION` + 1, the generator's guarded sighting step — regenerating v8 from `adb284c` with it gives an identical `calls.json`, 19/19); a temporary **pending-fixture exception** for Commit 1 only (v9 from the working tree, labelled `"pending": true, "historical": false, "commit": null`) — **removed after Commit 1 `bcdf2ed`**: v9 regenerated from `bcdf2ed` with the ordinary historical path (`v9:bcdf2ed:M14.1a` in `COMMITS`), the PENDING mode, the checker/model allowance, the runner's notice and the pending-only mutant deleted (the checker keeps requiring a real commit in every `meta.json`); M15.4 force-stop case `sighting` (a real Rabbit scene and WildlifeController, the player inside its alert distance, the act must actually see it); checker section "wildlife journal (M14.1a, D-59)"; `tools/sims/sim_wildlife_journal.py`; `sim_economy`'s trigger snapshot (+ the trigger, traced: recorded before its signal, pays nothing); `sim_save_versioning` (the section and step 8); `sim_hidden_hollow`'s "SAVE_VERSION stays 8" restated version-independently (the Hollow added no save version).
 - **Verification (actual runs, desktop):** `tools/check_project.py` exit 0 (ALL CHECKS PASSED); `tools/run_all.sh` exit 0 (5/5, 40 simulations); `git diff --check` clean. **Real Godot:** `run_save_fixtures.sh` — ALL SAVE FIXTURES PASSED (318 checks; v0–v9 real — the Commit 1 run had v9 pending, rerun after the historical regeneration; `newer` refused byte-identical; `malformed` ignored); `run_force_stop.sh` — ALL FORCE-STOP CASES PASSED (16: 8 cases × kill + again; `sighting` keeps the rabbit through SIGKILL, re-seeing it pays 0); with GameState's trigger removed the sighting is lost (FAIL), so the harness can fail. **Mutation testing:** `sim_wildlife_journal` 16/16 (15 by behaviour, 1 by a crash — a second identical connection, an error in Godot) + 1 equivalent (the save deferred to the frame's end); file-level 16/16 on temporary copies (checker/sims), none crash-only; real-Godot 3/3 (SaveManager not loading the section, the runner's sections missing it, a sighting at flee distance). Found and fixed during it: the checker accepted an unlabelled `commit: null` meta (now requires a commit outside the pending exception); the force-stop case passed when nothing was seen (it now requires the sighting). **Proximity cost:** `WildlifeActor._process` called directly, 14 creatures × 20,000 rounds, ×3: 1.285 µs (pre-edit) vs 1.310 µs per actor-frame — +0.025 µs, within run-to-run noise (≈0.35 µs a frame for the Meadow's 14). **Regression (desktop probe, all of `e1_reg.sh` incl. notch layouts + E1 input phases E1B/E1E/E1H/E1J/E1K; current tree vs the pre-edit baseline):** 64/64 phases exit 0 on both; 57/64 logs identical (numbers aside); 0 script errors, 0 non-finite either side. Differences: EN1/WX1 save keys gain `wildlife_sightings` (expected); HH1/HH2 Journal rows gain the Wildlife list and count, and the relaunch shows all three species kept (expected — real in-play sightings); L (STUCK vs TIMEOUT, already varying before M14.1a), SVC (veil sampled at STOP — 15 vs 14 of 57 transitions either tree, sampling) and E1E (the nearest object is the wandering NPC or Wild Mint; both stand and interact; the Wild Mint collection logs a pre-existing `monitorable` error, also in the baseline — queued as a separate task) are timing/randomness. Natural play during the probe saved v9 sightings in most Meadow phases. Input: InputManager, joystick, Player, camera and rest spot byte-identical; the input phases match the baseline.
 - **Android pending:** sightings in play, the Journal's Wildlife list on a phone, and `adb shell am force-stop` right after a first sighting.
-- **Commit:** Commit 1 `bcdf2ed` (the implementation, with v9 pending); Commit 2 — the historical v9 fixture and the exception's removal — not committed; awaiting approval.
+- **Commit:** Commit 1 `bcdf2ed` (the implementation, with v9 pending); Commit 2 `3f2cfaf` — the historical v9 fixture and the exception's removal.
 
 ### PHASE 15 — SAVE SYSTEM
 | Milestone | Objective | Done when | Status |
 |---|---|---|---|
-| M15.1 | Full versioned persistence: inventory, crops, discoveries, coins, NPC relationships, world changes, elemental and Rishi progression | Everything important survives close/reopen/update | `[ ]` |
+| M15.1 | Full versioned persistence: inventory, crops, discoveries, coins, NPC relationships, world changes, elemental and Rishi progression | Everything important survives close/reopen/update | `[!]` O-04, O-09, R-01…R-07 — today's state is versioned and persisted (M15.2–M15.4); world changes, elemental and Rishi progression wait on their decisions |
 | M15.2 | Session vs persistent state documented and enforced | Doc + checks | `[x]` completed and checked (docs + checks only; no game code changed) |
 | M15.3 | Old-save compatibility fixtures in `tools/` | Fixtures load | `[x]` completed and checked (tooling; no game code changed; real-Godot fixture runs pass) |
 | M15.4 | Save reliability: a landmark or secret reached, the curiosity and every-secret bonuses, a repeat discovery collection and the daily bonus are saved when they happen (world time unchanged, by decision) | A force-stop right after each moment keeps it, with no double payment | `[~]` implemented and verified on desktop in real Godot (force-stop); Android pending |
@@ -1867,7 +1936,7 @@ Goal: the small playable test area (placeholders).
 - **`tools/sims/sim_economy.py` (developer-approved update):** its autosave-trigger snapshot gains the six triggers; its `AUTOSAVED` table now derives the repeat collection, daily-on-repeat, landmark and secret from GameState's code (the repeat entries require the deferred connection; the secret entry requires the secret, curiosity and every-secret triggers) instead of hard-coding them unsaved; new order assertions read from the code (each reward recorded and paid before its signal; a repeat collection pays before `discovery_repeated`). The crash model's actions now report what the code saves — a claimed once-ever discovery collected again, or a place reached again, returns before paying or any signal, so nothing is saved (both expectations had matched only by coincidence before); a new assertion: no crash loses earnings. Reward amounts, eligibility, D-21 and the source snapshot are unchanged. Result: 3,000 random players, 4,059 crashes, 0 earnings lost, no duplicate payment. The model revealed no duplication, missing reward or inconsistency.
 - **Verification (actual runs):** `tools/check_project.py` exit 0 (ALL CHECKS PASSED); `tools/run_all.sh` exit 0 (5/5, 39 simulations); `git diff --check` clean; real-Godot force-stop **before** (HEAD's `game_state.gd`) control PASS and six FAIL, **after** 14/14 PASS (7 cases + 7 second relaunches); per-trigger removal in real Godot as above; file-level mutation (checker + `sim_economy`) **10/10 caught**, none by a crash — each of the six triggers removed (both), the repeat save made synchronous (both), a periodic save added (checker only — the economy model has no time), a landmark signalled before it is recorded and a repeat collection signalled before paying (both, via the order assertions); the daily trigger counts as caught here (the checker's contract) but is **equivalent in behaviour** (real Godot: removing it changes no case). M15.3 real-Godot save-fixture suite ALL PASSED (268 checks, 0 script errors); save-related regression subset (WC1/WC2, SVC/SVC2, E1S/E1R) 6/6 identical, 0 script errors.
 - **Android pending:** a force-stop with `adb shell am force-stop` right after each moment keeps it.
-- **Commit:** — (not committed; awaiting review).
+- **Commit:** `bcdf2ed` (with M14.1a, E1 and the other save-system work).
 
 **M15.2 — Session vs persistent state** `[x]` Completed and checked (documentation and checks only — no game code changed; no runtime component)
 - **Objective:** one authoritative classification of the game's runtime state — persistent (saved and restored), derived (rebuilt from persistent state), session (gone on relaunch, by design) or data (loaded from `data/` / the project each launch) — and checks that keep it complete and true as the code changes.
@@ -1875,7 +1944,7 @@ Goal: the small playable test area (placeholders).
 - **Implemented:** `docs/ARCHITECTURE.md` §11 — the classification (persistent sections and owners, derived, session with the decision behind each, when persistent state is actually written and the known late-save risk, the deferred items) and a machine-readable registry (```state-registry): all **74** autoload member variables (persistent 29, session 22, data 19, derived 4 — counted from the registry), FarmPlot.capture()'s 11 fields, the 4 deferred items. `tools/sims/sim_state_registry.py` holds the rules and runs them on the real sources and on 16 broken copies; the checker's new section "session vs persistent (M15.2)" applies the same rules. Rules: every autoload variable classified exactly once (and no stale entries); every save section's persistent variables live in the autoload that writes it and are read by its save function (or a same-file helper); no derived/session/data variable in a save function's own body; only GameState saves or loads; FarmPlot is the only saved world object (a plain data class may carry save functions only as the type of a classified persistent autoload variable — `ItemStore`, `Inventory._store`); FarmPlot.capture() saves exactly the registered fields; the current M15.3 fixture holds every section; a deferred item with state fails until classified.
 - **Found during implementation:** `ItemStore` (`scripts/items/item_store.gd`, a RefCounted, not a world object) defines `get_save_data`/`apply_save_data` as the Inventory's store — the first draft of rule 5 flagged it; the rule was refined (above) rather than the code changed, and a broken copy that relabels `Inventory._store` shows the refinement still catches misuse.
 - **Verification (actual runs):** `tools/check_project.py` exit 0 (ALL CHECKS PASSED, 94 scripts); `tools/run_all.sh` exit 0 (5/5, 39 simulations incl. `sim_state_registry`); `git diff --check` clean; `sim_state_registry.py` 16/16 broken copies caught by behaviour; file-level mutation (temporary copies, checker + model) **12/12 caught**, each by at least one M15.2-specific checker error and by the model, none by a crash — a new unclassified autoload variable, a renamed (stale) variable, a session variable saved, a section added unclassified and without a fixture, `save_game()` called from another script, a persistent variable relabelled session, a stale registry entry, FarmPlot saving an unregistered field, a world object saving itself, the current fixture missing a section, a deferred item implemented while deferred, the registry removed; the real-Godot save-fixture suite (M15.3) on a fresh copy of the finished tree: ALL SAVE FIXTURES PASSED IN GODOT (268 checks), exit 0, 0 script errors. Manifest: 62 of the 66 E1/D-56/D-58/M15.3 files byte-identical; the four shared files (`docs/ARCHITECTURE.md`, `tools/check_project.py`, `tools/README.md`, this plan) differ only by M15.2's blocks — removing them restores the recorded bytes exactly. `save_manager.gd`, `game_state.gd`, autoloads, gameplay scripts and scenes, `data/` and `project.godot` unchanged; `SAVE_VERSION` 8.
-- **Commit:** — (not committed; awaiting review).
+- **Commit:** `bcdf2ed` (with M14.1a, E1 and the other save-system work).
 
 **M15.3 — Old-save compatibility fixtures** `[x]` Completed and checked (tooling only — no runtime game component; nothing to test on Android)
 - **Objective:** one real save file per save format the game has had — v0 (unversioned) to v8 (`SAVE_VERSION`) — loaded by today's build through the existing path, with the values the old version held, and stamped v8 on the next save; plus a newer-than-supported and a malformed fixture. Before this, migrations were proven only by Python models over synthetic saves.
@@ -1890,27 +1959,139 @@ Goal: the small playable test area (placeholders).
 - **Regression (desktop, Godot 4.7.2 probe, a fresh copy of the finished tree):** the save-related subset — WC1/WC2 (world time, fresh + relaunch), SVC/SVC2 (services + relaunch), E1S/E1R (seated save + relaunch) — **6 / 6 logs identical** to the previous E1 runs (numbers aside), script errors 0 / 0, `ERR_CANT_OPEN` 1 / 1 each; every game file byte-identical to the 59-log regression copy.
 - **No migration defect found.** `SAVE_VERSION` 8; `save_manager.gd`, `game_state.gd`, autoloads, gameplay scripts, scenes, `data/`, `project.godot` and every E1/D-56/D-58 file unchanged.
 - **Limits:** the fixtures' `daily_discovery` dates are the generation day, so that section is not compared (a later day re-rolls it); regenerating reproduces the method, not the bytes (timings and dates differ). The real-Godot runner is not in `run_all.sh` (it needs a Godot binary).
-- **Commit:** — (not committed; awaiting review).
+- **Commit:** `bcdf2ed` (fixtures v0–v8 from their historical commits, with M14.1a, E1 and the other save-system work); the v9 fixture became historical in `3f2cfaf`.
+
+### ORGANIC WORLD REDESIGN — Stage B0 (art prototype)
+**Stage B0 — Organic art prototype** `[~]` Implemented and verified on desktop on `prototype/organic-world` (from `3f2cfaf`); visual review on PC and Android pending; committed as `c0d1670`. Decision record: D-60. Stage A (expansion to ~128 × 96 m, growing west and north) is separate and not started.
+- **Assets (offline, `tools/art/generate_organic_assets.gd`, fixed seeds, byte-reproducible):** organic round, tall (columnar) and wide (spreading) trees; two faceted rocks; a layered bush with fronds; a grass tuft; the Great Tree (banyan-peepal on a stone katte, buttress and aerial roots, layered umbrella canopy on spreading limbs, kalava threads, diyas); ground and path samples. Shared materials: bark, rock, earth (vertex colour), foliage and grass on `shaders/organic_foliage.gdshader` (`sway.gdshader` unchanged).
+- **Game change:** six prop scenes (`TreeRound`, `TreeTall`, `TreeWide`, `Rock`, `Bush`, `GrassClump`) show the new meshes; their root, `CollisionShape3D` and shape blocks are identical to `3f2cfaf`. The Great Tree, rock B and the ground/path samples live only in `scenes/dev/organic_preview/` (not loaded by the game). `Meadow.tscn`, its materials, the digests, `project.godot`, `export_presets.cfg`, `data/`, `scripts/` and the save fixtures unchanged.
+- **Measured (real Godot, the actual meshes):** triangles — round 1,251 / tall 738 / wide 1,138 (budget 1,500 each), rock A 240 / rock B 240 (300), bush 400 (600), grass 30 (60), Great Tree 6,293 (8,000). Bounds — low-band (trunk) reach 0.209 / 0.166 / 0.258 m against 0.25 / 0.21 / 0.29; root band 0.508 / 0.387 / 0.627 m against 0.60 / 0.50 / 0.70; canopy bottom 1.60 / 1.44 / 1.40 m against at least 1.20 / 1.20 / 1.10; canopy reach 1.16 / 0.94 / 1.56 m against 1.50 / 1.20 / 1.80; rock 0.50 m reach, 0.50 m high (0.60 / 0.60); bush 0.45 / 0.61 m (0.50 / 0.70); grass 0.21 / 0.39 m (0.40 / 0.45).
+- **Verification:** see the Stage B0 report (checker, run_all, `tools/art/run_organic_checks.sh`, save fixtures, force-stop, regression vs `3f2cfaf`, navigation-mesh hash, mutations, relative render measurements, screenshots).
+- **Commit:** `c0d1670` (pushed to `prototype/organic-world`; not merged into `main`).
+
+### ORGANIC WORLD REDESIGN — Stage B0.1 (art refinement) and A0 (village blueprint)
+**Stage B0.1 — Organic art refinement** `[~]` Implemented and verified on desktop on `prototype/organic-world` (from `c0d1670`); visual review on PC and Android pending. Decision records: D-60 (B0.1 refinement), D-61 (live ground and paths). **A0 — Village blueprint** `[x]` documentation only: `docs/VILLAGE_BLUEPRINT_A0.md` (zones, coordinates, paths, camera, navigation and mobile-performance notes, open decisions). Stage A itself is not started.
+- **Art (D-60, B0.1):** hybrid approach — the procedural generator refined first (canopy envelope normals, baked inter-clump occlusion, fringe clusters, two-level branching, fluted trunks, roots curving into the soil, chiselled rocks, a layered Great Tree crown); an authored low-poly Great Tree stays the fallback after review. Approved budgets: 2,000 per ordinary tree, 400 per rock, 12,000 for the Great Tree. Foliage shader: per-instance colour variation, wrapped diffuse, rim. Landmark foliage material with an opt-in canopy fade (off by default). Preview rebuilt with its own sky and lighting; ground/path sample meshes removed.
+- **Live game (D-61):** only `Material_ground` and `Material_path` in `Meadow.tscn` become shader materials (organic grass patches; worn paths with ragged edges blending into the grass). No node, transform, mesh, collider, navigation or layout change — enforced by `check_project.py` (scene hash with the two materials masked equals `3f2cfaf`); layout digests and the navigation mesh (445 vertices / 561 polygons) unchanged.
+- **Measured (real Godot, the actual meshes):** triangles — round 1,827 / tall 1,051 / wide 1,730 (budget 2,000 each), rock A 400 / rock B 380 (400), bush 580 (600), grass 60 (60), Great Tree 11,064 (12,000). Bounds — low-band (trunk) reach 0.218 / 0.172 / 0.269 m against 0.25 / 0.21 / 0.29; root band 0.551 / 0.429 / 0.632 m against 0.60 / 0.50 / 0.70; canopy bottom 1.77 / 1.48 / 1.61 m against at least 1.20 / 1.20 / 1.10; canopy reach 1.10 / 0.89 / 1.55 m against 1.50 / 1.20 / 1.80; rock A 0.50 m reach, 0.52 m high, rock B 0.45 / 0.34 m (0.60 / 0.60); bush 0.43 / 0.60 m (0.50 / 0.70); grass 0.20 / 0.40 m (0.40 / 0.45). Great Tree: reach 7.86 m, height 9.43 m, canopy bottom 4.62 m.
+- **Finding for Stage A:** at the follow camera's angle the Great Tree's crown hides the player completely when the player is under or north of it; the opt-in fade solves this without a script or camera change (see the blueprint, §4).
+- **Verification:** see the B0.1 report (checker, run_all, `tools/art/run_organic_checks.sh`, save fixtures, force-stop, boot errors, regression vs `c0d1670`, navigation-mesh hash, mutations, relative render measurements, screenshots).
+- **Commits:** `72abe46` (ground and paths), `7e4cd73` (B0.1 art), `cd43646` (A0 blueprint) — on `prototype/organic-world`, not merged into `main`.
+
+### ORGANIC WORLD REDESIGN — A0 Village World Design Lock
+**A0 — Village World Design Lock** — approved by the developer (2026-10-19, with two conditions); documentation and
+an offline layout model only, no runtime component. **It authorises no construction: Stage A waits for the Phase 16
+gate on an exported Godot 4.7.x Android build (§7, §8).**
+- **Files:** `docs/VILLAGE_DESIGN_LOCK_A0.md` (the lock: principles, bounds, camera-frame findings, the Great Tree,
+  paths, seats, render hypotheses, open decisions OD-1–OD-11, the post-gate sequence, and a machine-readable
+  ```village-plan block); `tools/sims/sim_village_plan.py` (run by `tools/run_all.sh`); a correction note at the top of
+  `docs/VILLAGE_BLUEPRINT_A0.md` (its text kept); D-64 (the approved principles only).
+- **Findings:** the fixed −42° camera frames ~9 m ahead from a seat and ~20 m standing, so there are no vista
+  viewpoints (the South Ridge stays a provisional quiet resting place) and landmarks are discovered close; the
+  blueprint's road crossed the house, its Great Tree position met a west edge band, its square met a strip canopy and
+  its South Village met the west strip — all corrected in the lock and checked by the model.
+- **Render figures:** desktop software-rendering baselines from the W1 commit (`ca9b3b0`) only; the view-cost
+  comparisons are hypotheses, not mobile acceptance thresholds. Android frame rate and navigation bake time stay
+  unmeasured until an exported Godot 4.7.x build is tested on a device.
+- **Decided:** OD-1 staging — option (b), Stage A (x −64 … 32, z −32 … 32) first (D-65, 2026-10-20; planning sequence
+  only, no construction).
+- **Decided:** OD-2 occlusion — option (a), paths and seats south of the trunk, as the layout rule (D-66, 2026-10-20;
+  planning only; no camera change, the fade stays off, runtime occlusion unresolved until A3 is tested).
+- **Open (not decided):** OD-3 stream/waterfall form, OD-4 lotus ghat, OD-5 viewpoints,
+  OD-6/OD-7 sanctuary location, meaning and reward, OD-8 navigation regions, OD-9 cultural review, OD-10 target and
+  waterfall timing, OD-11 edge backdrop — each with a recommendation, none adopted.
+- **Next (after the gate only):** A1 ground/rim/bounds/bands → A2 road, threshold, square → A3 Great Tree, seats, tree
+  road → A4 south village; Stage B after Stage A is accepted on the phone.
 
 ### PHASE 16 — VERTICAL SLICE GATE
 The small area must feel like a coherent real game. All must pass **on Android**:
 
-- [ ] enter the area
-- [ ] comfortable movement (both modes)
-- [ ] camera feels good
-- [ ] tap an object; it responds correctly
-- [ ] collect something
-- [ ] receive coins and progression
-- [ ] discovery appears in the journal
-- [ ] farming: plant, grow, harvest
-- [ ] approach and talk to an NPC
-- [ ] enter the house; the interior loads
-- [ ] a progression milestone
-- [ ] one elemental prototype
-- [ ] save/load
-- [ ] returning feels meaningful
+- [x] enter the area
+- [x] comfortable movement (both modes)
+- [x] camera feels good
+- [x] tap an object; it responds correctly
+- [x] collect something
+- [x] receive coins and progression
+- [x] discovery appears in the journal
+- [x] farming: plant, grow, harvest
+- [x] approach and talk to an NPC
+- [x] enter the house; the interior loads
+- [x] a progression milestone
+- [x] one elemental prototype
+- [x] save/load
+- [x] returning feels meaningful
 
 No large world expansion before this gate passes.
+
+**Gate results (developer reports, recorded 2026-12-02).** **All 14 items are reported Pass** on an exported Godot 4.7.x Android build: 11 in the first report, 3 in the second.
+- **Gate status: SATISFIED (developer, 2026-12-02).** Every item is reported Pass on an exported Godot 4.7.x Android build, by the developer's report (plan §7).
+- **What this does not do:** it authorises no construction. Each Stage A step (A1–A4) still needs its own approval (lock §11), and A3 also needs the OD-9 review (D-67). It does not complete M01.6 or move any `[~]` milestone to `[x]`.
+- **Build:** the same as M01.6's first report: Route B, the exported APK of `4c81035`, SHA-256 `57f4dbf6…0738`, OPPO Reno8 Pro 5G, Android 14.
+- **The developer's eight grouped checks, all reported Pass on this APK:**
+  1. collect an item and see it in the Journal;
+  2. plant, grow, water and harvest crops;
+  3. sell items and receive coins;
+  4. approach an NPC and complete a conversation;
+  5. enter and explore the house interior;
+  6. Earth — Nurture interaction;
+  7. save, close, reopen and retain progress;
+  8. progression milestone and meaningful return experience.
+- **How the items were ticked:**
+  - *enter the area:* M01.6 S1.1 Pass.
+  - *collect something* and *discovery appears in the journal:* group 1.
+  - *receive coins and progression:* groups 3 and 8.
+  - *farming:* group 2.
+  - *NPC:* group 4.
+  - *house:* group 5.
+  - *a progression milestone:* group 8.
+  - *one elemental prototype:* group 6 (Earth — Nurture).
+  - *save/load:* group 7.
+  - *returning feels meaningful:* group 8 (the developer's judgement).
+- **Second report (developer; same APK and device: `4c81035`, SHA-256 `57f4dbf6…0738`, OPPO Reno8 Pro 5G, Android 14):**
+  - *comfortable movement (both modes):* reported Pass (comfortable movement in both modes).
+  - *camera feels good:* reported Pass (camera bounds and zoom).
+  - *tap an object; it responds correctly:* reported Pass (object interaction and tap feedback).
+  - These are gate results, not results for M01.6's individual tests (S2.2, S2.6–S2.8 stay as recorded under M01.6).
+
+### STAGE A — A1 Construction Task 1: ground, rim and camera bounds (developer-approved, 2026-12-02)
+- **Approved scope:**
+  - extend the ground from 64 × 64 m to the Stage A footprint, 96 × 64 m: x −64 … 32, z −32 … 32, centre (−16, 0);
+  - update the WorldRim and the camera bounds to match;
+  - preserve the Meadow and all gameplay, navigation and saves;
+  - reserve corridors C-N (x −37.5 … −33.5, z −32 … −28) and C-W (x −64 … −60, z −3 … 1) as tree-free strips.
+- **Excluded:** buildings, trees or vegetation, roads, decorations, new systems and farm plots.
+- **Status:** implemented and desktop-verified; Android pending.
+  - A1 as a whole (lock §11) stays open: its west and north tree bands are a later task.
+  - Adding C-N and C-W to the lock's checked plan (U-8) remains a separate approval. This task places no trees, so both corridors are clear.
+- **`scenes/world/Meadow.tscn`:** only these lines changed; no other node moved.
+  - `PlaneMesh_ground`: 96 × 64 with `center_offset` (−16, 0, 0).
+  - `BoxShape3D_ground`: 96 × 0.2 × 64; the ground collider at (−16, −0.1, 0).
+  - `CameraBounds`: at (−16, 0, 0), 96 × 64.
+  - WorldRim:
+    - North and South walls: 98 m long (`BoxShape3D_rim_x`), at x −16;
+    - West wall: at x −64.5;
+    - East wall: unchanged.
+  - `Terrain` and `Ground` stay at the origin. Still one plane and one collider: no seam, same height, and the world-space ground shader continues the pattern.
+- **Deliberate check updates:**
+  - `check_project.py`: the camera bounds must equal the ground plane's size and centre, and the ground collider must match. D-61's Meadow hash maps exactly the A1 lines back to their earlier form.
+  - `sim_camera_bounds.py`, `sim_slice_layout.py`: read the bounds' centre; the camera edge walk is longer.
+  - `sim_village_plan.py`: "the existing ground" stays the 64 × 64 Meadow, and the scene's ground must equal Stage A.
+  - `docs/VERTICAL_SLICE_LAYOUT.md`: digests re-recorded (`089f5000b45f77a2`, `268369e7b2bb4578`); only the bounds, ground-collider and rim rows changed.
+- **Desktop verification (Godot 4.7.2, scratch copies of `124061d` before and after):**
+  - **Checks:** `tools/run_all.sh` passes 6/6; GDScript API and syntax steps ran too.
+  - **Checker mutations:** 8 of 8 caught — bounds size, bounds centre, collider offset and size, plane offset, west rim, spawn, Terrain moved.
+  - **Navigation:** the runtime-baked navigation mesh now spans x −63.25 … 31.5 (was −31.25 … 31.5), the same edge margin as before. The west area is 94.6 % navigable (the rest is the edge margin).
+  - **Reachability:** from the spawn, (−40, 0), (−48, −14), (−60, 0), (−60, ±30) and (−63.4, 0 / ±31.4) are reached through the west strip's natural gaps; a target at (−70, 0) ends at the edge, x −63.25.
+  - **Boundaries:** rays stop at the walls on all four sides (x −64 and 32, z ±32), and ground rays hit y = 0 across the new area.
+  - **Existing navigation:**
+    - 20 interactable routes and 256 Meadow routes from the spawn: all still reachable.
+    - 241 of 256 are identical. 15 routes ending near the old west edge (x ≤ −22) changed length by −1.5 … +1.2 m.
+    - 12 of about 14,400 Meadow sample points, each 0.3–0.7 m from a west-strip tree collider, are no longer navigable; 262 near the old edge became navigable.
+  - **Bake time (desktop):** 378–397 ms before, 389–411 ms after.
+  - **Wildlife:** stays in the Meadow (14 creatures, west-most x ≈ −17.6 over 120 s).
+  - **Runtime checks:** collection, force-stop (18 cases) and save fixtures (359 checks) pass before and after.
+  - **Render (software, relative only):** draw calls at the four existing views are within ±1 %.
+- **Android pending:** a new debug APK (export needs approval); S2.11 load time old vs new; walking to all four edges; leaving the Meadow west and returning; S1.1–S1.3, save and relaunch; frame-rate and heat impressions.
 
 ### WORLD EXPERIENCE — PEACEFUL PLACES (Group E)
 The authored rest spots deferred by Phase 09's world-direction constraint start here, one small prototype at a time.
@@ -1920,6 +2101,7 @@ The authored rest spots deferred by Phase 09's world-direction constraint start 
 | E1 | Pond Edge Rest Spot Prototype — the first rest spot (D-48), at the pond's west-side compliant location, using the settle camera (D-49) and the seated player state (D-57) | Defined by its design contract | `[~]` implemented and verified on desktop; Android pending |
 
 - **Decided:** D-48 Rest Spot · D-49 Settle Camera · D-50 Peaceful-place experience · D-51 World-driven presence · D-52 Soft time and weather · D-53 Great Tree (future; not part of E1) · D-54 Wellness separation · D-55 Audio approach · D-56 Mobile interaction while seated · D-57 Seated Player state (see `docs/DESIGN_DECISIONS.md`). D-48–D-52 and D-55–D-57 are implemented by E1; D-53 and D-54 remain directions.
+- **Rest Mode (D-62) — decided (R0); R1–R4 implemented and desktop automated validation passed. Not yet accepted: the licensed nature ambience is pending (a temporary technical placeholder plays), listening validation is pending, and real Android device validation is pending.** Partly supersedes D-49, D-55 and D-56 (exact clauses in D-62): a closer seated view (8 m), bounded seated yaw (±45°, reset every sit) and pinch (7–10 m), a Stand Up button beside the existing tap exits, movement disabled until the camera is fully restored, and a fading location ambience with a session-only mute (placeholder audio first). D-48's no-reward, no-pressure principles and its rule that sitting is never saved stand. Phases R1 (seated controls, Stand Up) · R2 (closer view, bounded pinch) · R3 (bounded yaw) · R4 (ambience, mute), each separately approved; the versioned E1 probe (`tools/runtime/`, P0.2) carries today's contract and is updated deliberately by each phase. **R1:** seated joystick/keyboard movement is ignored and stays locked until the camera has fully restored (`FollowCamera.settle_ended`); the joystick is hidden for that span; a Stand Up button (HUD, shown only while seated) stands through Main → `Player.stand()`; `player.gd`, `follow_camera.gd` (`CAM_BEHAVIOUR` lines unchanged) and `HUD.tscn` re-pinned deliberately; probe E1A/E1B/E1K expectations updated and phase E1T added. **R2:** the Pond Rest Spot settles to 8 m (was 12 m) and, once settled, pinch and wheel stay within the spot's seated range 7–10 m (ignored while the settle or release eases); standing restores the exact pre-sit view whatever the pinch did and every sit starts again at 8 m; the normal 7–15 m zoom is unchanged outside Rest Mode; `follow_camera.gd` re-pinned deliberately (`CAM_BEHAVIOUR` lines unchanged); probe E1A/E1C expectations updated, E1E's another-object check made object-agnostic (at 8 m the villager is off screen, so the probe taps a WildMint) while requiring that object's own interaction to run, and phase E1Z added. **R3:** seated, a one-finger drag turns the view within ±45° of its pre-sit yaw (anywhere: InputManager's joystick is off while seated); never while standing or easing; every sit starts at the default yaw and the release restores it before movement returns; `follow_camera.gd` and `input_manager.gd` re-pinned deliberately (`CAM_BEHAVIOUR` and tap routing unchanged); probe phase E1Y added; the R3 input audit made a seated look-around that ends near its start never a tap. **R4:** the rest ambience fades in on sitting and out on standing (one playback; a re-sit mid-fade carries on), with a session-only mute beside Stand Up (never saved; settings, `SAVE_VERSION` and fixtures unchanged); no audio asset — a code-generated **temporary technical placeholder** (a 2.75 s noise loop, not the intended sound) plays until a licensed recording is assigned to `AmbientAudioManager.rest_ambience` (none could be obtained: the session's network policy refused every source; requirements in `docs/AUDIO_ASSETS.md`); validated automatically on desktop, not by listening, not on Android; `HUD.tscn` re-pinned deliberately; probe phase E1M added and E1S/E1R check the mute across a save and relaunch.
 - **E1 location:** the pond's **west-side compliant location** (roughly (4.2–4.8, −11.2 … −12.4), about 6.2 m from the pond centre, inside the existing layout clearance rules; the exact point is fixed by the design contract and checked by the layout simulation at implementation). **No south-side layout exception** — the camera-facing south side has no compliant cell and is not used.
 - **Not decided:** pitch changes (left for a later viewpoint decision, not part of E1).
 - **E1 design contract and implementation audit: complete.** The audit fixed the seat cell (about (4.30, −12.12), 6.5 m from the pond centre, inside every layout rule with a 0.30 m margin; reachability shown by the static model, to be confirmed at runtime) and approved three implementation decisions:
@@ -1945,7 +2127,55 @@ The authored rest spots deferred by Phase 09's world-direction constraint start 
     - **Probe limits, not game faults:** synthetic mouse-motion events need `global_position` for Godot's touch emulation (real OS events carry it); one E1K run's single right-side tap returned `none` and the five-point retry registered every tap.
     - **Known limitations:** the occupied-seat no-op follows the seat's 0.45 m shape, which wraps the seated player's lower body — a tap there is a no-op, not a stand; the joystick moves nothing until the drag passes 24 px; a pinch that begins with one finger on the left half before the 24 px point is a pinch (no joystick); with a lost release and a different next index the old joystick holds until a mode switch, focus loss or that index returns.
   - Pending: the Android/device gate (`[~]` → `[x]` only after it), now including D-58 (floating joystick touch feel, multitouch, the left-half split on real screens and cut-outs) and the D-56 seat tap on a phone.
-- **Commit:** §15 (after approval).
+- **Commit:** E1 `bcdf2ed` (with M14.1a and the save-system work); Rest Mode R1–R4 `96003fa` (on `prototype/organic-world`).
+
+### WORLD ATMOSPHERE — LIVING MEADOW (Group W)
+Polish of the existing playable area so it feels like a peaceful, living place — no expansion (Phase 16 still gates that), no new systems, timers or rewards. One small, visual milestone at a time.
+
+| Milestone | Objective | Done when | Status |
+|---|---|---|---|
+| W1 | Living Pond Edge — a natural, irregular wet-earth shoreline hiding the pond's hard edge, a few existing-mesh stones, reeds and lily pads, minimal seeded ground cover; the seated Rest Mode view first, the camera-facing south kept low and open (D-63) | Desktop checks pass and the PC and Android visual reviews accept it | `[~]` implemented; desktop automated validation passed; PC and Android visual review pending |
+| W2 | Wildlife settles in the rain — while it rains each creature rests a little longer between its short wanders and is a little less drawn to the garden, the way the night already makes it (`rain_activity` beside `night_activity`: butterfly 0.25, small bird 0.6, rabbit 0.7), relayed from the weather like the day's phase; the flee, the M09.4 startle, the Wildlife Journal and saves unchanged (D-69) | Desktop checks pass and an exported Android build on the phone accepts it (S3.12) | `[~]` implemented; desktop automated validation passed; Android acceptance and visual review pending |
+
+- **W2 (D-69), developer-approved:** the activity formula `max(0.05, night factor × rain factor)` read only by the next rest and wander decision; WorldSimulation's second `weather_changed` listener relays `is_raining()` through `WildlifeController.set_raining()` (and once at configure, after the actors are wired). Files: `wildlife_actor.gd`, `wildlife_controller.gd`, `world_simulation.gd`, the three creature scenes; checker (the two-listener contract and a W2 section), `tools/sims/sim_wildlife_weather.py`, `gd_port.py`'s relay stub. *Reconstructed 2026-11-01 after the original commit was lost unpushed (D-69's text survived).* Commit: `a46b428` (reconstructed, on `recovery/organic-world-nov-2026`; the original `de0b1b1` is not restored). Device test: S3.12; `[~]` → `[x]` only on the developer's report.
+- **W1 (D-63), developer-approved scope:** the shoreline, sparse dressing and minimal ground cover only. `water.gdshader`, gameplay, saves, interactions, wildlife, audio, camera, Rest Mode, navigation source geometry and world boundaries unchanged; no colliders, no navigation membership.
+- **Implementation:** `scenes/world/PondEdge.tscn` (one instance in `Meadow.tscn` on the pond); `tools/art/generate_pond_edge.gd` (offline, fixed seeds) → `assets/organic/meshes/pond_shore.res`, `pond_stones.res`, `pond_ground_cover.res`; `shaders/pond_shore.gdshader` + `assets/organic/materials/pond_shore.tres`.
+- **Contracts:** `check_project.py` — D-61's Meadow hash masks exactly the `PondEdge` addition; a new "living pond edge" section; `water.gdshader` and `PondWater.tscn` pinned. `sim_slice_layout.py` — `PondEdge` outside the existing-world digest (unchanged `89878544adee7640`), the scene digest re-recorded (`d2a642d51add3a9c`), the dressing's placement rules. `run_organic_checks.sh` — the pond meshes regenerated byte-identically and their shape measured (`mode=pond`).
+- **Verification (desktop, Godot 4.7.2):** see the W1 report — checker, `run_all.sh`, organic art checks, navigation mesh identical (445 / 561, same hash), collection ×3, save fixtures, force-stop, the full Rest Mode probe, 20 static contract mutations, before/after screenshots and render measurements (software rendering, relative only).
+- **Pending:** PC GPU and Android visual review (the shore's colour and edge on a real screen, the seated view at yaw −45°/0°/+45°, shimmer or z-fighting at the lip, frame rate); `[~]` → `[x]` only on the developer's report.
+- **Commit:** `ca9b3b0` (on `prototype/organic-world`; not merged into `main`).
+
+### TOOLING — DEVICE PLAYTEST PACK (T1)
+**T1 — Device Playtest Pack** — implemented (documentation and tooling only; awaiting the developer's review; no
+runtime component of its own).
+- **Objective:** turn the runtime checks the plan still owes (the M01.6 checklist, every `[~]` milestone's runtime test,
+  E1/Rest Mode, W1 and B0/B0.1 visual review) into short device sessions with recorded results, and correct this plan's
+  status information (§11, §16).
+- **Files:** `docs/PLAYTEST_PACK.md` (sessions S0–S7; a **Needs:** line per test — phone only, editor output, PC
+  editor, remote debugger, save access or export environment — and a result line; the rule for `[~]` → `[x]`; the
+  open decisions and unsupported procedures in the source criteria, each with who must resolve it; a machine-readable
+  coverage index); `tools/playtest/check_pack.py` (run by
+  `tools/run_all.sh` with `--self-test`): every milestone the plan marks `[~]`, the open M01.6 gate and the `[~]` stages
+  B0/B0.1 are in the coverage index, every listed milestone exists here, every named test exists in the pack.
+- **Not changed:** no scene, script, shader, asset, save, navigation, camera, wildlife or Rest Mode file; no milestone's
+  status — the pack only gathers the existing criteria.
+- **Done when:** the developer accepts the pack as runnable on the phone; `check_pack.py` and `run_all.sh` pass.
+
+### TOOLING — ANDROID EXPORT READINESS (T2)
+**T2 — Android export readiness** — configured and checked statically; a PCK dry run on desktop; no APK built (D-68).
+*Reconstructed 2026-11-01 after the original commit was lost unpushed; D-68's text survived and is the source.*
+- **Change:** the Android preset in `export_presets.cfg` excludes `scenes/dev/*` (the B0 organic art preview, which no
+  game file refers to); every other preset setting unchanged, signing included.
+- **Checks:** `tools/check_project.py` section "Android export preset (T2, D-68)" — one Android preset, arm64-v8a only,
+  the package name, all resources except exactly `scenes/dev/*`, ETC2/ASTC import on, the main scene outside the
+  exclusion, no game file referring to `scenes/dev/`, `tools/.gdignore` present (17 scratch-copy mutations, each caught).
+- **Evidence (desktop, Godot 4.7.2):** `--export-pack "Android"` on an isolated copy — 512 entries, 1,458,668 bytes; no
+  `scenes/dev/`, `tools/` or `docs/` entry; the main scene, `project.binary` and the game data present; against the
+  unchanged preset only the two preview scenes and their two remaps are gone.
+- **Not verified:** an APK export (Godot 4.7.x export templates, the Android SDK and a debug keystore on the
+  developer's PC) and anything on a device; no milestone status changes.
+- **Commit:** `88ae625` (reconstructed, on `recovery/organic-world-nov-2026`; not merged into `prototype/organic-world` or `main`); the original
+  `766ca6f` was lost unpushed and is not restored.
 
 ### LATER PHASES (only after Phase 16)
 - Full world and complete elemental regions
@@ -2023,8 +2253,61 @@ The authored rest spots deferred by Phase 09's world-direction constraint start 
 | M09.2 | `adb284c` |
 | M09.3 | `09c2a1c` |
 | M09.4 | `aad31bf` |
+| M10 | `e5483d0` |
+| M11.0 | `c66f895` |
+| M11.1 | `0e31e10` |
+| E1, M14.1a, M15.2–M15.4 | `bcdf2ed`; the v9 fixture `3f2cfaf` |
+| B0 | `c0d1670` |
+| B0.1 (with the live ground and paths) | `72abe46`, `7e4cd73` |
+| A0 blueprint | `cd43646` |
+| Rest Mode R1–R4 | `96003fa` |
+| W1 | `ca9b3b0` |
+| T1 | `086175a` |
+| D-67 (reconstructed; on `recovery/organic-world-nov-2026`) | `5d065b1` — the original `45ba202` was lost unpushed and is not restored |
+| T2 (reconstructed; on `recovery/organic-world-nov-2026`) | `88ae625` — the original `766ca6f` was lost unpushed and is not restored |
+| W2 (reconstructed; on `recovery/organic-world-nov-2026`) | `a46b428` — the original `de0b1b1` was lost unpushed and is not restored |
+| M13.1 (reconstructed; on `recovery/organic-world-nov-2026`) | `277f2dd` — the original `d1bc986` was lost unpushed and is not restored |
+| Documentation reconciliation (reconstructed; on `recovery/organic-world-nov-2026`) | `b335be8` — the original `d59093b` was lost unpushed and is not restored |
+| M14.1 (on `recovery/organic-world-nov-2026`) | `3d6bdc9` — its first commit; the first implementation was lost uncommitted |
+| P0.3 — pre-playtest fix for M01.6 (on `recovery/organic-world-nov-2026`) | `2b9f92b` |
 
 ## 16. Current position
-- **Current phase:** 04 — Inventory. M04.0 (save versioning, P-01 → D-17) M04.1 (item definitions + item store), M04.2 (seeds and basket held as items; save v2) M04.3 (Inventory autoload, collectibles from discoveries; save v3) M04.4 (seed picker and basket as filtered views) and M04.5 (Inventory screen) implemented (`[~]`, runtime test pending); Phase 04 is complete in code. Phase 05: M05.1 (Wallet + ledger, save v4) M05.2 (repeat-reward protection, save v5) M05.3 (reward rules as data, once-ever discoveries) M05.4 (economy configuration) M05.5 (points and coins independent, D-24) and M05.6 (economy simulation, model only) implemented (`[~]`); Phase 05 is complete in code. Phase 06: M06.2 (selling produce for coins, O-01 → D-25; `Market` autoload) implemented (`[~]`; desktop runtime verified on Godot 4.7.2, Android pending); M06.3 (UI surfaces and HUD, D-26) implemented and verified statically (`[~]`, runtime layout check pending); M06.4 (farm milestones through one reward path, D-27) implemented and verified statically (`[~]`, runtime regression pending); M06.5 (farming frozen: ARCHITECTURE §8 boundary + checker contracts, no code change) completed `[x]`. Phase 06 is complete in code: M06.1 closed out `[~]` (achieved by M04.2–M04.3; device farm loop pending). Phase 07: M07.1 (vertical slice layout plan) approved by the developer `[x]`; M07.2 (the approved layout's placeholders placed in the Meadow) and M07.3 (slice navigation and bounds: camera arm, house carve, world rim, pond edge — O-07 → D-28, D-29) implemented and verified at runtime on desktop (`[~]`, Android pending); M07.4 (landscape orientation, D-30) implemented and verified on desktop (`[~]`, Android pending); M07.4a (landscape pass: Collection, Journal, Daily on the shared theme) implemented and verified on desktop (`[~]`, Android pending); M07.4b (SeedPicker landscape pass — no screen left on the old theme) implemented and verified on desktop (`[~]`, Android pending). Phase 08: M08.1 (area transition architecture and the house door — GameArea, AreaRouter, areas as data, AreaDoor ENTER/EXIT, the Meadow parked indoors, the fade; O-11 → D-31, O-12 → D-32, D-33–D-35) implemented and verified on desktop (`[~]`, Android pending); M08.2 (the furnished home interior — non-interactive placeholder furniture, HomeSlot markers, warm light; the low wall's collider fixed so taps reach the south of the room) implemented and verified on desktop (`[~]`, Android pending); M08.2a (the route stall near (-6, 1.4) and the mound stalls fixed in the navigation settings; O-15 recorded) implemented and verified on desktop (`[~]`, Android pending); M08.3 (the NPC framework — one placeholder villager at the NPC spot, a small wander, solid, TALK = 10 and one greeting in the speech panel; D-36) implemented and verified on desktop (`[~]`, Android pending); M08.4 (minimal data dialogue — a three-line conversation from `data/dialogues/` in the extended speech panel, Next/Goodbye, `conversation_ended` as the relationships hook; D-37) implemented and verified on desktop (`[~]`, Android pending); M08.5 (relationships — friendship per NPC id in the `Relationships` autoload, +1 for a completed conversation once a day, nothing shown; save v6; D-38) implemented and verified on desktop (`[~]`, Android pending); M08.6 (requests — one data-driven request, the villager's 2 River Stones; offer, pending, hand-over with "Give", 20 points once; save v7; D-39) implemented and verified on desktop (`[~]`, Android pending); M08.7 (services — the villager buys 3 River Stones for 6 coins after the request, repeatable, "Sell", `Market.trade()`; save v7; D-40) implemented and verified on desktop (`[~]`, Android pending). Phase 03: M03.1–M03.6 implemented (`[~]`; complete in code; player-facing transitions arrived with M08.1). Phase 02: M02.1–M02.6 implemented (`[~]`; M02.6 is an architecture proof). Phase 01: M01.1–M01.5 implemented (`[~]`; all await the M01.6 playtest). Phase 00's M00.5 still awaits the Godot 4.7.2 open check.
-- **Next milestone:** **M01.6 — Android movement playtest** (PLAYTEST REQUIRED; include M02.1's, M02.3's, M02.4's, M03.1's, M03.2/M03.3's, M03.4's, M03.5's, M03.6's, M04.0–M04.5's, M05.1–M05.5's, M06.2's, M06.3's, M06.4's, M07.2's, M07.3's, M07.4's, M07.4a's, M07.4b's, M08.1's, M08.2's, M08.2a's, M08.3's, M08.4's, M08.5's, M08.6's, M08.7's, M09.1's, M09.2's, M09.3's, M09.4's, M10.3's runtime tests). Next: the Android pass for M07.2/M07.3/M07.4 (landscape); every screen is now on the shared landscape UI; the next step waits for the developer's instruction (the Android pass for M07.2–M07.4b when a device is available). M08.1–M08.7 (and M08.2a) are done in code and on desktop — Phase 08's milestone list is complete in code. Phase 09 (decisions approved): M09.1 (NPC routines — the villager between the pond path and its NpcSpot by time of day; D-41) implemented and verified on desktop (`[~]`, Android pending); M09.2 (saved world time — `WorldClock`, the one clock: day number + fraction, save v8; D-42) implemented and verified on desktop (`[~]`, Android pending); M09.3 (simple weather — Clear and Rain derived from the world time, `WeatherController`, not saved; D-43) implemented and verified on desktop (`[~]`, Android pending); M09.4 (rain beginning startles the five birds through the event layer; D-44) implemented and verified on desktop (`[~]`, Android pending) — Phase 09 complete in code. Phase 10 (Exploration, D-45): M10.1–M10.3 (the Hidden Hollow — a fifth secret found by a clue trail from the Secluded Pond Nook, added as data and scene content only; the once-ever secret reward, no coins or items, save v8) implemented and verified on desktop (`[~]`, Android pending: "Find it on device"). Phase 11 (Five Elements): M11.0 (element definitions and an optional `element_id` on places, items and discoveries — data and schema only, the conservative Earth mapping; D-46) completed and checked (`[x]`, no runtime component); M11.1 (Earth — Nurture; O-09 resolved for Earth by D-47) implemented and verified on desktop (`[~]`, Android pending); M11.2–M11.5 blocked on O-09; B7 base checkpoint committed (`0e31e10`); **next: the developer's review of E1** (with its follow-up: the D-56 occupied-seat fix, Option A, and the floating joystick D-58; desktop-verified, Android pending). **M15.3 — old-save compatibility fixtures** (tooling; v0–v8 real saves from the commits that introduced each format, loaded by today's build in real Godot and in the model) completed and checked, awaiting review; Android testing postponed by the developer, not cancelled. Group E (peaceful places): decisions D-48–D-57 documented and approved (D-53 Great Tree and D-54 wellness remain directions); **E1 — Pond Edge Rest Spot Prototype** (west-side compliant pond location, no layout exception; D-48–D-52, D-55–D-57, D1–D3) implemented and verified on desktop (`[~]`, Android pending; the occupied-seat tap recorded for review).
-- **First runtime gate:** M01.6 — Android movement playtest.
+- **Where things stand (reconciled 2026-10-27; recovered 2026-11-01 on `recovery/organic-world-nov-2026` from `5e5fd81`; committed and pushed 2026-11-03):**
+  - **Implemented and committed.** On `main` (up to `3f2cfaf`): Phases 00–10 in code, M11.0 and M11.1 (Earth —
+    Nurture), E1, M14.1a (Wildlife Journal) and M15.2–M15.4 (state registry, old-save fixtures, save reliability). On
+    `prototype/organic-world` only (not merged into `main`): Rest Mode R1–R4 (`96003fa`, D-62), the organic art B0
+    (`c0d1670`) and B0.1 (`72abe46`, `7e4cd73`), W1 (`ca9b3b0`), T1 (`086175a`) and the A0 blueprint and design lock with
+    D-64–D-66 (documentation only).
+  - **Reconstructed, committed and pushed (2026-11-03) — on `recovery/organic-world-nov-2026` only** (not merged into
+    `prototype/organic-world` or `main`). The local commits made after `5e5fd81` — `45ba202` (D-67), `766ca6f` (T2,
+    D-68), `de0b1b1` (W2, D-69), `d1bc986` (M13.1, D-70) and `d59093b` (the documentation reconciliation) — were lost
+    unpushed with their working container. They were reconstructed from the surviving session record (2026-11-01) and
+    committed as new commits, in the same order: `5d065b1` (D-67, a reconstructed prerequisite record; its original date
+    unrecoverable), `88ae625` (T2 Android export readiness), `a46b428` (W2 wildlife in the rain), `277f2dd` (M13.1 one
+    progression path) and `b335be8` (the documentation reconciliation); the original commit objects are not restored.
+    M14.1 player memories (derived only, D-71, with the final review corrections), whose first implementation was lost
+    uncommitted, followed as `3d6bdc9`.
+  - **Automated validation passed; device acceptance pending.** Every `[~]` milestone — the Device Playtest Pack lists
+    65 milestones (with the M01.6 gate and B0/B0.1) that owe a device test, among them W2 (S3.12), M13.1 (S3.2,
+    S3.5, S4.1, S4.2) and M14.1 (S3.13, S4.1, S4.2) — plus the PC and Android visual reviews of B0, B0.1 and W1 and Rest Mode's licensed ambience and
+    listening validation. *Update 2026-12-02:* the first exported build (`4c81035`) has been tested on an Android phone. The results are recorded under M01.6 and Phase 16; no `[~]` milestone has moved.
+  - **Blocked.** M01.6 on its remaining device results (§7). Stage A (A1–A4): the Phase 16 gate is satisfied (2026-12-02), and each step now waits on its own approval; A3 and the Great Tree also on the OD-9 cultural review (D-67, a reconstructed prerequisite;
+    outstanding) and their own approval; M13.2 on O-04; M11.2–M11.5 on O-09; Phase 12 on R-01…R-07; M14.2 on Phases
+    11–12; M15.1's remaining parts on O-04, O-09 and R-01…R-07.
+  - **Not yet designed or implemented.** World changes, elemental progression
+    beyond Earth and Rishi progression (deferred until designed, ARCHITECTURE §11); the open village decisions OD-3 to
+    OD-11 (OD-9's review is a recorded prerequisite for A3, D-67, not a decision).
+- **Next gate:** **M01.6 — Android movement playtest** and the device checks owed by every `[~]` milestone, run as the
+  short sessions of `docs/PLAYTEST_PACK.md` (S0–S7; several sittings), on an **exported** Godot 4.7.x Android build for
+  final acceptance (§7; editor-on-phone runs are preliminary only). The developer's results decide each `[~]` → `[x]`
+  and the default movement mode (O-06). The project has never been exported: the first export needs a PC with Godot
+  4.7.x, its export templates and the Android SDK.
+- **Also pending:** W1 and B0/B0.1 PC and Android visual review; Rest Mode's licensed ambience, listening validation and
+  Android acceptance; W2's Android acceptance (S3.12); M13.1's device regression (S3.2, S3.5, S4.1, S4.2); M14.1's device acceptance (S3.13, S4.1,
+  S4.2); the P0.3 discovery fix's device check (M01.6: S0.4, S1.1, S1.4).
+- **Phase 16 satisfied (2026-12-02):** Stage A may proceed one separately approved step at a time (A1 first). The Great Tree (D-53) and the
+  waterfall stay future work.
+- **Recorded progress before T1 (kept as written):**
+  - **Current phase:** 04 — Inventory. M04.0 (save versioning, P-01 → D-17) M04.1 (item definitions + item store), M04.2 (seeds and basket held as items; save v2) M04.3 (Inventory autoload, collectibles from discoveries; save v3) M04.4 (seed picker and basket as filtered views) and M04.5 (Inventory screen) implemented (`[~]`, runtime test pending); Phase 04 is complete in code. Phase 05: M05.1 (Wallet + ledger, save v4) M05.2 (repeat-reward protection, save v5) M05.3 (reward rules as data, once-ever discoveries) M05.4 (economy configuration) M05.5 (points and coins independent, D-24) and M05.6 (economy simulation, model only) implemented (`[~]`); Phase 05 is complete in code. Phase 06: M06.2 (selling produce for coins, O-01 → D-25; `Market` autoload) implemented (`[~]`; desktop runtime verified on Godot 4.7.2, Android pending); M06.3 (UI surfaces and HUD, D-26) implemented and verified statically (`[~]`, runtime layout check pending); M06.4 (farm milestones through one reward path, D-27) implemented and verified statically (`[~]`, runtime regression pending); M06.5 (farming frozen: ARCHITECTURE §8 boundary + checker contracts, no code change) completed `[x]`. Phase 06 is complete in code: M06.1 closed out `[~]` (achieved by M04.2–M04.3; device farm loop pending). Phase 07: M07.1 (vertical slice layout plan) approved by the developer `[x]`; M07.2 (the approved layout's placeholders placed in the Meadow) and M07.3 (slice navigation and bounds: camera arm, house carve, world rim, pond edge — O-07 → D-28, D-29) implemented and verified at runtime on desktop (`[~]`, Android pending); M07.4 (landscape orientation, D-30) implemented and verified on desktop (`[~]`, Android pending); M07.4a (landscape pass: Collection, Journal, Daily on the shared theme) implemented and verified on desktop (`[~]`, Android pending); M07.4b (SeedPicker landscape pass — no screen left on the old theme) implemented and verified on desktop (`[~]`, Android pending). Phase 08: M08.1 (area transition architecture and the house door — GameArea, AreaRouter, areas as data, AreaDoor ENTER/EXIT, the Meadow parked indoors, the fade; O-11 → D-31, O-12 → D-32, D-33–D-35) implemented and verified on desktop (`[~]`, Android pending); M08.2 (the furnished home interior — non-interactive placeholder furniture, HomeSlot markers, warm light; the low wall's collider fixed so taps reach the south of the room) implemented and verified on desktop (`[~]`, Android pending); M08.2a (the route stall near (-6, 1.4) and the mound stalls fixed in the navigation settings; O-15 recorded) implemented and verified on desktop (`[~]`, Android pending); M08.3 (the NPC framework — one placeholder villager at the NPC spot, a small wander, solid, TALK = 10 and one greeting in the speech panel; D-36) implemented and verified on desktop (`[~]`, Android pending); M08.4 (minimal data dialogue — a three-line conversation from `data/dialogues/` in the extended speech panel, Next/Goodbye, `conversation_ended` as the relationships hook; D-37) implemented and verified on desktop (`[~]`, Android pending); M08.5 (relationships — friendship per NPC id in the `Relationships` autoload, +1 for a completed conversation once a day, nothing shown; save v6; D-38) implemented and verified on desktop (`[~]`, Android pending); M08.6 (requests — one data-driven request, the villager's 2 River Stones; offer, pending, hand-over with "Give", 20 points once; save v7; D-39) implemented and verified on desktop (`[~]`, Android pending); M08.7 (services — the villager buys 3 River Stones for 6 coins after the request, repeatable, "Sell", `Market.trade()`; save v7; D-40) implemented and verified on desktop (`[~]`, Android pending). Phase 03: M03.1–M03.6 implemented (`[~]`; complete in code; player-facing transitions arrived with M08.1). Phase 02: M02.1–M02.6 implemented (`[~]`; M02.6 is an architecture proof). Phase 01: M01.1–M01.5 implemented (`[~]`; all await the M01.6 playtest). Phase 00's M00.5 still awaits the Godot 4.7.2 open check.
+  - **Next milestone:** **M01.6 — Android movement playtest** (PLAYTEST REQUIRED; include M02.1's, M02.3's, M02.4's, M03.1's, M03.2/M03.3's, M03.4's, M03.5's, M03.6's, M04.0–M04.5's, M05.1–M05.5's, M06.2's, M06.3's, M06.4's, M07.2's, M07.3's, M07.4's, M07.4a's, M07.4b's, M08.1's, M08.2's, M08.2a's, M08.3's, M08.4's, M08.5's, M08.6's, M08.7's, M09.1's, M09.2's, M09.3's, M09.4's, M10.3's runtime tests). Next: the Android pass for M07.2/M07.3/M07.4 (landscape); every screen is now on the shared landscape UI; the next step waits for the developer's instruction (the Android pass for M07.2–M07.4b when a device is available). M08.1–M08.7 (and M08.2a) are done in code and on desktop — Phase 08's milestone list is complete in code. Phase 09 (decisions approved): M09.1 (NPC routines — the villager between the pond path and its NpcSpot by time of day; D-41) implemented and verified on desktop (`[~]`, Android pending); M09.2 (saved world time — `WorldClock`, the one clock: day number + fraction, save v8; D-42) implemented and verified on desktop (`[~]`, Android pending); M09.3 (simple weather — Clear and Rain derived from the world time, `WeatherController`, not saved; D-43) implemented and verified on desktop (`[~]`, Android pending); M09.4 (rain beginning startles the five birds through the event layer; D-44) implemented and verified on desktop (`[~]`, Android pending) — Phase 09 complete in code. Phase 10 (Exploration, D-45): M10.1–M10.3 (the Hidden Hollow — a fifth secret found by a clue trail from the Secluded Pond Nook, added as data and scene content only; the once-ever secret reward, no coins or items, save v8) implemented and verified on desktop (`[~]`, Android pending: "Find it on device"). Phase 11 (Five Elements): M11.0 (element definitions and an optional `element_id` on places, items and discoveries — data and schema only, the conservative Earth mapping; D-46) completed and checked (`[x]`, no runtime component); M11.1 (Earth — Nurture; O-09 resolved for Earth by D-47) implemented and verified on desktop (`[~]`, Android pending); M11.2–M11.5 blocked on O-09; B7 base checkpoint committed (`0e31e10`); **next: the developer's review of E1** (with its follow-up: the D-56 occupied-seat fix, Option A, and the floating joystick D-58; desktop-verified, Android pending). **M15.3 — old-save compatibility fixtures** (tooling; v0–v8 real saves from the commits that introduced each format, loaded by today's build in real Godot and in the model) completed and checked, awaiting review; Android testing postponed by the developer, not cancelled. Group E (peaceful places): decisions D-48–D-57 documented and approved (D-53 Great Tree and D-54 wellness remain directions); **E1 — Pond Edge Rest Spot Prototype** (west-side compliant pond location, no layout exception; D-48–D-52, D-55–D-57, D1–D3) implemented and verified on desktop (`[~]`, Android pending; the occupied-seat tap recorded for review).
+  - **First runtime gate:** M01.6 — Android movement playtest.

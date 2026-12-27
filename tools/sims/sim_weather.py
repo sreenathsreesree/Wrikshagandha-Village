@@ -188,7 +188,7 @@ def mutate(name):
     elif name == "day1_not_clear": rep("wctl", "\tif day <= schedule.always_clear_days:\n\t\treturn false\n", "")
     elif name == "accumulated_intensity": rep("wctl", "\t_rain_intensity = rain_intensity_at(day, fraction)\n", "\t_rain_intensity = move_toward(_rain_intensity, rain_intensity_at(day, fraction), 0.05)\n")
     elif name == "event_on_load": rep("wctl", "\tif not first:\n\t\tweather_changed.emit(weather)", "\tweather_changed.emit(weather)")
-    elif name == "lighting_frame_behind": rep("ws", "\tweather_controller.apply_time(WorldClock.get_day(), fraction)\n\ttime_of_day.time_updated.emit(fraction)\n", "\ttime_of_day.time_updated.emit(fraction)\n\tweather_controller.apply_time(WorldClock.get_day(), fraction)\n")
+    elif name == "lighting_frame_behind": rep("ws", "\tweather_controller.apply_time(WorldClock.get_day(), WorldClock.get_fraction())\n\ttime_of_day.time_updated.emit(fraction)\n", "\ttime_of_day.time_updated.emit(fraction)\n\tweather_controller.apply_time(WorldClock.get_day(), WorldClock.get_fraction())\n")
     return s
 
 REAL = build(SOURCES)

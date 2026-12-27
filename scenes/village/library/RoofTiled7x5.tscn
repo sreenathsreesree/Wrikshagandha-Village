@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/roof_tiled_7x5.res" id="1_ct8tp"]
+
+[node name="RoofTiled7x5" type="Node3D" unique_id=1606387395]
+metadata/uses = "tiled roof for a 6 x 3.5 m building, 7.2 x 4.84 m: one flat face to a slope, tiles only painted; stands at eave height"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=2134831826]
+mesh = ExtResource("1_ct8tp")

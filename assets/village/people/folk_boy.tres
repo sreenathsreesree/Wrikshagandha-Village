@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_character.gdshader" id="1_mx11d"]
+[ext_resource type="Texture2D" path="res://assets/village/people/hero_cloth_form.png" id="2_ee8d7"]
+[ext_resource type="Texture2D" path="res://assets/village/people/folk_boy.png" id="3_tixgk"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_mx11d")
+shader_parameter/paint = ExtResource("3_tixgk")
+shader_parameter/form = ExtResource("2_ee8d7")
+shader_parameter/sharp = null
+shader_parameter/shade = null
+shader_parameter/rim_strength = null

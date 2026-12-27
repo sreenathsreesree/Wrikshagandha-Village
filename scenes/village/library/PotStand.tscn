@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/pot_stand.res" id="1_43g74"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_at00g"]
+size = Vector3(0.66, 0.72, 2.36)
+
+[node name="PotStand" type="Node3D" unique_id=1533986228]
+metadata/uses = "stone stand for water pots, 2.3 m along z"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1332815154]
+mesh = ExtResource("1_43g74")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1238030386]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=1395572690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+shape = SubResource("BoxShape3D_at00g")

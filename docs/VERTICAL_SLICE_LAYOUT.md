@@ -136,13 +136,45 @@ A top-level `EarthPrototype` node (outside the existing-world digest) holds the 
 
 A top-level `PeacefulPlaces` node (outside the existing-world digest) holds the one `RestSpot`, `PondRestSpot`, at (4.3, -12.12) with a yaw of -118.7°: open ground on the pond's west side, 6.50 m from the pond centre (2.9 m from the water), facing the pond. It is the nearest cell to the pond that keeps every clearance rule with a 0.30 m margin (pond 4.2 m solid, Reed4 2.9 m, Reed3 3.35 m, Rock4 3.88 m; 3.48 m from the path). The camera-facing south side has no compliant cell (the best fell 0.10–0.13 m short), so no layout exception was taken. The seat has no collider, so the navigation mesh is unchanged; its `SeatPoint` is the spot itself.
 
+## Living Pond Edge (W1, D-63)
+
+A top-level `PondEdge` node (outside the existing-world digest, `89878544adee7640` unchanged) instances
+`scenes/world/PondEdge.tscn` exactly on the pond (10, 0, -9): the shoreline ring, the merged shore stones and
+ground-cover tufts, three reeds and three lily pads — visual only, no collider, no navigation membership, no script.
+The scene digest moved deliberately (`74b798c48a19466b` → `d2a642d51add3a9c`: the one `PondEdge` node).
+`sim_slice_layout.py` checks the dressing in the pond's frame: the shore's inner line inside the water's rim and clear
+of the in-pond discoveries; everything taller than 0.12 m on the north half and 1.4 m from the line between the Pond
+Rest Spot and the pond centre (the seated view stays open), the southern stones at or under 0.12 m; nothing on a path
+patch; 0.5 m from existing objects, 0.8 m from discoveries and clues; lily pads inside the shore's inner line.
+
+## Village Square props (2026-12-03)
+
+A top-level `VillageSquare` node (outside the existing-world digest, `c57d76a424b65794` unchanged; each prop's carving obstacle,
+not its colliders, is in the terrain's navigation source group) holds the first two village props on the Stage A terrain's levelled Village Square site:
+`VillageWell` at (-40.5, -4) and `VillageBench` 3.6 m east of it at (-36.9, -4), turned -90° to face the well (both at
+the site's ground height, 0.05 m). Each is a reusable scene (`scenes/world/props/VillageWell.tscn`, `VillageBench.tscn`):
+the uploaded model, kept byte for byte, simple colliders and a carving `NavigationObstacle3D`; the bench also holds a `RestSpot`, so it is a seat. They stand far from every
+existing Meadow placement. The scene digest moved deliberately (`cb5105e09a835c4b` → `088054834d33b308`).
+
 ## Machine-readable plan
 
 ```slice-layout
-# existing Meadow (every node outside VerticalSlice, WorldRim, NpcRoutine, WeatherEvents, HiddenPlaces, EarthPrototype and PeacefulPlaces) — unchanged by M07.2, M07.3, M09.1, M09.4, M10, M11.1 and E1
-digest 89878544adee7640
-# the whole Meadow, VerticalSlice (M07.2, M08.1's house_door entry, M08.3's villager at the NPC spot), WorldRim (M07.3), NpcRoutine (M09.1), WeatherEvents (M09.4), HiddenPlaces (M10), EarthPrototype (M11.1) and PeacefulPlaces (E1) included
-scene_digest 74b798c48a19466b
+# existing Meadow (every node outside VerticalSlice, WorldRim, NpcRoutine, WeatherEvents, HiddenPlaces, EarthPrototype, PeacefulPlaces and PondEdge) — unchanged by M07.2, M07.3, M09.1, M09.4, M10, M11.1, E1 and W1
+# A1 Task 1 (developer-approved, 2026-12-02): re-recorded (was 89878544adee7640). Only two rows changed: CameraBounds
+# (now at (-16, 0, 0), 96 x 64) and the ground collider (now at (-16, -0.1, 0)) — the Stage A ground x -64 … 32. No other node moved.
+# Stage A natural terrain (2026-12-02): re-recorded (was 089f5000b45f77a2). The ground collider is now the terrain's height
+# map at (-16, 0, 0) (was the box at y -0.1) and the TerrainNavigation region was added; Ground now carries a group, which
+# this parser's node pattern skips (as it always skipped the grouped Meadow root) — it has no transform of its own.
+# Village Terrain package (2026-12-02): re-recorded (was 73e703a5c7c67af7) — one row added: the terrain's water and pond
+# core instance (Terrain/Ground/StageAWater, at the origin). No other node moved.
+digest c57d76a424b65794
+# the whole Meadow, VerticalSlice (M07.2, M08.1's house_door entry, M08.3's villager at the NPC spot), WorldRim (M07.3), NpcRoutine (M09.1), WeatherEvents (M09.4), HiddenPlaces (M10), EarthPrototype (M11.1), PeacefulPlaces (E1) and PondEdge (W1) included
+# A1 Task 1 (2026-12-02): re-recorded (was d2a642d51add3a9c) — the two rows above plus the WorldRim North, South and West walls.
+# Stage A natural terrain (2026-12-02): re-recorded (was 268369e7b2bb4578) — the rows above, plus the WorldRim walls raised to
+# 6 m (centres at y 3; the terrain reaches ~4 m at the edges) and WorldRim's group.
+# Village Terrain package (2026-12-02): re-recorded (was a4ade4ae9ac598c3) — the row above, plus the WorldRim walls raised to
+# 10 m (centres at y 5; the package's plateaus reach 7.2 m at the edges).
+scene_digest 088054834d33b308
 # M09.1 (D-41): the villager's routine spots — dawn/evening/night at home (the NPC spot), morning/afternoon by the pond path
 routine_spot villager_home -19.5 2.2
 routine_spot villager_pond 4.0 -7.0

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_grass.gdshader" id="1_pwsi5"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_3uke2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_pwsi5")
+shader_parameter/brush = ExtResource("2_3uke2")
+shader_parameter/far_tone = Color(0.52, 0.62, 0.3, 1)
+shader_parameter/fade_begin = 17.0
+shader_parameter/fade_end = 24.0

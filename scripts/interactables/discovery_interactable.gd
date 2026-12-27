@@ -29,11 +29,23 @@ const DEFAULT_WINDUP := {"scale": Vector3(1.05, 1.15, 1.05), "lift": 0.06}
 
 const WINDUP_DURATION := 0.09
 
+## The smallest scale this discovery (a physics Area3D) is ever given — the
+## start of the spawn grow and the end of the collect shrink. Godot's physics
+## inverts every collision object's transform, and an exactly zero scale
+## can't be inverted (it logs "det == 0" each time); a thousandth of full
+## size is not visible, so both animations look as they did from and to zero.
+const MIN_AREA_SCALE := Vector3(0.001, 0.001, 0.001)
+
 signal harvested(discovery_id: String)
 
 @export var discovery_id: String = ""
 
 var _definition: DiscoveryDefinition
+## True from the start of a successful one-shot collect until the object is
+## freed (P0.1): it refuses every further interact() while it animates away,
+## whoever calls it — the availability switch-off in _play_harvest_feedback()
+## only takes effect at the end of the frame.
+var _collecting: bool = false
 
 func _ready() -> void:
 	_definition = DiscoveryDatabase.get_definition(discovery_id)
@@ -44,16 +56,23 @@ func _ready() -> void:
 		indicator.set_rarity(_definition.rarity)
 
 func interact() -> bool:
+	if _collecting:
+		return false
 	if discovery_id == "":
 		push_warning("Interactable: no discovery_id set on %s" % name)
 		return false
+	# A one-shot object is spoken for before anything else runs, so even a
+	# call from inside discover()'s or harvested's own signals is refused.
+	_collecting = remove_on_harvest
 	var success := DiscoveryManager.discover(discovery_id)
-	if success:
-		harvested.emit(discovery_id)
-		if remove_on_harvest:
-			await _play_harvest_feedback()
-			queue_free()
-	return success
+	if not success:
+		_collecting = false
+		return false
+	harvested.emit(discovery_id)
+	if remove_on_harvest:
+		await _play_harvest_feedback()
+		queue_free()
+	return true
 
 ## Collecting is what interact() does, and it succeeds exactly when the
 ## discovery's definition exists (see DiscoveryManager.discover()).
@@ -70,7 +89,7 @@ func get_interaction_metadata() -> Dictionary:
 ## a small scale-up plus a brief glow on the shared indicator, then back to
 ## normal. Existing discovery logic is untouched; this is presentation only.
 func play_spawn_animation() -> void:
-	scale = Vector3.ZERO
+	scale = MIN_AREA_SCALE
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE, 0.35) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -95,7 +114,12 @@ func _hide_indicator(indicator: DiscoveryIndicator) -> void:
 ## pop -> burst/particles/sound -> shrink away. Kept fast throughout — the
 ## windup is under a tenth of a second — so it never feels slow on mobile.
 func _play_harvest_feedback() -> void:
-	monitorable = false
+	# Unavailable (monitorable off) for the rest of its life — deferred,
+	# because a walk-to-collect runs inside the InteractionZone's area_entered
+	# signal, where Godot blocks a direct monitorable write ("Function blocked
+	# during in/out signal") and the object would stay tappable. _collecting
+	# covers the frame until the deferred write lands.
+	set_deferred("monitorable", false)
 	await _play_category_windup()
 	_play_collected_burst()
 	_spawn_harvest_particles()
@@ -103,7 +127,7 @@ func _play_harvest_feedback() -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE * 1.25, 0.1) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(self, "scale", Vector3.ZERO, 0.2) \
+	tween.tween_property(self, "scale", MIN_AREA_SCALE, 0.2) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	await tween.finished
 
@@ -142,7 +166,7 @@ func _play_collected_burst() -> void:
 
 ## A handful of small glowing dots scattering outward — the "small
 ## particles" moment. Spawned as a sibling (not a child of self) so it
-## isn't squashed by this node's own shrink-to-zero tween.
+## isn't squashed by this node's own shrink-away tween.
 func _spawn_harvest_particles() -> void:
 	var parent := get_parent()
 	if parent == null:

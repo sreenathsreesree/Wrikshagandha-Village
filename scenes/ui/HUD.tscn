@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/VirtualJoystick.tscn" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/BasketScreen.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/InventoryScreen.tscn" id="8"]
 [ext_resource type="Theme" path="res://scenes/ui/wriksha_theme.tres" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/ui/OptionsScreen.tscn" id="11"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -92,6 +93,13 @@ theme_type_variation = &"HudButton"
 text = "🕹"
 tooltip_text = "Movement"
 
+[node name="OptionsButton" type="Button" parent="TopArea/TopColumn/TopBar/MenuButtons"]
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+theme_type_variation = &"HudButton"
+text = "⚙"
+tooltip_text = "Options"
+
 [node name="NotificationRoot" type="VBoxContainer" parent="TopArea/TopColumn"]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -104,6 +112,13 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 
 [node name="Joystick" parent="MobileControls" instance=ExtResource("2")]
+
+[node name="CameraJoystick" parent="MobileControls" instance=ExtResource("2")]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_right = 0.0
+camera_stick = true
 
 [node name="ScreenButtons" type="VBoxContainer" parent="."]
 anchors_preset = 3
@@ -138,6 +153,40 @@ theme_override_font_sizes/font_size = 64
 text = "🎒"
 tooltip_text = "Inventory"
 
+[node name="StandUpButton" type="Button" parent="."]
+visible = false
+custom_minimum_size = Vector2(280, 144)
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -168.0
+offset_right = 304.0
+offset_bottom = -24.0
+grow_vertical = 0
+theme = ExtResource("9")
+theme_type_variation = &"HudButton"
+theme_override_font_sizes/font_size = 44
+text = "Stand Up"
+tooltip_text = "Stand up"
+
+[node name="MuteButton" type="Button" parent="."]
+visible = false
+custom_minimum_size = Vector2(144, 144)
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 324.0
+offset_top = -168.0
+offset_right = 468.0
+offset_bottom = -24.0
+grow_vertical = 0
+theme = ExtResource("9")
+theme_type_variation = &"HudButton"
+theme_override_font_sizes/font_size = 64
+text = "🔊"
+tooltip_text = "Mute the ambience"
+
 [node name="SeedPicker" parent="." instance=ExtResource("6")]
 
 [node name="SpeechPanel" parent="." instance=ExtResource("10")]
@@ -151,3 +200,5 @@ tooltip_text = "Inventory"
 [node name="BasketScreen" parent="." instance=ExtResource("7")]
 
 [node name="InventoryScreen" parent="." instance=ExtResource("8")]
+
+[node name="OptionsScreen" parent="." instance=ExtResource("11")]

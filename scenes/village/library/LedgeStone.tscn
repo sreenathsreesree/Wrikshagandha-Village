@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/ledge_stone.res" id="1_ye2jm"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lroeg"]
+size = Vector3(1.9, 0.435, 0.48)
+
+[node name="LedgeStone" type="Node3D" unique_id=86111122]
+metadata/uses = "stone ledge to sit on, 1.9 m along x, seat at 0.435 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1329852497]
+mesh = ExtResource("1_ye2jm")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=303641187]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=253617908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2175, 0)
+shape = SubResource("BoxShape3D_lroeg")

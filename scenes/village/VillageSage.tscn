@@ -1,0 +1,63 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/village/village_sage.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/npc/npc_talk.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/village/village_prompt_offer.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/village/people/SageModel.tscn" id="4"]
+[ext_resource type="AnimationLibrary" path="res://assets/village/people/sage_animations.res" id="5"]
+[ext_resource type="Resource" path="res://data/npcs/sage.tres" id="6"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_welcome.tres" id="7"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_morning_1.tres" id="m1"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_morning_2.tres" id="m2"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_day_1.tres" id="d1"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_day_2.tres" id="d2"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_evening_1.tres" id="e1"]
+[ext_resource type="Resource" path="res://data/dialogues/sage_night_1.tres" id="n1"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.4
+height = 1.0
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_talk"]
+radius = 0.75
+
+[node name="Sage" type="CharacterBody3D" node_paths=PackedStringArray("model")]
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("1")
+model = NodePath("Visual/Model")
+clips = ExtResource("5")
+welcome = ExtResource("7")
+talk_by_phase = {
+"afternoon": [ExtResource("d1"), ExtResource("d2")],
+"dawn": [ExtResource("m1")],
+"evening": [ExtResource("e1"), ExtResource("d2")],
+"morning": [ExtResource("m1"), ExtResource("m2"), ExtResource("d1")],
+"night": [ExtResource("n1")]
+}
+definition = ExtResource("6")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Model" parent="Visual" instance=ExtResource("4")]
+
+[node name="NpcTalk" type="Area3D" parent="."]
+position = Vector3(0, 0, 0.6)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NpcTalk"]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("SphereShape3D_talk")
+
+[node name="Words" type="Node" parent="NpcTalk"]
+script = ExtResource("3")
+words = "Talk"
+height = 1.5

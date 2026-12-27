@@ -29,8 +29,13 @@ ZMIN, ZMAX = _const(CAM, "ZOOM_MIN_DISTANCE"), _const(CAM, "ZOOM_MAX_DISTANCE")
 START = float(re.search(r"spring_length = ([0-9.]+)", _src("scenes", "camera", "FollowCamera.tscn")).group(1))
 STEP, TAP_MOVE, TAP_MSEC = _const(IM, "WHEEL_ZOOM_STEP"), _const(IM, "TAP_MAX_MOVE"), _const(IM, "TAP_MAX_MSEC")
 assert 0 < ZMIN < START < ZMAX and STEP > 1.0
-assert "_spring_arm.spring_length = clampf(distance, ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE)" in _body(CAM, "set_zoom_distance")
-assert "set_zoom_distance(_spring_arm.spring_length * factor)" in _body(CAM, "zoom_by")
+# Standing (no settle transaction) the zoom is clamped to [ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE] and the arm is the
+# zoom (seated collision holds nothing while standing); the seated range is sim_rest_spot.py's.
+assert "var nearest := minf(ZOOM_MIN_DISTANCE, _settle_zoom_range.x) if _settle_active else ZOOM_MIN_DISTANCE" in _body(CAM, "set_zoom_distance")
+assert "_zoom_distance = clampf(distance, nearest, ZOOM_MAX_DISTANCE)" in _body(CAM, "set_zoom_distance")
+assert "_spring_arm.spring_length = minf(_zoom_distance, _clear_distance)" in _body(CAM, "_apply_arm_length")
+assert re.search(r"if not _settle_active:\s*if _clear_distance != INF:\s*_clear_distance = INF", _body(CAM, "_update_collision"))
+assert "set_zoom_distance(_zoom_distance * factor)" in _body(CAM, "zoom_by")
 UI = _body(IM, "_unhandled_input")
 assert UI.find("_track_touch(") < UI.find("if _world_touches.size() >= 2:") < UI.find("_tap_starts.clear()") < UI.find("_track_tap(touch.index")
 assert "zoom_requested.emit(1.0 / WHEEL_ZOOM_STEP if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else WHEEL_ZOOM_STEP)" in UI

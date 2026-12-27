@@ -8,7 +8,7 @@ class_name GameHUD
 ##
 ## Layout (M06.3, D-26): a top bar anchored to the top edge that sizes to its
 ## content (never stretched) — the ✿ points pill first, the discovery count,
-## then the secondary screens (📚 📖 ⭐ 🕹); notifications flow just below
+## then the secondary screens (📚 📖 ⭐ 🕹 ⚙); notifications flow just below
 ## it; the Basket and Inventory sit in the bottom-right thumb zone. Both
 ## clusters keep clear of notches through the display's safe area.
 ##
@@ -16,6 +16,13 @@ class_name GameHUD
 ## every size keeps its physical size); the joystick in the bottom-left
 ## thumb zone also keeps clear of side cut-outs and the gesture bar, and so
 ## does every modal sheet (M07.4a) and the seed picker (M07.4b).
+##
+## Rest Mode (D-62, R1): while the player is seated Main shows the Stand Up
+## button in the bottom-left thumb zone (where the joystick was) and hides
+## the joystick; the button only asks — stand_up_requested — and Main stands
+## the player. The joystick comes back when Main says the camera has fully
+## restored. Beside it (R4) a mute toggle silences the seated ambience for the
+## session (AmbientAudioManager; never saved), shown only while seated.
 
 const DiscoveryNotificationScene := preload("res://scenes/ui/DiscoveryNotification.tscn")
 ## A seed that introduces a new crop is shown a beat after the discovery
@@ -25,6 +32,9 @@ const NEW_CROP_CARD_DELAY := 1.1
 const EDGE_MARGIN := 24.0
 ## Quiet HUD while seated (D-50, D-56, D2): how long the fade takes.
 const QUIET_FADE_SECONDS := 0.4
+
+## The Stand Up button was pressed (D-62); Main stands the player.
+signal stand_up_requested
 
 @onready var top_area: MarginContainer = $TopArea
 @onready var top_bar: Control = $TopArea/TopColumn/TopBar
@@ -36,10 +46,13 @@ const QUIET_FADE_SECONDS := 0.4
 @onready var journal_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/JournalButton
 @onready var daily_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/DailyButton
 @onready var movement_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/MovementButton
+@onready var options_button: Button = $TopArea/TopColumn/TopBar/MenuButtons/OptionsButton
 @onready var screen_buttons: Control = $ScreenButtons
 @onready var basket_button: Button = $ScreenButtons/BasketButton
 @onready var inventory_button: Button = $ScreenButtons/InventoryButton
 @onready var mobile_controls: Control = $MobileControls
+@onready var stand_up_button: Button = $StandUpButton
+@onready var mute_button: Button = $MuteButton
 @onready var joystick: Control = $MobileControls/Joystick
 @onready var seed_picker: Control = $SeedPicker
 @onready var speech_panel: Control = $SpeechPanel
@@ -49,10 +62,13 @@ const QUIET_FADE_SECONDS := 0.4
 @onready var daily_screen: DailyDiscoveryScreen = $DailyDiscoveryScreen
 @onready var basket_screen: BasketScreen = $BasketScreen
 @onready var inventory_screen: InventoryScreen = $InventoryScreen
+@onready var options_screen: OptionsScreen = $OptionsScreen
 
 ## While quiet: each quieted control's own mouse filter, given back after.
 var _quiet_filters: Dictionary = {}
 var _quiet_tween: Tween
+## The joystick is held hidden by Main (D-62), whatever the movement mode.
+var _movement_control_suppressed: bool = false
 
 func _ready() -> void:
 	PointsManager.points_changed.connect(_on_points_changed)
@@ -82,8 +98,11 @@ func _ready() -> void:
 	daily_button.pressed.connect(daily_screen.open)
 	basket_button.pressed.connect(basket_screen.open)
 	inventory_button.pressed.connect(inventory_screen.open)
+	options_button.pressed.connect(options_screen.open)
 	_update_basket_button()
 	movement_button.pressed.connect(_on_movement_button_pressed)
+	stand_up_button.pressed.connect(_on_stand_up_button_pressed)
+	mute_button.pressed.connect(_on_mute_button_pressed)
 	InputManager.movement_mode_changed.connect(_on_movement_mode_changed)
 	_on_movement_mode_changed(InputManager.movement_mode)
 
@@ -116,6 +135,16 @@ func _apply_safe_area() -> void:
 	top_area.add_theme_constant_override("margin_right", int(EDGE_MARGIN + insets[2]))
 	screen_buttons.offset_right = -(EDGE_MARGIN + insets[2])
 	screen_buttons.offset_bottom = -(EDGE_MARGIN + insets[3])
+	var stand_up_size := Vector2(stand_up_button.offset_right - stand_up_button.offset_left, stand_up_button.offset_bottom - stand_up_button.offset_top)
+	stand_up_button.offset_left = EDGE_MARGIN + insets[0]
+	stand_up_button.offset_right = stand_up_button.offset_left + stand_up_size.x
+	stand_up_button.offset_bottom = -(EDGE_MARGIN + insets[3])
+	stand_up_button.offset_top = stand_up_button.offset_bottom - stand_up_size.y
+	var mute_size := Vector2(mute_button.offset_right - mute_button.offset_left, mute_button.offset_bottom - mute_button.offset_top)
+	mute_button.offset_left = stand_up_button.offset_right + 20.0
+	mute_button.offset_right = mute_button.offset_left + mute_size.x
+	mute_button.offset_bottom = stand_up_button.offset_bottom
+	mute_button.offset_top = mute_button.offset_bottom - mute_size.y
 	# The joystick's touch zone (its own size, its base inset inside it)
 	# moves in by the left and bottom insets only — on a desktop window or a
 	# phone without cut-outs it stays exactly where the scene puts it.
@@ -126,7 +155,7 @@ func _apply_safe_area() -> void:
 	joystick.offset_top = -insets[3] - joystick_size.y
 	# Modal sheets (M07.4a): each keeps its designed margin, and moves in
 	# only as far as a cut-out reaches past it (plus the edge margin).
-	for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen]:
+	for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen, options_screen]:
 		var sheet: Control = screen.get_node("Panel")
 		sheet.offset_left = maxf(insets[0] + EDGE_MARGIN - sheet.anchor_left * canvas_size.x, 0.0)
 		sheet.offset_top = maxf(insets[1] + EDGE_MARGIN - sheet.anchor_top * canvas_size.y, 0.0)
@@ -277,7 +306,7 @@ func _on_movement_button_pressed() -> void:
 
 func _on_movement_mode_changed(_mode: int) -> void:
 	var tap := InputManager.is_tap_to_move()
-	mobile_controls.visible = not tap
+	mobile_controls.visible = not tap and not _movement_control_suppressed
 	movement_button.text = "👆" if tap else "🕹"
 	movement_button.tooltip_text = "Movement: Tap to Move" if tap else "Movement: Joystick"
 
@@ -365,3 +394,34 @@ func set_quiet(quiet: bool) -> void:
 				control.mouse_filter = _quiet_filters[control]
 	if not quiet:
 		_quiet_filters.clear()
+
+## Rest Mode controls (D-62), called by Main: the Stand Up button shows only
+## while seated.
+func set_stand_up_visible(shown: bool) -> void:
+	stand_up_button.visible = shown
+
+## Hides the joystick while seated and until the camera has restored (D-62);
+## un-suppressed, it follows the movement mode again.
+func set_movement_control_suppressed(suppressed: bool) -> void:
+	_movement_control_suppressed = suppressed
+	_on_movement_mode_changed(InputManager.movement_mode)
+
+func _on_stand_up_button_pressed() -> void:
+	AmbientAudioManager.play_ui_feedback()
+	stand_up_requested.emit()
+
+## Rest Mode's mute toggle (D-62 R4), shown by Main only while seated; it
+## shows the session's mute state, which outlasts a single seated spell.
+func set_mute_visible(shown: bool) -> void:
+	mute_button.visible = shown
+	_update_mute_button()
+
+func _on_mute_button_pressed() -> void:
+	AmbientAudioManager.play_ui_feedback()
+	AmbientAudioManager.set_rest_ambience_muted(not AmbientAudioManager.is_rest_ambience_muted())
+	_update_mute_button()
+
+func _update_mute_button() -> void:
+	var muted := AmbientAudioManager.is_rest_ambience_muted()
+	mute_button.text = "🔇" if muted else "🔊"
+	mute_button.tooltip_text = "Ambience muted" if muted else "Mute the ambience"

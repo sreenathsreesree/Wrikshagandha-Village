@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/lotus_open.res" id="1_7qcib"]
+
+[node name="LotusOpen" type="Node3D" unique_id=299852765]
+metadata/uses = "open lotus, 0.3 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=501619923]
+visibility_range_end = 60.0
+mesh = ExtResource("1_7qcib")

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/shutter.res" id="1_kca0y"]
+
+[node name="Shutter" type="Node3D" unique_id=723075887]
+metadata/uses = "closed wooden shutter, 0.62 x 0.86 m, for any wall"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1947598173]
+mesh = ExtResource("1_kca0y")

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "malli_after"
+lines = PackedStringArray("I saw the lamps from here. So you found the right place for it.", "The tree will not thank you. But tomorrow, notice how the shade feels.")

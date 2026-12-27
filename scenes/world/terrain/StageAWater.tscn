@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/organic/materials/stage_a_water.tres" id="1_illan"]
+[ext_resource type="ArrayMesh" path="res://assets/organic/meshes/stage_a_water.res" id="2_mt2px"]
+[ext_resource type="Shape3D" path="res://assets/organic/terrain/stage_a_pond_core.res" id="3_vfwvr"]
+
+[node name="StageAWater" type="Node3D" unique_id=59225620]
+
+[node name="Water" type="MeshInstance3D" parent="." unique_id=1477660835]
+material_override = ExtResource("1_illan")
+cast_shadow = 0
+mesh = ExtResource("2_mt2px")
+
+[node name="PondCore" type="StaticBody3D" parent="." unique_id=876312154]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PondCore" unique_id=1859474025]
+shape = ExtResource("3_vfwvr")
+
+[node name="NavigationObstacle3D" type="NavigationObstacle3D" parent="." unique_id=256443996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.3013828, 0)
+height = 3.2013829
+vertices = PackedVector3Array(-45.041, 0, 5.25, -43.596, 0, 5.732, -42.648, 0, 6.205, -42.205, 0, 6.648, -41.75, 0, 7.559, -41.75, 0, 9.941, -42.205, 0, 10.852, -44.128, 0, 12.774, -46.031, 0, 13.25, -46.441, 0, 13.25, -50.314, 0, 11.314, -50.75, 0, 10.441, -50.75, 0, 9.059, -50.295, 0, 8.148, -48.852, 0, 6.705, -46.904, 0, 5.732, -45.459, 0, 5.25)
+affect_navigation_mesh = true
+carve_navigation_mesh = true
+avoidance_enabled = false

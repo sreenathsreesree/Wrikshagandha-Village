@@ -32,7 +32,7 @@ assert "Relationships.friendship_changed.connect(_save.unbind(2))" in GS
 today_body = lambda s: re.search(r"func _today_string\(\) -> String:\n((?:\t.*\n?)+)", s).group(1)
 assert today_body(RL) == today_body(DD), "the same system date as DailyDiscoveryManager"
 NPC_IDS = sorted(re.search(r'^id = "(\w+)"', open(f, encoding="utf-8").read(), re.M).group(1) for f in glob.glob(os.path.join(REPO, "data", "npcs", "*.tres")))
-assert NPC_IDS == ["villager"], NPC_IDS
+assert NPC_IDS == ["neighbour", "sage", "villager"], NPC_IDS  # neighbour, sage: the village slice (D-73)
 KNOWN = NPC_IDS + ["model_second_npc"]   # a second NPC exists only in this model, to show NPCs stay independent
 
 class Relationships:

@@ -5,7 +5,7 @@ class_name WorldSimulation
 ## about each other: TimeOfDay only knows "what fraction of the day is it",
 ## EnvironmentController only knows "how do I paint that", VegetationController
 ## only publishes player position, WildlifeController only wires actors
-## and relays phase/attraction changes to them, and
+## and relays phase/attraction/rain changes to them, and
 ## Ambient is a seam for future effects. Any one of these can be swapped or
 ## removed without touching the others. configure() is called once by the
 ## owning world scene (e.g. meadow.gd) after everything else is ready.
@@ -24,6 +24,9 @@ const TIME_GROUP := &"time_of_day"
 ## Weather (M09.3, D-43) is given the clock's day and fraction from here too —
 ## WeatherController never reads WorldClock — before time_updated, so the
 ## lighting already sees the current rain.
+## Time of Day preview (Options → World Settings, TimePreview): while it is
+## fixed, the clock is not advanced and TimeOfDay is given the chosen time
+## instead of the clock's; the weather keeps the (waiting) clock's.
 var _phase: String = ""
 
 @onready var time_of_day: TimeOfDay = $TimeOfDay
@@ -38,12 +41,13 @@ var _phase: String = ""
 func _ready() -> void:
 	time_of_day.add_to_group(TIME_GROUP)
 	time_of_day.set_process(false)
-	time_of_day.day_fraction = WorldClock.get_fraction()
+	time_of_day.day_fraction = TimePreview.presented(WorldClock.get_fraction())
 	_phase = time_of_day.get_phase_for_fraction(time_of_day.day_fraction)
-	weather_controller.apply_time(WorldClock.get_day(), time_of_day.day_fraction)
+	weather_controller.apply_time(WorldClock.get_day(), WorldClock.get_fraction())
 
 func _process(delta: float) -> void:
-	WorldClock.advance(delta)
+	if not TimePreview.fixed:
+		WorldClock.advance(delta)
 	_present_time()
 
 func configure(player: Node3D, directional_light: DirectionalLight3D, world_environment: WorldEnvironment) -> void:
@@ -55,8 +59,12 @@ func configure(player: Node3D, directional_light: DirectionalLight3D, world_envi
 	environmental_event_controller.player = player
 	exploration_landmark_controller.player = player
 	weather_controller.player = player
-	# M09.4 (D-44): the one listener of the weather — rain beginning reaches the event layer.
+	# M09.4 (D-44): rain beginning reaches the event layer (the birds' startle) — connected first.
 	weather_controller.weather_changed.connect(environmental_event_controller.on_weather_changed)
+	# W2 (D-69): the second listener — wildlife settles while it rains. Told now too, after the
+	# actors are wired, so a load, a relaunch or a fresh area during rain is raining at once.
+	weather_controller.weather_changed.connect(_on_weather_changed)
+	_on_weather_changed(weather_controller.get_weather())
 
 	time_of_day.time_updated.connect(_on_time_updated)
 	_on_time_updated(time_of_day.day_fraction)
@@ -72,9 +80,9 @@ func configure(player: Node3D, directional_light: DirectionalLight3D, world_envi
 ## The clock's fraction into TimeOfDay, as its own frame advance used to:
 ## time_updated every frame, phase_changed when the phase changes.
 func _present_time() -> void:
-	var fraction := WorldClock.get_fraction()
+	var fraction := TimePreview.presented(WorldClock.get_fraction())
 	time_of_day.day_fraction = fraction
-	weather_controller.apply_time(WorldClock.get_day(), fraction)
+	weather_controller.apply_time(WorldClock.get_day(), WorldClock.get_fraction())
 	time_of_day.time_updated.emit(fraction)
 	var phase := time_of_day.get_phase_for_fraction(fraction)
 	if phase != _phase:
@@ -86,3 +94,6 @@ func _on_time_updated(day_fraction: float) -> void:
 
 func _on_garden_interest_changed(level: float) -> void:
 	wildlife_controller.set_attraction(FarmManager.WILDLIFE_ATTRACTION_KEY, level)
+
+func _on_weather_changed(_weather: String) -> void:
+	wildlife_controller.set_raining(weather_controller.is_raining())

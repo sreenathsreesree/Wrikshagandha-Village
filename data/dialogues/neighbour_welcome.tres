@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "neighbour_welcome"
+lines = PackedStringArray("Oh, you have come! I am next door, in the round house. Everyone calls me Peddamma.", "That little house has waited a long time for someone. The door is open.", "No hurry about anything. Sit on the arugu, drink some water from the well. The rest can wait.")

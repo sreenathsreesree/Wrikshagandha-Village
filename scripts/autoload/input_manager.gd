@@ -38,6 +38,18 @@ extends Node
 ## pinch, as always. Switching mode, losing focus, or a new press with the
 ## joystick's touch index (its release was lost) ends it.
 ##
+## Dual joystick (M1, 2026-12-03): in Joystick mode a lone finger landing on
+## the other (right) side of the screen becomes the camera stick the same way
+## — a tap until it has moved past TAP_MAX_MOVE, then camera_stick_started /
+## _moved / _ended (a second VirtualJoystick draws it and writes
+## set_look_vector; look_vector_changed carries it to the camera). Both
+## sticks can be held at once, each finger leaving the other's side free;
+## taps, pinches and buttons work as before. While seated (joystick off) the
+## camera stick is off too: the seated orbit keeps its own drag. Movement is
+## relative to the view: move_vector is the sticks' and keys' direction turned
+## by the camera's heading (set_view_yaw, from the camera), so up always walks
+## away from the camera.
+##
 ## Zoom (M03.5): two fingers on the world pinch — the change in their
 ## distance becomes zoom_requested(factor) — and the mouse wheel does the
 ## same on desktop. Once two fingers are down nothing is a tap (the pivot
@@ -58,6 +70,20 @@ signal zoom_requested(factor: float)
 signal joystick_started(origin: Vector2, position: Vector2)
 signal joystick_moved(position: Vector2)
 signal joystick_ended
+## The camera stick's finger (M1), as the joystick's; and the camera stick's
+## (smoothed) deflection when it changes, for the camera.
+signal camera_stick_started(origin: Vector2, position: Vector2)
+signal camera_stick_moved(position: Vector2)
+signal camera_stick_ended
+signal look_vector_changed(vector: Vector2)
+## A lone finger on the world that has moved past a tap (and is not the
+## joystick's) moved by `relative` canvas pixels: the seated camera turns by
+## it (D-62 R3); standing, nothing listens to it.
+signal world_dragged(relative: Vector2)
+## Two fingers on the world moved: their midpoint moved by `relative` canvas
+## pixels (2026-12-03), reported alongside the pinch's zoom; the seated camera
+## pans by it; standing, nothing listens to it.
+signal world_panned(relative: Vector2)
 
 ## A tap, not a drag: released close to where it started, and quickly.
 const TAP_MAX_MOVE := 24.0
@@ -97,6 +123,8 @@ const MOVE_DOWN := &"move_down"
 ## What Player moves by: the joystick's and the keyboard's contributions
 ## combined (clamped to length 1), so both share one movement path.
 var move_vector: Vector2 = Vector2.ZERO
+## The camera stick's deflection (M1): x turns the view, y tilts it.
+var look_vector: Vector2 = Vector2.ZERO
 ## Joystick stays the default until Tap to Move has been play-tested.
 var movement_mode: MovementMode = MovementMode.JOYSTICK
 
@@ -115,6 +143,20 @@ var _pinch_distance: float = 0.0
 var _joystick_candidate: int = NO_TOUCH
 var _joystick_origin: Vector2 = Vector2.ZERO
 var _joystick_index: int = NO_TOUCH
+## The camera stick's candidate finger, where it touched down, and its finger.
+var _camera_candidate: int = NO_TOUCH
+var _camera_origin: Vector2 = Vector2.ZERO
+var _camera_index: int = NO_TOUCH
+## The camera's heading (its yaw), which move_vector is turned by.
+var _view_yaw: float = 0.0
+## Off while seated (D-62 R3, set by Main): no finger becomes the joystick, so
+## a drag anywhere is a world drag.
+var _joystick_enabled: bool = true
+## The lone world finger that has dragged past a tap's reach (NO_TOUCH: none):
+## a drag until it lifts — every move is reported, coming back too — and,
+## while the joystick is off (seated), never a tap. Cleared when that finger
+## is pressed or lifted, or when the number of world fingers is not one.
+var _drag_index: int = NO_TOUCH
 
 func _ready() -> void:
 	_mouse_emulates_touch = bool(ProjectSettings.get_setting("input_devices/pointing/emulate_touch_from_mouse", false))
@@ -125,13 +167,29 @@ func set_move_vector(vector: Vector2) -> void:
 	_update_move_vector()
 
 func _update_move_vector() -> void:
-	move_vector = (_joystick_vector + _keyboard_vector).limit_length(1.0)
+	move_vector = (_joystick_vector + _keyboard_vector).limit_length(1.0).rotated(-_view_yaw)
+
+## The camera's heading (M1), from the camera whenever it turns: movement keeps
+## to the view (up = away from the camera), even mid-step.
+func set_view_yaw(yaw: float) -> void:
+	if not is_finite(yaw):
+		return
+	_view_yaw = yaw
+	_update_move_vector()
+
+## Called by the camera stick's view every frame with its (smoothed) deflection.
+func set_look_vector(vector: Vector2) -> void:
+	if vector == look_vector or not vector.is_finite():
+		return
+	look_vector = vector
+	look_vector_changed.emit(vector)
 
 func set_movement_mode(mode: MovementMode) -> void:
 	if mode == movement_mode:
 		return
 	movement_mode = mode
 	_end_joystick()
+	_end_camera_stick()
 	_joystick_vector = Vector2.ZERO
 	_update_move_vector()
 	movement_mode_changed.emit(mode)
@@ -170,6 +228,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_keyboard_vector = Vector2.ZERO
 		_end_joystick()
+		_end_camera_stick()
 		_update_move_vector()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -180,13 +239,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_joystick()
 			if not touch.pressed:
 				return
+		if touch.index == _camera_index:
+			_end_camera_stick()
+			if not touch.pressed:
+				return
 		_track_touch(touch.index, touch.pressed, touch.position)
 		if _world_touches.size() >= 2:
 			# A second finger: this is a pinch, not a tap — for every finger.
 			_tap_starts.clear()
 			_joystick_candidate = NO_TOUCH
+			_camera_candidate = NO_TOUCH
 			return
 		_track_joystick_candidate(touch.index, touch.pressed, touch.position)
+		_track_camera_candidate(touch.index, touch.pressed, touch.position)
 		_track_tap(touch.index, touch.pressed, touch.position)
 	elif event is InputEventScreenDrag:
 		var drag: InputEventScreenDrag = event
@@ -194,7 +259,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			joystick_moved.emit(drag.position)
 		elif drag.index == _joystick_candidate and drag.position.distance_to(_joystick_origin) > TAP_MAX_MOVE:
 			_start_joystick(drag.index, drag.position)
+		elif drag.index == _camera_index:
+			camera_stick_moved.emit(drag.position)
+		elif drag.index == _camera_candidate and drag.position.distance_to(_camera_origin) > TAP_MAX_MOVE:
+			_start_camera_stick(drag.index, drag.position)
 		else:
+			_track_drag(drag.index, drag.position)
+			_track_pan(drag.index, drag.position)
 			_track_pinch(drag.index, drag.position)
 	elif event is InputEventMouseButton and _is_wheel(event as InputEventMouseButton):
 		var wheel: InputEventMouseButton = event
@@ -216,11 +287,42 @@ func _track_joystick_candidate(index: int, pressed: bool, screen_position: Vecto
 			_joystick_candidate = NO_TOUCH
 		return
 	_joystick_candidate = NO_TOUCH
-	if movement_mode != MovementMode.JOYSTICK or _joystick_index != NO_TOUCH:
+	if movement_mode != MovementMode.JOYSTICK or _joystick_index != NO_TOUCH or not _joystick_enabled:
 		return
 	if screen_position.x < get_viewport().get_visible_rect().size.x * JOYSTICK_ZONE_FRACTION:
 		_joystick_candidate = index
 		_joystick_origin = screen_position
+
+## The same on the other side for the camera stick (M1): Joystick mode, not
+## seated, no camera stick held.
+func _track_camera_candidate(index: int, pressed: bool, screen_position: Vector2) -> void:
+	if not pressed:
+		if index == _camera_candidate:
+			_camera_candidate = NO_TOUCH
+		return
+	_camera_candidate = NO_TOUCH
+	if movement_mode != MovementMode.JOYSTICK or _camera_index != NO_TOUCH or not _joystick_enabled:
+		return
+	if screen_position.x >= get_viewport().get_visible_rect().size.x * JOYSTICK_ZONE_FRACTION:
+		_camera_candidate = index
+		_camera_origin = screen_position
+
+## The camera candidate moved past a tap: the camera stick's from now on, no
+## longer a tap or a world (pinch) finger.
+func _start_camera_stick(index: int, screen_position: Vector2) -> void:
+	_camera_candidate = NO_TOUCH
+	_camera_index = index
+	_tap_starts.erase(index)
+	_world_touches.erase(index)
+	camera_stick_started.emit(_camera_origin, screen_position)
+
+## Lets go of the camera stick (and any finger that might have become it).
+func _end_camera_stick() -> void:
+	_camera_candidate = NO_TOUCH
+	if _camera_index == NO_TOUCH:
+		return
+	_camera_index = NO_TOUCH
+	camera_stick_ended.emit()
 
 ## The candidate moved past a tap: it is the joystick's from now on, and no
 ## longer a tap or a world (pinch) finger. (A candidate is always the only
@@ -240,6 +342,37 @@ func _end_joystick() -> void:
 	_joystick_index = NO_TOUCH
 	joystick_ended.emit()
 
+## Turns the joystick off (letting go of one held) or back on (D-62 R3).
+func set_joystick_enabled(enabled: bool) -> void:
+	_joystick_enabled = enabled
+	if not enabled:
+		_end_joystick()
+		_end_camera_stick()
+
+## A lone world finger past a tap: reports how far it moved since its last
+## position (read before _track_pinch stores the new one). Once past a tap's
+## reach it is the drag (_drag_index); seated, its tap start is dropped so a
+## look-around that comes back near where it began is never a tap.
+func _track_drag(index: int, screen_position: Vector2) -> void:
+	if _world_touches.size() != 1 or not _world_touches.has(index):
+		return
+	if index != _drag_index:
+		if not _tap_starts.has(index) or screen_position.distance_to(_tap_starts[index][0]) <= TAP_MAX_MOVE:
+			return
+		_drag_index = index
+		if not _joystick_enabled:
+			_tap_starts.erase(index)
+	var previous: Vector2 = _world_touches[index]
+	world_dragged.emit(screen_position - previous)
+
+## One of exactly two world fingers moved (read before _track_pinch stores
+## its new position): the midpoint of the two moves by half of its move.
+func _track_pan(index: int, screen_position: Vector2) -> void:
+	if _world_touches.size() != 2 or not _world_touches.has(index):
+		return
+	var previous: Vector2 = _world_touches[index]
+	world_panned.emit((screen_position - previous) / 2.0)
+
 func _is_wheel(event: InputEventMouseButton) -> bool:
 	return event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN
 
@@ -252,6 +385,8 @@ func _track_touch(index: int, pressed: bool, screen_position: Vector2) -> void:
 	else:
 		_world_touches.erase(index)
 	_pinch_distance = _two_finger_distance()
+	if index == _drag_index or _world_touches.size() != 1:
+		_drag_index = NO_TOUCH
 
 func _track_pinch(index: int, screen_position: Vector2) -> void:
 	if not _world_touches.has(index):

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sage_morning_2"
+lines = PackedStringArray("That roof is the potter's, that one the weaver's. One works with mud, one with thread.", "Both of them begin the day by borrowing something from the other.")

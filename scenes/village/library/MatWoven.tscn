@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/mat_woven.res" id="1_kkrph"]
+
+[node name="MatWoven" type="Node3D" unique_id=1131487485]
+metadata/uses = "woven mat, 1.7 x 1.1 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=921847140]
+mesh = ExtResource("1_kkrph")

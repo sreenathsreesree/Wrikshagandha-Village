@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_heart_leaf.gdshader" id="1_qgrp6"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_bdk57"]
+[ext_resource type="Texture2D" path="res://assets/village/banyan/leaves.png" id="3_bwesj"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qgrp6")
+shader_parameter/brush = ExtResource("2_bdk57")
+shader_parameter/leaves = ExtResource("3_bwesj")
+shader_parameter/opens = 0.0
+shader_parameter/reveal_radius = null
+shader_parameter/reveal_height = null
+shader_parameter/glow_through = null

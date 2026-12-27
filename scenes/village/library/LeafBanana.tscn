@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/leaf_banana.res" id="1_dy1f0"]
+
+[node name="LeafBanana" type="Node3D" unique_id=1252751225]
+metadata/uses = "banana leaf laid flat, 0.8 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=876962582]
+visibility_range_end = 60.0
+mesh = ExtResource("1_dy1f0")

@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_character.gdshader" id="1_lymp4"]
+[ext_resource type="Texture2D" path="res://assets/village/people/woman_form.png" id="2_aa710"]
+[ext_resource type="Texture2D" path="res://assets/village/people/folk_anu.png" id="3_pedcn"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_lymp4")
+shader_parameter/paint = ExtResource("3_pedcn")
+shader_parameter/form = ExtResource("2_aa710")
+shader_parameter/sharp = null
+shader_parameter/shade = null
+shader_parameter/rim_strength = null

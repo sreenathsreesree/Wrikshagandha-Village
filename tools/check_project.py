@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static verification suite for the Wrikshagandha Godot project (no engine)."""
 import os, re, sys, glob, configparser
+import subprocess
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 os.chdir(ROOT)
@@ -240,6 +241,8 @@ scene_root_script = {}
 EXPORT_NAMES = set()
 for _f in scripts: EXPORT_NAMES |= set(EXPORT_RE.findall(scripts[_f]))
 def parse_scene(path):
+    if path.endswith((".glb", ".gltf")):     # an imported model instanced as a scene: binary, no text nodes or script
+        return "", []
     s = open(path, encoding="utf-8").read()
     sections = []
     for m in HDR_RE.finditer(s):
@@ -325,7 +328,7 @@ for _p in glob.glob("**/*.tscn", recursive=True):
     for _k, _a, _b in parse_scene(_p)[1]:
         if _k == "node" and not re.search(r'^script = ', _b, re.M) and "instance" not in _a:
             BUILTIN_PROPS |= set(re.findall(r"^([\w/]+) = ", _b, re.M))
-BUILTIN_PROPS |= {"floor_snap_length", "floor_max_angle", "custom_minimum_size"}
+BUILTIN_PROPS |= {"floor_snap_length", "floor_block_on_wall", "floor_max_angle", "custom_minimum_size", "layer"}
 def instance_node_paths(scene_path):
     out = set()
     for k, a, b in parse_scene(scene_path)[1]:
@@ -403,7 +406,8 @@ for path in glob.glob("**/*.tscn", recursive=True):
             target = "/".join(parts) if parts else "."
             if target not in nodes:
                 # may point inside an instanced scene; accept if prefix is an instance
-                prefix_ok = False
+                # (the village player's Model is put in by VillageCharacter: the newcomer the player chose)
+                prefix_ok = path == "scenes/village/VillagePlayer.tscn" and target == "Visual/Character/Model"
                 for n in nodes:
                     if n == "." or not target.startswith(n + "/") or "instance" not in nodes[n][2]:
                         continue
@@ -575,7 +579,7 @@ for m in OBJECT_SPECIFIC.finditer(base_code):
 subclasses = sorted(f for f in scripts if f != BASE and BASE in chain(f))
 sub_names = sorted(file_class[f] for f in subclasses if f in file_class)
 for f in subclasses:
-    body = func_body(scripts[f], "interact")
+    body = next((b for b in (func_body(scripts[g], "interact") for g in [f] + [x for x in chain(f) if x in scripts and x != BASE]) if b), None)
     if body is None or not re.match(r"func interact\(\)\s*->\s*bool:", body):
         err(f"{f}: an Interactable must implement interact() -> bool")
 for f in (PL, IM):
@@ -769,7 +773,7 @@ else:
         err(f"{PL}: _face_target() must keep the facing when there's no horizontal direction")
     if re.search(r"\bvelocity\b|\bdirection\b|nav_agent|\bis\s+[A-Z]|visual\.rotation|\bawait\b|\bVerb\.", ft):
         err(f"{PL}: _face_target() must use only the target position (no movement direction, type, verb, snap or waiting)")
-    if "_facing_angle = atan2(to_target.x, -to_target.z)" not in ft:
+    if "_facing_angle = atan2(-to_target.x, -to_target.z)" not in ft:
         err(f"{PL}: _face_target() must set the existing facing (_facing_angle) that _update_facing() eases to")
 face_calls = [(f, len(re.findall(r"_face_target\(", code_only(s2))) - (1 if f == PL else 0)) for f, s2 in scripts.items()]
 face_calls = [c for c in face_calls if c[1]]
@@ -859,12 +863,55 @@ if "Vector2(offset.x, offset.z).length() - reach" not in td:
 # Per-frame loops: this is the whole set. A new one is a deliberate,
 # reviewed change to this list (docs/ARCHITECTURE.md §17), never a side effect.
 # (M09.2, D-42: WorldSimulation._process — the one driver of WorldClock.)
-PER_FRAME = [('scripts/camera/follow_camera.gd', '_physics_process'), ('scripts/interactables/indicator_bob.gd', '_process'), ('scripts/npc/npc.gd', '_physics_process'), ('scripts/player/player.gd', '_physics_process'), ('scripts/ui/virtual_joystick.gd', '_process'), ('scripts/world/butterfly.gd', '_process'), ('scripts/world/drifting_leaf.gd', '_process'), ('scripts/world/floating_motes.gd', '_process'), ('scripts/world_simulation/environmental_event_controller.gd', '_process'), ('scripts/world_simulation/exploration_landmark_controller.gd', '_process'), ('scripts/world_simulation/time_of_day.gd', '_process'), ('scripts/world_simulation/vegetation_controller.gd', '_process'), ('scripts/world_simulation/wildlife_actor.gd', '_process'), ('scripts/world_simulation/wildlife_butterfly.gd', '_process'), ('scripts/world_simulation/world_simulation.gd', '_process')]
+PER_FRAME = [('scripts/camera/follow_camera.gd', '_physics_process'), ('scripts/player/player_character.gd', '_physics_process'), ('scripts/interactables/indicator_bob.gd', '_process'), ('scripts/npc/npc.gd', '_physics_process'), ('scripts/player/player.gd', '_physics_process'), ('scripts/ui/virtual_joystick.gd', '_process'), ('scripts/world/butterfly.gd', '_process'), ('scripts/world/drifting_leaf.gd', '_process'), ('scripts/world/floating_motes.gd', '_process'), ('scripts/world_simulation/environmental_event_controller.gd', '_process'), ('scripts/world_simulation/exploration_landmark_controller.gd', '_process'), ('scripts/world_simulation/time_of_day.gd', '_process'), ('scripts/world_simulation/vegetation_controller.gd', '_process'), ('scripts/world_simulation/wildlife_actor.gd', '_process'), ('scripts/world_simulation/wildlife_butterfly.gd', '_process'), ('scripts/world_simulation/world_simulation.gd', '_process')]
+# The village slice (D-73): its light and houses giving way, its people's clips, the hens, the words, its sound, the house's
+# door and the camera that follows inside.
+PER_FRAME += [('scripts/village/village_area.gd', '_process'), ('scripts/village/village_character.gd', '_physics_process'), ('scripts/village/village_hen.gd', '_process'), ('scripts/village/village_hud.gd', '_process'), ('scripts/village/village_neighbour.gd', '_physics_process'), ('scripts/village/village_sage.gd', '_physics_process'), ('scripts/village/village_sage.gd', '_process'), ('scripts/village/village_prompts.gd', '_process'), ('scripts/village/village_sound.gd', '_process'), ('scripts/village/village_cow.gd', '_process'), ('scripts/village/village_player.gd', '_physics_process'), ('scripts/village/village_camera.gd', '_physics_process'), ('scripts/village/village_room.gd', '_process'), ('scripts/village/blockout_walker.gd', '_physics_process'), ('scripts/village/blockout_host.gd', '_physics_process'), ('scripts/village/blockout_host.gd', '_process'), ('scripts/village/village_elder.gd', '_physics_process'), ('scripts/village/village_dog.gd', '_process'), ('scripts/village/village_person.gd', '_process'), ('scripts/village/village_swing.gd', '_physics_process'), ('scripts/village/village_boat.gd', '_physics_process'), ('scripts/village/village_wheel.gd', '_physics_process'), ('scripts/village/village_pottery.gd', '_process'), ('scripts/village/blockout_shell.gd', '_process'), ('scripts/village/blockout_prompts.gd', '_process'), ('scripts/village/blockout_widgets.gd', '_process'), ('scripts/village/village_round_button.gd', '_process')]
 found = sorted((f, m) for f, s2 in scripts.items() if not f.startswith("tools/") or f.startswith("tools/fixtures/")
                for m in re.findall(r"^func (_process|_physics_process)\(", s2, re.M))
 if found != sorted(tuple(x) for x in PER_FRAME):
     err(f"per-frame callbacks changed: added {sorted(set(found) - set(map(tuple, PER_FRAME)))}, removed {sorted(set(map(tuple, PER_FRAME)) - set(found))}")
 notes.append("tap feedback + selection contracts checked: 18; per-frame callbacks: %d" % len(PER_FRAME))
+
+# ------------------------------------------------------------ the village slice (2026-12-25, D-73)
+# The village (scenes/village/, scripts/village/, data with its ids) stands beside the original game: it adds a shell, two
+# areas, a neighbour and its art, and edits none of the game's own scenes or scripts. The contracts below this section
+# describe the original game's own parts ("only Main does X", "exactly one Y"), so they are read without the slice's
+# scripts; the slice has its own contract, here. Everything above (scenes, exports, layers, interactables, per-frame
+# callbacks) covers both.
+SLICE_SCENE, SLICE_AREAS, SLICE_NPCS = "scenes/village/MainVillage.tscn", {"village"}, {"neighbour", "sage", "malli", "keeper"}
+def in_slice(f): return f.startswith(("scripts/village/", "tools/art/village/")) or f == "tools/fixtures/village_check.gd"
+slice_scripts = {f: s2 for f, s2 in scripts.items() if in_slice(f)}
+all_script_count = len(scripts)
+scripts = {f: s2 for f, s2 in scripts.items() if not in_slice(f)}
+subclasses = [f for f in subclasses if not in_slice(f)]
+sub_names = sorted(file_class[f] for f in subclasses if f in file_class)
+# What the village keeps on this device, each in a file of its own, never in the save: who plays and the frame rate; the
+# settings board's choices; what was seen and gathered in the village (2026-12-27).
+SLICE_FILES = {"scripts/village/village_settings.gd": "user://village.cfg", "scripts/village/village_choices.gd": "user://village_screen.cfg", "scripts/village/village_notes.gd": "user://village_notes.cfg"}
+# The bag and the journal show the game's own items and records beside the village's: these questions, and no change.
+SLICE_READS = {"scripts/village/village_bag_page.gd": {"Inventory.get_view"}, "scripts/village/village_journal_page.gd": {"JournalManager.get_entries", "JournalManager.get_entry", "JournalManager.get_memories"}}
+for f, s2 in slice_scripts.items():
+    if not f.startswith("scripts/"): continue
+    code = code_only(s2)
+    asked = re.sub(r"\b\w+\.\w+\b", lambda m: "" if m.group(0) in SLICE_READS.get(f, set()) else m.group(0), code)
+    if re.search(r"\b(SaveManager|PointsManager|Wallet|Inventory|Market|FarmManager|DiscoveryManager|DailyDiscoveryManager|CollectionManager|JournalManager|ExplorationManager|Requests)\b", asked):
+        err(f"{f}: the village only looks and sounds — it never touches progress, items, money or the save")
+    if set(re.findall(r"\bWorldClock\.(\w+)", code)) - {"get_fraction"}:
+        err(f"{f}: the village reads the hour (WorldClock.get_fraction) and nothing else of the clock")
+    if set(re.findall(r"\bRelationships\.(\w+)", code)) - {"get_friendship"} or ("Relationships" in code and f not in ("scripts/village/village_neighbour.gd", "scripts/village/village_sage.gd", "scripts/village/blockout_host.gd")):
+        err(f"{f}: only the neighbour, the sage, Malli and the Banyan Keeper (blockout_host.gd) ask whether they have met the player; nothing in the village changes or shows friendship (D-38)")
+    if set(re.findall(r"\bweather_controller\.(\w+)", code)) - {"get_rain_intensity"}:
+        err(f"{f}: the village reads how much it rains and drives nothing of the weather (D-43)")
+    if re.search(r"FileAccess|DirAccess|\"user://|JSON\.|ConfigFile", code) and set(re.findall(r"user://[\w.]+", code)) != {SLICE_FILES.get(f)}:
+        err(f"{f}: only {sorted(SLICE_FILES)} keep a file, each its own — the save belongs to SaveManager")
+if [f for f, s2 in slice_scripts.items() if re.search(r'^extends "res://scripts/main\.gd"', s2, re.M)] != ["scripts/village/village_shell.gd"]:
+    err("scripts/village/village_shell.gd: the one shell of the village, and it is Main with additions (extends main.gd)")
+for path in sorted(glob.glob("scenes/**/*.tscn", recursive=True) + glob.glob("scripts/**/*.gd", recursive=True) + glob.glob("data/**/*.tres", recursive=True)):
+    if path.startswith(("scenes/village/", "scripts/village/")) or os.path.basename(path)[:-5] in SLICE_AREAS | SLICE_NPCS or os.path.basename(path).startswith(("neighbour_", "sage_", "malli_", "keeper_")): continue
+    if re.search(r"scenes/village/|scripts/village/|assets/village/", open(path, encoding="utf-8").read()):
+        err(f"{path}: depends on the village slice — the original game must stand without it")
+notes.append("village slice contracts checked: %d scripts, start scene %s" % (len(slice_scripts), SLICE_SCENE))
 
 # ------------------------------------------------------------ persistent shell (M03.1)
 # Main is the persistent runtime shell: it owns the Player, the FollowCamera
@@ -894,8 +941,8 @@ def expand(scene, prefix="", depth=0):
             out.append((full or ".", a.get("type", "").strip('"'), None))
     return out
 main_cfg = re.search(r'^run/main_scene="res://([^"]+)"', cfg, re.M)
-if not main_cfg or main_cfg.group(1) != MAIN_SCENE:
-    err(f"project.godot: the startup scene must be res://{MAIN_SCENE} (found {main_cfg.group(1) if main_cfg else None})")
+if not main_cfg or main_cfg.group(1) != SLICE_SCENE:  # the village, whose shell is Main (D-73); Main.tscn still starts the Meadow alone
+    err(f"project.godot: the startup scene must be res://{SLICE_SCENE} (found {main_cfg.group(1) if main_cfg else None})")
 if not os.path.exists(MAIN_SCENE):
     err(f"{MAIN_SCENE} missing")
 else:
@@ -933,16 +980,35 @@ if re.search(r"\$(Player|FollowCamera|HUD)\b|\bFollowCamera\b|\bHUD\b", mcode) o
 NAV_PINS = {"geometry_parsed_geometry_type": "1", "geometry_source_geometry_mode": "1", "geometry_source_group_name": '&"navigation_source"',
             "cell_size": "0.25", "cell_height": "0.1", "agent_height": "1.3", "agent_radius": "0.35", "agent_max_climb": "0.0", "agent_max_slope": "37.0",
             "detail_sample_distance": "1.0", "detail_sample_max_error": "0.05"}
+# Stage A terrain (2026-12-02, developer-approved natural terrain): the Meadow's mesh keeps every setting above and only
+# gains a bake box ending at x -32.5, so it covers exactly the flat Meadow (its eroded edge lands on x -32). The terrain
+# west of it has its own region (TerrainNavigation) and mesh: the same settings except agent_max_climb 0.2 (smooth slopes
+# quantise into 0.1 m voxel steps that a climb of 0 splits into islands; there are no tiers there) and detail sampling
+# every 3 m (the 0.05 m height error unchanged; 1 m tripled the bake time on the slopes); its source is only the ground
+# and the rim walls (group terrain_navigation_source), and its box ends at x -31.5, so the two edges meet at x -32 on a
+# flat 2 m seam strip and connect. Desktop-checked: every walkable point reachable, real tap walks arrive.
+NAV_MEADOW_AABB = "AABB(-32.5, -5, -34, 66.5, 20, 68)"
+TERRAIN_NAV_PINS = dict(NAV_PINS, geometry_source_group_name='&"terrain_navigation_source"', agent_max_climb="0.2",
+                        detail_sample_distance="3.0", filter_baking_aabb="AABB(-66, -5, -34, 34.5, 20, 68)")
+def nav_shared(d):
+    """A NavigationMesh's settings without its bake box (only the Meadow's mesh has one)."""
+    return {k: v for k, v in d.items() if k != "filter_baking_aabb"}
 if not re.search(r"^\[navigation\]\n\n3d/default_cell_height=0\.1$", cfg, re.M) or re.search(r"^3d/default_cell_size=", cfg, re.M):
     err("project.godot: the navigation map's default cell height is the mesh's 0.1 m (cell size stays the 0.25 m default) — sim_nav_height checks the height budget")
 mead = open(MEADOW_SCENE, encoding="utf-8").read()
 navm = re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', mead, re.S)
 navsettings = dict(re.findall(r"^(\w+) = (.+)$", navm.group(1), re.M)) if navm else {}
-if navsettings != NAV_PINS or not re.search(r'\[node name="Meadow" type="Node3D" groups=\["navigation_source"\]\]', mead) \
+navterr = re.search(r'\[sub_resource type="NavigationMesh" id="NavigationMesh_terrain"\]\n(.*?)\n\n', mead, re.S)
+terrsettings = dict(re.findall(r"^(\w+) = (.+)$", navterr.group(1), re.M)) if navterr else {}
+if nav_shared(navsettings) != NAV_PINS or navsettings.get("filter_baking_aabb") != NAV_MEADOW_AABB or terrsettings != TERRAIN_NAV_PINS \
+   or not re.search(r'\[node name="TerrainNavigation" type="NavigationRegion3D" parent="\."\]\nnavigation_mesh = SubResource\("NavigationMesh_terrain"\)', mead) \
+   or sorted(re.findall(r'\[node name="(\w+)"[^\]]*groups=\["terrain_navigation_source"\]\]', mead)) != ["Ground", "WorldRim"] \
+   or "for child in get_children():" not in (func_body(scripts.get(GAME_AREA_GD, ""), "_bake_navigation") or "") or not re.search(r'\[node name="Meadow" type="Node3D" groups=\["navigation_source"\]\]', mead) \
    or not re.search(r'\[node name="NavigationRegion3D" type="NavigationRegion3D" parent="\."\]', mead) \
    or "NavigationAgent3D" not in open(SHELL["Player"], encoding="utf-8").read() or "_bake_navigation()" not in (func_body(scripts.get(GAME_AREA_GD, ""), "_ready") or "") \
    or not re.search(r"^extends GameArea\s*\nclass_name MeadowArea", scripts.get(MEADOW_GD, ""), re.M) or func_body(scripts.get(MEADOW_GD, ""), "_ready") is not None:
-    err("navigation: the Meadow keeps its NavigationRegion3D (settings unchanged, baked at load by GameArea from the navigation_source group); the Player keeps its NavigationAgent3D")
+    err("navigation: the Meadow keeps its NavigationRegion3D (settings unchanged, its bake box the flat Meadow) and the terrain its TerrainNavigation "
+        "(climb 0.2, ground and rim only), both baked at load by GameArea; the Player keeps its NavigationAgent3D")
 # M04.3 (O-14) added Inventory: after DiscoveryManager (it connects to it), before FarmManager and GameState.
 # M05.1 (D-20) added Wallet (coins + ledger), before SaveManager and GameState (which loads the save).
 # M06.2 (D-25) added Market (selling produce), after Inventory and Wallet, before GameState (which saves on a sale).
@@ -957,9 +1023,9 @@ if found_al != AUTOLOADS:
 # Deliberate-change pins: files a milestone promised not to touch. Changing
 # one is allowed only on purpose — update its pin in the same commit and
 # say why in the plan.
-PINNED = {"scripts/player/player.gd": "700af75d8457b309", "scripts/autoload/input_manager.gd": "277c638316814987",
-          "scripts/camera/follow_camera.gd": "0894edd6623c8d1b", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
-          "scenes/player/Player.tscn": "815b6bcf1df69d36", "scenes/ui/HUD.tscn": "c567a3c097843e8f",
+PINNED = {"scripts/player/player.gd": "c082d6cf36fcf9f3", "scripts/autoload/input_manager.gd": "4f7740ea82e8c917",
+          "scripts/camera/follow_camera.gd": "5822b6d385efe302", "scenes/camera/FollowCamera.tscn": "c2887e1f37ed6277",
+          "scenes/player/Player.tscn": "310a212b3d85a00b", "scenes/ui/HUD.tscn": "25c3a707db4b60f7",
           # M03.2 must not pull M03.3 forward: farm, save and game-state code untouched.
           # (HUD.tscn re-pinned deliberately by M04.5: Inventory button + screen;
           #  and by M06.3: the top-anchored top bar, bottom-right thumb buttons, the shared theme.)
@@ -974,6 +1040,49 @@ PINNED = {"scripts/player/player.gd": "700af75d8457b309", "scripts/autoload/inpu
           #  moved/ended; mode switch, focus loss, a new press on its index end it. Tap routing (_handle_tap) unchanged.)
           # (follow_camera.gd re-pinned deliberately by E1 (D-49, D1): the settle transaction — settle()/release(), eased distance
           #  through set_zoom_distance() and the existing h/v offset, pinch ignored while it lasts; CAM_BEHAVIOUR lines unchanged.)
+          # (player.gd, follow_camera.gd and HUD.tscn re-pinned deliberately by R1 (D-62), developer-approved: while seated
+          #  joystick/keyboard movement is ignored (it no longer stands) and set_movement_locked() holds it until Main says the
+          #  camera has restored; FollowCamera announces settle_ended when a release finishes (CAM_BEHAVIOUR lines unchanged); the HUD gains a hidden StandUpButton under its root, outside the quieted groups.)
+          # (follow_camera.gd re-pinned deliberately by R2 (D-62), developer-approved: settle() also takes the seated zoom
+          #  range; once the settle has eased in, zoom_by() goes to _zoom_seated(), which is ignored while an ease runs and
+          #  clamps to that range — the base is untouched, so the release restores the pre-sit view exactly. zoom_by()'s
+          #  path outside a transaction, set_zoom_distance() and the CAM_BEHAVIOUR lines are unchanged.)
+          # (follow_camera.gd and input_manager.gd re-pinned deliberately by R3 (D-62), developer-approved: seated, a one-finger
+          #  world drag turns the view — the FollowCamera node's yaw, written only by _set_yaw() — within the spot's yaw limit of
+          #  the base yaw the transaction captured; every settle and release eases the yaw back to that base, so settle_ended
+          #  (and with it movement) comes only once distance, framing and yaw are all restored; pitch, follow, look-ahead,
+          #  bounds, FOV and the CAM_BEHAVIOUR lines are unchanged. InputManager reports a lone world finger past a tap as
+          #  world_dragged and, while Main has turned the joystick off (seated), lets no finger become the joystick; tap
+          #  routing (TAP_ROUTING) is unchanged.)
+          # (follow_camera.gd and input_manager.gd re-pinned deliberately on 2026-12-03, developer-requested free seated orbit:
+          #  seated, a one-finger drag orbits — yaw all the way round for the spot's 180° limit, pitch (the spring arm's
+          #  rotation.x, written only by _set_pitch()) within -80°…+15° — a two-finger drag pans the look-at point
+          #  (InputManager.world_panned: half a moving finger's step while exactly two are on the world; _set_pan() only; a step
+          #  that would put the pivot inside the world is refused),
+          #  pinch stays within the spot's 3.5–12 m, and a sphere swept along the arm (world layer only) eases the camera in
+          #  when obstructed and back out when clear; its queries never hit the player it follows. The first orbit or pan eases the
+          #  spot's framing offset to the centre (_centre_framing; a lens shift would carry a low camera underground); the release restores it. Every settle and release eases yaw (the short way: the orbit keeps it within ±180° of the base), pitch and pan back to
+          #  the captured base. Standing nothing changed: no collision (D-29), zoom 7–15 m, tap routing unchanged.)
+          # (input_manager.gd re-pinned deliberately by the R3 input audit, developer-requested: a lone world finger past a
+          #  tap's reach stays the drag until it lifts (_drag_index, reset in _track_touch) so its way back is reported too, and
+          #  while the joystick is off (seated) its tap start is dropped — a look-around that ends near where it began is never
+          #  a tap that stands the player; standing behaviour and TAP_ROUTING unchanged.)
+          # (HUD.tscn re-pinned deliberately by R4 (D-62), developer-approved: a hidden MuteButton beside the StandUpButton,
+          #  directly under the HUD and outside the quieted groups — the seated ambience's session-only mute toggle.)
+          # (HUD.tscn re-pinned deliberately on 2026-12-02, developer-requested: a fifth top-bar button, ⚙ Options, and the
+          #  OptionsScreen sheet — World Settings' Time of Day slider and Fixed time, session-only (TimePreview, never saved).)
+          # (input_manager.gd, follow_camera.gd and HUD.tscn re-pinned deliberately by M1 (2026-12-03), developer-requested dual
+          #  joystick: a right-half camera stick (InputManager camera_stick_*, drawn by HUD's CameraJoystick, a second
+          #  VirtualJoystick) turns and tilts the standing camera; movement is relative to the camera's heading
+          #  (view_yaw_changed -> set_view_yaw). Tap routing, the left joystick, pinch and the seated orbit are unchanged.)
+          # (player.gd and Player.tscn re-pinned deliberately on 2026-12-03, developer-requested animated character: the capsule
+          #  meshes under Visual are replaced by the PlayerCharacter scene (the KinemIQ mannequin, CC0, and its clips, driven by
+          #  the existing animation hook); player.gd gains procedural_body_motion (off in Player.tscn: the rig's clips replace the
+          #  bob, squash and seated drop) and get_seat_transform() (read-only, for lining the seated pose up). The collision
+          #  capsule, interaction zone, navigation agent, speeds and every movement/seat rule are unchanged. One correction the
+          #  rig exposed: the facing angle is atan2(-dx, -dz) (Node3D's -Z turned by a yaw a points to (-sin a, -cos a)); the old
+          #  atan2(dx, -dz) mirrored every sideways facing — walking, place_at, facing a target and the seat — unseen on the round
+          #  placeholder. The checks and sims that pinned the old formula now expect the true facings.)
           # (FollowCamera.tscn re-pinned deliberately by M07.3 (D-29): the SpringArm3D ignores geometry,
           #  collision_mask = 0 — the camera no longer collapses against the house or the monolith.)
           # (FarmManager and SaveManager re-pinned deliberately by M04.2: seeds/basket -> ItemStore, save v2;
@@ -993,7 +1102,17 @@ PINNED = {"scripts/player/player.gd": "700af75d8457b309", "scripts/autoload/inpu
           #  JournalManager.wildlife_sighted — sighting persistence, nothing else changed; D-59.)
           # (farm_plot.gd re-pinned deliberately by M08.1: restore() replaces a crop visual the plot already shows,
           #  so a parked area's live plots are restored in place, never doubled — D-31, D-33.)
-          "scripts/autoload/farm_manager.gd": "21c7e9be70c17230", "scripts/farming/farm_plot.gd": "ed0ea77b157b7d08",
+          # (farm_plot.gd re-pinned deliberately by P0.1b, developer-approved: _run_harvest_sequence() switches the plot
+          #  off with set_deferred("monitorable", false) — a walk-up harvest runs inside the InteractionZone's
+          #  area_entered signal, where Godot blocked the direct write — and makes it available again at the end with
+          #  set_deferred("monitorable", unlocked), so the two always land in order even within one frame; nothing else
+          #  changed: no rule, reward, timing or save.)
+          # (farm_manager.gd re-pinned deliberately by M13.1, developer-approved: _reach() records and pays through the
+          #  shared progression path, ProgressionRewards.reach(_milestones_reached, milestone_id, _rewards, the milestone's
+          #  id when the reward data names it, else "" — silent, as before) — the same once-ever guard, record,
+          #  reward-by-id and payment, in the same order before the unlocks and the announcement; no amount, signal,
+          #  card, unlock or save changed.)
+          "scripts/autoload/farm_manager.gd": "29723290a6ab1f01", "scripts/farming/farm_plot.gd": "91635f5d00da818b",
           "scripts/autoload/save_manager.gd": "c1a0f5cd9bc631a1", "scripts/autoload/game_state.gd": "82048ee94f56d7cb",
           # M03.3 persists farm plots only: discovery respawns, environmental events and time of day stay as they were.
           # (discovery_spawn_point.gd re-pinned deliberately by M05.3: a claimed once-ever discovery isn't spawned;
@@ -1003,7 +1122,9 @@ PINNED = {"scripts/player/player.gd": "700af75d8457b309", "scripts/autoload/inpu
           # (environmental_event.gd re-pinned deliberately by M09.4 (D-44): one export, trigger_weather — a weather-triggered
           #  event is skipped by the distance loop and fired by EnvironmentalEventController.on_weather_changed().)
           "scripts/world_simulation/environmental_event.gd": "a678de1503d5c210",
-          "scripts/world_simulation/time_of_day.gd": "4faf06b101abc1ef"}
+          "scripts/world_simulation/time_of_day.gd": "4faf06b101abc1ef",
+          # W1 (D-63) dresses the pond's edge without touching the pond: its water shader and scene stay exactly as they were.
+          "shaders/water.gdshader": "262cf49afa21bca9", "scenes/world/props/PondWater.tscn": "d7409895eaed75cf"}
 for f, h in PINNED.items():
     got = hashlib.sha256(open(f, "rb").read()).hexdigest()[:16] if os.path.exists(f) else None
     if got != h:
@@ -1069,7 +1190,7 @@ if actions != ["move_down", "move_left", "move_right", "move_up"]:
     err(f"project.godot: input actions changed {actions} — no new (debug) actions")
 pa = code_only(func_body(pl_src, "place_at") or "")
 if not re.search(r"func place_at\(spot: Transform3D\) -> void:\s*_stop_navigation\(\)\s*velocity = Vector3\.ZERO\s*global_position = spot\.origin", pa) \
-   or not re.search(r"if forward\.length\(\) < FACE_TARGET_MIN_DISTANCE:\s*return.*_facing_angle = atan2\(forward\.x, -forward\.z\)", pa, re.S) \
+   or not re.search(r"if forward\.length\(\) < FACE_TARGET_MIN_DISTANCE:\s*return.*_facing_angle = atan2\(-forward\.x, -forward\.z\)", pa, re.S) \
    or re.search(r"\bAreaEntry\b|MeadowArea|\bMain\b|InputManager|_interact_with|interact\(|await|\bis\s+[A-Z]", pa):
     err(f"{PL}: place_at() stays minimal and generic: stop the walk, zero velocity, set position, face the spot's forward")
 pa_callers = [f for f, s2 in scripts.items() if f not in (PL,) and re.search(r"\.place_at\(", code_only(s2))]
@@ -1077,8 +1198,9 @@ if pa_callers != [MAIN_GD]:
     err(f"Player.place_at() is called only by Main's area loader (found {pa_callers})")
 used = set(re.findall(r"\bplayer\.(\w+)", code_only(main_src)))
 # E1 (D-57) deliberately adds the generic seated-state API Main coordinates: sit() and the two state signals.
-if used - {"global_position", "global_transform", "place_at", "sit", "seat_ended", "animation_state_changed"}:
-    err(f"{MAIN_GD}: Main uses only Player.place_at(), sit(), its state signals and its transform — never Player internals (found {sorted(used)})")
+# D-62 (R1) adds stand() for the Stand Up button and set_movement_locked() until the camera has restored.
+if used - {"global_position", "global_transform", "place_at", "sit", "seat_ended", "animation_state_changed", "stand", "set_movement_locked"}:
+    err(f"{MAIN_GD}: Main uses only Player.place_at(), sit(), stand(), set_movement_locked(), its state signals and its transform — never Player internals (found {sorted(used)})")
 for f, s2 in scripts.items():
     if f != PL and re.search(r"\bplayer\._\w+", code_only(s2)):
         err(f"{f}: reaches into Player's private members")
@@ -1101,21 +1223,36 @@ for path in glob.glob("**/*.tscn", recursive=True):
         m = re.search(r'^script = ExtResource\("([^"]+)"\)', b, re.M)
         if k == "node" and m and script_for_ext(ext, m.group(1)) == CB_GD:
             bounds_nodes.setdefault(path, []).append((a.get("parent", "").strip('"'), b))
-AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn"]  # M08.1: one AreaCameraBounds per area scene
+AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn", "scenes/village/Village.tscn", "scenes/village/blockout/Blockout.tscn"]  # M08.1: one AreaCameraBounds per area scene
 if sorted(bounds_nodes) != sorted(AREA_SCENES) or any(len(v) != 1 for v in bounds_nodes.values()):
     err(f"camera bounds: exactly one AreaCameraBounds in each area {AREA_SCENES} (found {[(p, len(v)) for p, v in bounds_nodes.items()]}) — never in Main")
 else:
+    # A1 Task 1 / Stage A terrain (developer-approved, 2026-12-02): the ground is the generated terrain (mesh + height-map
+    # collider, tools/art/generate_terrain.gd), whose playable footprint is x -64 ... 32, z -32 ... 32. Still checked: the
+    # bounds rectangle IS that footprint (the generator's X0/X1/Z0/Z1), the height-map collider sits at its centre at y 0,
+    # the bounds are unrotated, and the Terrain and Ground nodes themselves never move (the Meadow stays where it is).
     par, body = bounds_nodes[MEADOW_SCENE][0]
     size = re.search(r"^size = Vector2\(([^)]*)\)", body, re.M)
-    ground = re.search(r'\[sub_resource type="PlaneMesh" id="PlaneMesh_ground"\]\nsize = Vector2\(([^)]*)\)', mead := open(MEADOW_SCENE, encoding="utf-8").read())
-    if par != "." or re.search(r"^(position|transform|rotation|rotation_degrees|scale) = ", body, re.M) or not size or not ground \
-       or size.group(1).replace(" ", "") != ground.group(1).replace(" ", "") \
+    bpos = re.search(r"^position = Vector3\(([^)]*)\)", body, re.M)
+    mead = open(MEADOW_SCENE, encoding="utf-8").read()
+    gen = open("tools/art/generate_terrain.gd", encoding="utf-8").read() if os.path.exists("tools/art/generate_terrain.gd") else ""
+    fp = {k: float(v) for k, v in re.findall(r"^const (X0|X1|Z0|Z1) := (-?[0-9.]+)", gen, re.M)}
+    vec = lambda s: [float(v) for v in s.split(",")]
+    gcol = re.search(r'\[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"\]\nposition = Vector3\(([^)]*)\)\nshape = ExtResource\("terrain_heightmap"\)', mead)
+    ok = len(fp) == 4 and size and bpos and gcol and par == "." and not re.search(r"^(transform|rotation|rotation_degrees|scale) = ", body, re.M)
+    if ok:
+        cx, cz = (fp["X0"] + fp["X1"]) / 2, (fp["Z0"] + fp["Z1"]) / 2
+        ok = vec(size.group(1)) == [fp["X1"] - fp["X0"], fp["Z1"] - fp["Z0"]] and vec(bpos.group(1)) == [cx, 0.0, cz] and vec(gcol.group(1)) == [cx, 0.0, cz]
+    if not ok or '[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]' not in mead \
+       or '[ext_resource type="ArrayMesh" path="res://assets/organic/meshes/stage_a_terrain.res" id="terrain_mesh"]' not in mead \
+       or '[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Ground"]\nmesh = ExtResource("terrain_mesh")' not in mead \
        or re.search(r'\[node name="(Terrain|Ground)"[^\n]*\]\n(position|transform)', mead):
-        err(f"{MEADOW_SCENE}: the Meadow's camera bounds are its ground plane — at the origin, unrotated, the PlaneMesh_ground size")
+        err(f"{MEADOW_SCENE}: the Meadow's camera bounds are the terrain's playable footprint (generate_terrain.gd X0/X1/Z0/Z1), the "
+            "height-map collider centred on it at y 0, the terrain mesh on the ground, unrotated; Terrain and Ground never move")
 if re.search(r"\bMeadow|AreaCameraBounds|get_nodes_in_group|get_tree\(|\b(32|64)(\.0)?\b", code_only(cam_src)):
     err(f"{CAM_GD}: the camera knows no area — no Meadow sizes, no lookups; bounds come only from set_bounds()")
 cpp = code_only(func_body(cam_src, "_physics_process") or "")
-if "var desired_position := _clamp_to_bounds(target_position + look_ahead)" not in cpp or \
+if "var desired_position := _clamp_to_bounds(target_position + look_ahead + _pan)" not in cpp or \
    re.search(r"get_node|get_nodes_in_group|find_|_bounds\s*=|_has_bounds\s*=", cpp):
     err(f"{CAM_GD}: _physics_process() clamps the followed point with the stored bounds and never looks them up")
 CAM_BEHAVIOUR = ["var velocity_estimate := (target_position - _last_target_position) / maxf(delta, 0.0001)",
@@ -1166,17 +1303,27 @@ zmin, zmax = const_val(cam_src, "ZOOM_MIN_DISTANCE"), const_val(cam_src, "ZOOM_M
 arm = re.search(r'\[node name="SpringArm3D"[^\]]*\][^\[]*?spring_length = ([0-9.]+)', open("scenes/camera/FollowCamera.tscn", encoding="utf-8").read())
 if zmin is None or zmax is None or not (0 < zmin < zmax) or not arm or not (zmin <= float(arm.group(1)) <= zmax):
     err(f"{CAM_GD}: explicit zoom limits ZOOM_MIN_DISTANCE < ZOOM_MAX_DISTANCE around the scene's spring_length ({zmin}, {zmax}, {arm.group(1) if arm else None})")
-if "_spring_arm.spring_length = clampf(distance, ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE)" not in (func_body(cam_src, "set_zoom_distance") or ""):
-    err(f"{CAM_GD}: set_zoom_distance() clamps to [ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE]")
+# (2026-12-03, developer-requested seated orbit: the zoom is _zoom_distance; seated, the spot's range may come closer
+#  than ZOOM_MIN_DISTANCE; the arm is the zoom or, seated, less while an obstruction holds the camera in.)
+szd = code_only(func_body(cam_src, "set_zoom_distance") or "")
+if "var nearest := minf(ZOOM_MIN_DISTANCE, _settle_zoom_range.x) if _settle_active else ZOOM_MIN_DISTANCE" not in szd \
+   or "_zoom_distance = clampf(distance, nearest, ZOOM_MAX_DISTANCE)" not in szd or not szd.rstrip().endswith("_apply_arm_length()"):
+    err(f"{CAM_GD}: set_zoom_distance() clamps to [ZOOM_MIN_DISTANCE, ZOOM_MAX_DISTANCE] (seated: from the spot's nearer minimum)")
 zb = code_only(func_body(cam_src, "zoom_by") or "")
-if not re.search(r"if _spring_arm == null or not is_finite\(factor\) or factor <= 0\.0:\s*return\s*set_zoom_distance\(_spring_arm\.spring_length \* factor\)", zb):
+if not re.search(r"if _spring_arm == null or not is_finite\(factor\) or factor <= 0\.0:\s*return\s*set_zoom_distance\(_zoom_distance \* factor\)", zb):
     err(f"{CAM_GD}: zoom_by() scales the distance by a valid factor through set_zoom_distance()")
 arm_writers = sorted({(f, fn) for f, s2 in scripts.items() for fn in re.findall(r"^func (\w+)\(", s2, re.M)
                       if re.search(r"spring_length\s*=[^=]|\.set_length\(|\bspring_length\s*[-+*/]=", code_only(func_body(s2, fn) or ""))})
-if arm_writers != [(CAM_GD, "set_zoom_distance")]:
-    err(f"the camera distance is written only by FollowCamera.set_zoom_distance() (found {arm_writers})")
-if re.search(r"spring_length|zoom|ZOOM", code_only(func_body(cam_src, "_physics_process") or "")):
-    err(f"{CAM_GD}: no zoom work per frame — zoom changes only on input")
+zd_writers = sorted({fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\b_zoom_distance\s*=[^=]", code_only(func_body(cam_src, fn) or ""))})
+if arm_writers != [(CAM_GD, "_apply_arm_length")] or zd_writers != ["_ready", "set_zoom_distance"] \
+   or "_spring_arm.spring_length = minf(_zoom_distance, _clear_distance)" not in code_only(func_body(cam_src, "_apply_arm_length") or ""):
+    err(f"the camera distance is written only by FollowCamera.set_zoom_distance(); the arm only by _apply_arm_length() — the zoom, or less while seated collision holds it in (found {arm_writers}, {zd_writers})")
+if re.search(r"spring_length|zoom|ZOOM", code_only(func_body(cam_src, "_physics_process") or "")) \
+   or re.search(r"set_zoom_distance|_zoom_distance\s*=[^=]", code_only(func_body(cam_src, "_update_collision") or "")) \
+   or not re.search(r"if not _settle_active:\s*if _clear_distance != INF:\s*_clear_distance = INF\s*_apply_arm_length\(\)\s*return", code_only(func_body(cam_src, "_update_collision") or "")) \
+   or "query.collision_mask = PhysicsLayers.WORLD" not in code_only(func_body(cam_src, "_world_query") or "") \
+   or "var query := _world_query(_spring_arm.global_position)" not in code_only(func_body(cam_src, "_unobstructed_distance") or ""):
+    err(f"{CAM_GD}: no zoom work per frame — zoom changes only on input; per frame only the seated collision (world layer only) shortens the arm, and standing it holds nothing (D-29)")
 zem = [(f, len(re.findall(r"zoom_requested\.emit\(", code_only(s2)))) for f, s2 in scripts.items()]
 zem = [z for z in zem if z[1]]
 if zem != [(IM, 2)]:
@@ -1193,9 +1340,9 @@ if zcalls_outside != [(MAIN_GD, "zoom_by")] or "InputManager.zoom_requested.conn
    or code_only(main_src).count("zoom_requested.connect") != 1:
     err(f"Main connects InputManager.zoom_requested to FollowCamera.zoom_by once, in _ready (found {zcalls})")
 ui = code_only(func_body(im_src, "_unhandled_input") or "")
-if not re.search(r"_track_touch\(touch\.index, touch\.pressed, touch\.position\)\s*if _world_touches\.size\(\) >= 2:\s*.*?_tap_starts\.clear\(\)\s*_joystick_candidate = NO_TOUCH\s*return\s*"
-                 r"_track_joystick_candidate\(touch\.index, touch\.pressed, touch\.position\)\s*_track_tap\(touch\.index", ui, re.S):
-    err(f"{IM}: with two fingers on the world no touch is a tap or a joystick candidate (both cleared before any tap tracking)")
+if not re.search(r"_track_touch\(touch\.index, touch\.pressed, touch\.position\)\s*if _world_touches\.size\(\) >= 2:\s*.*?_tap_starts\.clear\(\)\s*_joystick_candidate = NO_TOUCH\s*_camera_candidate = NO_TOUCH\s*return\s*"
+                 r"_track_joystick_candidate\(touch\.index, touch\.pressed, touch\.position\)\s*_track_camera_candidate\(touch\.index, touch\.pressed, touch\.position\)\s*_track_tap\(touch\.index", ui, re.S):
+    err(f"{IM}: with two fingers on the world no touch is a tap or a joystick or camera-stick candidate (all cleared before any tap tracking)")
 wb = re.search(r"elif event is InputEventMouseButton and _is_wheel\(event as InputEventMouseButton\):(.*?)elif event is InputEventMouseButton and not _mouse_emulates_touch:", ui, re.S)
 if not wb or not re.search(r"if wheel\.pressed:\s*zoom_requested\.emit\(1\.0 / WHEEL_ZOOM_STEP if wheel\.button_index == MOUSE_BUTTON_WHEEL_UP else WHEEL_ZOOM_STEP\)", wb.group(1)) \
    or "_track_tap" in wb.group(1) or not (const_val(im_src, "WHEEL_ZOOM_STEP") or 0) > 1.0:
@@ -1781,7 +1928,8 @@ notes.append(f"wallet: ledger-derived balance, API {len(WL_API)} functions; one 
 # once-ever bonuses. Every exploration reward is paid only behind its
 # "already?" check; loading restores that state and pays nothing; malformed
 # saved state can only make a bonus count as paid. Repeatable discovery
-# collection (points, collectibles, daily) is unchanged.
+# collection (points, collectibles, daily) is unchanged. Since M13.1 (D-70) each once-ever exploration reward is
+# checked, recorded and paid by the shared path, ProgressionRewards.reach(), with these lists as its records.
 EXF = "scripts/autoload/exploration_manager.gd"
 ex_src = scripts.get(EXF, "")
 exf = {m.group(1): code_only(m.group(0)) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", ex_src, re.M | re.S)}
@@ -1790,31 +1938,35 @@ pays = {}
 for fn, body in exf.items():
     n = len(re.findall(r"PointsManager\.add_points\(", body))
     if n: pays[fn] = n
-if pays != {"_on_discovery_made": 1, "mark_landmark_reached": 1, "mark_secret_location_found": 2, "_maybe_award_curiosity_bonus": 1}:
-    err(f"{EXF}: exploration pays points only in its known reward sites ({pays})")
+if pays != {"_on_discovery_made": 1}:
+    err(f"{EXF}: exploration pays points itself only for D-21's discovery-count thresholds (found {pays}); its once-ever rewards pay through ProgressionRewards.reach (M13.1)")
 ml, ms, mc = exf.get("mark_landmark_reached", ""), exf.get("mark_secret_location_found", ""), exf.get("_maybe_award_curiosity_bonus", "")
-if not (0 <= ml.find("if _reached_landmarks.has(landmark_id):\n\t\treturn") < ml.find("_reached_landmarks.append(landmark_id)") < ml.find('var bonus := _rewards.points("landmark")') < ml.find("PointsManager.add_points(bonus)")):
-    err(f"{EXF}: a landmark pays once ever — checked, recorded, then paid")
-if not (0 <= ms.find("if _found_secret_locations.has(location_id):\n\t\treturn") < ms.find("_found_secret_locations.append(location_id)") < ms.find('var bonus := _rewards.points("secret_location")') < ms.find("PointsManager.add_points(bonus)")) \
-   or not re.search(r'and not _all_secrets_bonus_awarded:\s*_all_secrets_bonus_awarded = true\s*var all_bonus := _rewards\.points\("all_secret_locations"\)\s*PointsManager\.add_points\(all_bonus\)', ms):
-    err(f"{EXF}: a secret place and 'every secret found' each pay once ever — checked, recorded, then paid")
-if not (0 <= mc.find("if _curiosity_bonus_given:\n\t\treturn") < mc.find("_curiosity_bonus_given = true") < mc.find('var bonus := _rewards.points("curiosity")') < mc.find("PointsManager.add_points(bonus)")):
-    err(f"{EXF}: the curiosity bonus pays once ever — checked, recorded, then paid")
-ONCE = {"_reached_landmarks": {"mark_landmark_reached", "apply_save_data"}, "_found_secret_locations": {"mark_secret_location_found", "apply_save_data"},
-        "_all_secrets_bonus_awarded": {"mark_secret_location_found", "apply_save_data"}, "_curiosity_bonus_given": {"_maybe_award_curiosity_bonus", "apply_save_data"}}
-for var, allowed in ONCE.items():
-    writers = {fn for fn, b in exf.items() if re.search(rf"\b{var}\s*(=[^=]|\.(append|clear|erase|remove_at|assign)\b)", b)}
-    if writers != allowed:
-        err(f"{EXF}: {var} is written only when its reward is paid and on load (found {sorted(writers)})")
+if not re.search(r'^\tvar bonus := ProgressionRewards\.reach\(_reached_landmarks, landmark_id, _rewards, "landmark"\)\s*if bonus < 0:\s*return\s*'
+                 r'landmark_reached\.emit\(landmark_id, bonus\)', ml, re.M):
+    err(f"{EXF}: a landmark pays once ever — checked, recorded and paid by the shared path, then announced")
+if not re.search(r'^\tvar bonus := ProgressionRewards\.reach\(_found_secret_locations, location_id, _rewards, "secret_location"\)\s*if bonus < 0:\s*return\s*'
+                 r'secret_location_found\.emit\(location_id, bonus\)', ms, re.M) \
+   or not re.search(r"if _secret_place_count > 0 and _found_secret_locations\.size\(\) >= _secret_place_count:\s*"
+                    r"var all_bonus := ProgressionRewards\.reach\(_bonuses_paid, ALL_SECRETS_RULE, _rewards, ALL_SECRETS_RULE\)\s*"
+                    r"if all_bonus >= 0:\s*all_secret_locations_found\.emit\(all_bonus\)", ms):
+    err(f"{EXF}: a secret place and 'every secret found' each pay once ever — checked, recorded and paid by the shared path, then announced")
+if not re.search(r'if paired_discovery_id == "" or DiscoveryManager\.is_discovered\(paired_discovery_id\):\s*return\s*'
+                 r"var bonus := ProgressionRewards\.reach\(_bonuses_paid, CURIOSITY_RULE, _rewards, CURIOSITY_RULE\)\s*"
+                 r"if bonus >= 0:\s*curiosity_bonus_awarded\.emit\(location_id, bonus\)", mc):
+    err(f"{EXF}: the curiosity bonus pays once ever — checked, recorded and paid by the shared path, then announced")
+for var in ("_reached_landmarks", "_found_secret_locations", "_bonuses_paid"):
+    writers = {fn for fn, b in exf.items() if re.search(rf"\b{var}\s*(=[^=]|\.(append|clear|erase|remove_at|assign|push_back|insert)\b)", b)}
+    if writers != {"apply_save_data"}:
+        err(f"{EXF}: {var} is written directly only on load — otherwise only the shared path records in it (found {sorted(writers)})")
 if not re.search(r'return \{\s*"landmarks": Array\(_reached_landmarks\),\s*"secrets": Array\(_found_secret_locations\),\s*'
-                 r'"all_secrets_bonus": _all_secrets_bonus_awarded,\s*"curiosity_bonus": _curiosity_bonus_given,\s*\}', exf.get("get_save_data", "")):
+                 r'"all_secrets_bonus": _bonuses_paid\.has\(ALL_SECRETS_RULE\),\s*"curiosity_bonus": _bonuses_paid\.has\(CURIOSITY_RULE\),\s*\}', exf.get("get_save_data", "")):
     err(f"{EXF}: the save holds exactly the places reached, secrets found and the two once-ever bonus flags")
 apx = exf.get("apply_save_data", "")
 if not re.search(r"_reached_landmarks\.clear\(\)\s*_found_secret_locations\.clear\(\)\s*"
                  r'_restore_places\(data\.get\("landmarks", \[\]\), false, _reached_landmarks\)\s*'
                  r'_restore_places\(data\.get\("secrets", \[\]\), true, _found_secret_locations\)\s*'
-                 r'_curiosity_bonus_given = _was_paid\(data, "curiosity_bonus"\)\s*'
-                 r'_all_secrets_bonus_awarded = _was_paid\(data, "all_secrets_bonus"\)\s*$', apx):
+                 r'_bonuses_paid\.clear\(\)\s*if _was_paid\(data, "curiosity_bonus"\):\s*_bonuses_paid\.append\(CURIOSITY_RULE\)\s*'
+                 r'if _was_paid\(data, "all_secrets_bonus"\):\s*_bonuses_paid\.append\(ALL_SECRETS_RULE\)\s*$', apx):
     err(f"{EXF}: a load restores places of the right kind and the two once-ever flags")
 for fn in ("apply_save_data", "_restore_places", "_was_paid"):
     if re.search(r"PointsManager|FarmManager|\.emit\(|mark_\w+\(|_maybe_award", exf.get(fn, "")):
@@ -1907,7 +2059,9 @@ for f, s2 in scripts.items():
     code = code_only(s2)
     for rid in re.findall(r'_rewards\.points\("(\w+)"\)|RewardRules\.new\(\)\.points\("(\w+)"\)', code):
         used.update(x for x in rid if x)
-    for const_name in re.findall(r"_rewards\.points\(([A-Z_]+)\)", code):
+    for rid in re.findall(r'ProgressionRewards\.reach\([^()]*, _rewards, "(\w+)"\)', code):   # M13.1: the rule the shared path pays
+        used.add(rid)
+    for const_name in re.findall(r"_rewards\.points\(([A-Z_]+)\)", code) + re.findall(r"ProgressionRewards\.reach\([^()]*, _rewards, ([A-Z_]+)\)", code):
         m = re.search(rf'^const {const_name} := "(\w+)"', s2, re.M)
         if m: used.add(m.group(1))
         else: err(f"{f}: reward id constant {const_name} not found")
@@ -1924,13 +2078,13 @@ unused = {r for r, (_, t) in rules.items() if not t} - used
 if unused:
     err(f"data/rewards: rules no code pays {sorted(unused)}")
 PAY_SITES = {("scripts/autoload/discovery_manager.gd", "discover"): 1, ("scripts/farming/farm_plot.gd", "_run_harvest_sequence"): 1,
-             ("scripts/autoload/farm_manager.gd", "_reach"): 1, ("scripts/autoload/daily_discovery_manager.gd", "_on_discovery_made"): 1,
-             (EXF, "_on_discovery_made"): 1, (EXF, "mark_landmark_reached"): 1, (EXF, "mark_secret_location_found"): 2,
-             (EXF, "_maybe_award_curiosity_bonus"): 1, ("scripts/autoload/requests.gd", "complete"): 1}  # M08.6 (D-39): a completed request, once
+             ("scripts/autoload/daily_discovery_manager.gd", "_on_discovery_made"): 1, (EXF, "_on_discovery_made"): 1,
+             ("scripts/rewards/progression_rewards.gd", "reach"): 1,   # M13.1 (D-70): every once-ever progression reward
+             ("scripts/autoload/requests.gd", "complete"): 1}  # M08.6 (D-39): a completed request, once
 sites = {}
 for f, s2 in scripts.items():
     if f.startswith("tools/"): continue
-    for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", s2, re.M | re.S):
+    for m in re.finditer(r"^(?:static )?func (\w+)\(.*?(?=^(?:static )?func |\Z)", s2, re.M | re.S):
         n = len(re.findall(r"PointsManager\.add_points\(", code_only(m.group(0))))
         if n: sites[(f, m.group(1))] = n
 if sites != PAY_SITES:
@@ -2189,16 +2343,17 @@ notes.append(f"selling: Market.sell() the one coin source (produce only, {sum(1 
 # plots' unlock_on_milestone, MilestoneReveals' milestone_id, farm reward rules and the Journal's
 # get_milestones() all name registered milestones. Milestones are reached only from game events.
 fmm = {m.group(1): code_only(m.group(0)) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", fm_src_m, re.M | re.S)}
-REACH_BODY = ["if _milestones_reached.has(milestone_id):", "return false", "_milestones_reached.append(milestone_id)",
-              "var bonus_points := _rewards.points(milestone_id) if _rewards.has(milestone_id) else 0",
-              "if bonus_points > 0:", "PointsManager.add_points(bonus_points)",
+# (M13.1, D-70: the once-ever guard, record and reward-by-id payment are the shared path's, ProgressionRewards.reach, given
+#  the milestone's id as the rule when the reward data names it, else "" — silent, as before; -1 = already reached.)
+REACH_BODY = ['var bonus_points := ProgressionRewards.reach(_milestones_reached, milestone_id, _rewards, milestone_id if _rewards.has(milestone_id) else "")',
+              "if bonus_points < 0:", "return false",
               "if _unlock_plots_for(milestone_id) > 0:", 'message += " There\'s room to grow a little more."',
               "milestone_reached.emit(milestone_id, message, bonus_points)", "return true"]
 reach_lines = [l.strip() for l in fmm.get("_reach", "").splitlines()[1:] if l.strip()]
 if reach_lines != REACH_BODY or not fmm.get("_reach", "").startswith("func _reach(milestone_id: String, message: String) -> bool:"):
     err(f"{FM}: _reach(id, message) is the one milestone path — once ever, the id's reward from reward data, unlocks, then the announcement")
 fm_code_m = code_only(fm_src_m)
-if fm_code_m.count("milestone_reached.emit(") != 1 or re.findall(r"\b_rewards\.\w+", fm_code_m) != ["_rewards.points", "_rewards.has"] \
+if fm_code_m.count("milestone_reached.emit(") != 1 or re.findall(r"\b_rewards\.\w+", fm_code_m) != ["_rewards.has"] \
    or "_rewards = RewardRules.new()" not in fmm.get("_ready", "") or "PointsManager" in fm_code_m.replace(fmm.get("_reach", ""), ""):
     err(f"{FM}: milestone rewards are read only in _reach(); nothing else in FarmManager pays or announces a milestone")
 reach_calls = re.findall(r"\b_reach\((.*)\)", fm_code_m.replace(fmm.get("_reach", ""), ""))
@@ -2228,6 +2383,56 @@ rule_like = {r for r in rules if r.startswith(("first_", "garden_", "all_starter
 if rule_like - FARM_MILESTONES:
     err(f"data/rewards: farm-milestone rules {sorted(rule_like - FARM_MILESTONES)} name no registered milestone")
 notes.append(f"farm milestones: {len(FARM_MILESTONES)} registered, {len(FARM_MILESTONES & set(rules))} rewarded by data; one path (_reach); hooks checked")
+
+# ------------------------------------------------------------ one progression path (M13.1, D-70)
+# Every once-ever progression reward is checked, recorded and paid in one place: ProgressionRewards.reach(record, id,
+# rewards, rule) (scripts/rewards/progression_rewards.gd — one static function, no state, no autoload). An id already in
+# the owner's record returns -1 and does nothing; otherwise the id is recorded, then the rule's points are paid (rule ""
+# pays nothing; an unknown rule pays 0 with RewardRules' own warning) and returned; the owner announces afterwards. Each
+# system keeps its own record, saved in its own section as before (no save change). Exactly five callers: the farm
+# milestones (FarmManager._reach, _milestones_reached) and the four once-ever exploration rewards — a landmark
+# (_reached_landmarks, "landmark"), a secret place (_found_secret_locations, "secret_location"), "every secret found" and
+# the curiosity bonus (_bonuses_paid, ALL_SECRETS_RULE / CURIOSITY_RULE). D-21's discovery-count thresholds, discoveries,
+# the daily bonus, harvests and requests stay outside it. O-04 (how progression is finally structured) stays open.
+PR_GD = "scripts/rewards/progression_rewards.gd"
+M13 = "one progression path (M13.1, D-70): "
+pr_src = scripts.get(PR_GD, "")
+pr_code = code_only(pr_src)
+if not re.search(r"^extends RefCounted\s*class_name ProgressionRewards$", pr_code, re.M) or re.search(r"^(var|const|signal|@export|@onready) ", pr_code, re.M) \
+   or re.findall(r"^(?:static )?func (\w+)", pr_code, re.M) != ["reach"] \
+   or not re.fullmatch(r"static func reach\(record: Array\[String\], id: String, rewards: RewardRules, rule_id: String\) -> int:\s*"
+                       r"if record\.has\(id\):\s*return -1\s*record\.append\(id\)\s*"
+                       r"var points := rewards\.points\(rule_id\) if rule_id != \"\" else 0\s*"
+                       r"if points > 0:\s*PointsManager\.add_points\(points\)\s*return points\s*", code_only(func_body(pr_src.replace("static func", "func"), "reach") or "").replace("func reach", "static func reach", 1)):
+    err(f"{M13}{PR_GD}: one static function and no state — an id already recorded returns -1 and does nothing; otherwise record it, "
+        f"then pay the rule's points (\"\" = none; an unknown rule warns through RewardRules) and return them")
+m13_calls = []
+for f, s2 in scripts.items():
+    if f.startswith("tools/") or f == PR_GD: continue
+    for m in re.finditer(r"^(?:static )?func (\w+)\(.*?(?=^(?:static )?func |\Z)", s2, re.M | re.S):
+        for call in re.findall(r"\bProgressionRewards\.\w+\(.*\)", code_only(m.group(0))):
+            m13_calls.append((f, m.group(1), call))
+M13_CALLS = sorted([
+    ("scripts/autoload/farm_manager.gd", "_reach", 'ProgressionRewards.reach(_milestones_reached, milestone_id, _rewards, milestone_id if _rewards.has(milestone_id) else "")'),
+    (EXF, "mark_landmark_reached", 'ProgressionRewards.reach(_reached_landmarks, landmark_id, _rewards, "landmark")'),
+    (EXF, "mark_secret_location_found", 'ProgressionRewards.reach(_found_secret_locations, location_id, _rewards, "secret_location")'),
+    (EXF, "mark_secret_location_found", "ProgressionRewards.reach(_bonuses_paid, ALL_SECRETS_RULE, _rewards, ALL_SECRETS_RULE)"),
+    (EXF, "_maybe_award_curiosity_bonus", "ProgressionRewards.reach(_bonuses_paid, CURIOSITY_RULE, _rewards, CURIOSITY_RULE)")])
+if sorted(m13_calls) != M13_CALLS:
+    err(f"{M13}exactly the five once-ever progression rewards reach the shared path, each with its own record and rule "
+        f"(found {sorted(m13_calls)})")
+if not re.search(r'^const CURIOSITY_RULE := "curiosity"$', ex_code, re.M) or not re.search(r'^const ALL_SECRETS_RULE := "all_secret_locations"$', ex_code, re.M) \
+   or not re.search(r"^var _bonuses_paid: Array\[String\] = \[\]$", ex_code, re.M):
+    err(f"{M13}{EXF}: the two once-ever bonuses are rule ids (CURIOSITY_RULE, ALL_SECRETS_RULE), recorded in _bonuses_paid")
+for rid in ("landmark", "secret_location", "curiosity", "all_secret_locations"):
+    if rid not in rules:
+        err(f"{M13}data/rewards/{rid}.tres: an exploration progression rule exists — the shared path pays it")
+fm_writes = {fn for fn, b in fmm.items() if re.search(r"\b_milestones_reached\s*(=[^=]|\.(append|clear|erase|remove_at|assign|push_back|insert)\b)", b)}
+if fm_writes != {"apply_save_data"}:
+    err(f"{M13}{FM}: _milestones_reached is written directly only on load — otherwise only the shared path records in it (found {sorted(fm_writes)})")
+if not os.path.isfile("tools/sims/sim_progression.py"):
+    err(f"{M13}tools/sims/sim_progression.py exists")
+notes.append(f"one progression path (M13.1): ProgressionRewards.reach, {len(m13_calls)} once-ever callers (farm milestones + four exploration rewards); records per system; no save change")
 
 # ------------------------------------------------------------ farming frozen (M06.5, D-11)
 # Phase 06 leaves FarmManager with farm rules, plots, crops, milestones and the farm save; seeds and
@@ -2332,8 +2537,8 @@ notes.append(f"vertical slice (M07.2): {len(slice_nodes)} VerticalSlice nodes, n
 # ------------------------------------------------------------ slice navigation and bounds (M07.3, D-28, D-29)
 # Runtime-audit fixes, each isolated: the camera's SpringArm3D ignores geometry (D-29); the house carves
 # its footprint (and its top) out of the navigation mesh baked at load, so a tap on the house is never a
-# walk onto its roof; the Meadow has four invisible rim walls just outside its 64 x 64 ground (inner faces
-# on the camera bounds' edges), so the player can't walk off the world; the pond has a blocked inner core
+# walk onto its roof; the Meadow has four invisible rim walls just outside its ground (64 x 64 until A1 Task 1,
+# now the 96 x 64 Stage A footprint; inner faces on the camera bounds' edges), so the player can't walk off the world; the pond has a blocked inner core
 # (collider + matching carve) inside its water, leaving a walkable shallow edge (O-07 -> D-28). Geometry
 # (the core keeps both in-pond discoveries in interaction reach) is sim_slice_layout's.
 fc = open("scenes/camera/FollowCamera.tscn", encoding="utf-8").read()
@@ -2345,12 +2550,24 @@ def obstacle_ok(txt, name="NavigationObstacle3D"):
 if not obstacle_ok(hp):
     err("scenes/world/props/HousePlaceholder.tscn: a NavigationObstacle3D carves the house out of the navigation mesh (affect + carve, no avoidance)")
 pw = open("scenes/world/props/PondWater.tscn", encoding="utf-8").read()
+tw_path = "scenes/world/terrain/StageAWater.tscn"      # generated by tools/art/generate_terrain.gd
+tw = re.sub(r" unique_id=\d+", "", open(tw_path, encoding="utf-8").read()) if os.path.exists(tw_path) else ""
+if not obstacle_ok(tw) or not re.search(r'^\[node name="PondCore" type="StaticBody3D" parent="\."\]', tw, re.M) or tw.count('type="CollisionShape3D"') != 1 \
+   or 'path="res://assets/organic/terrain/stage_a_pond_core.res"' not in tw or "StaticBody3D" in tw.split('[node name="PondCore"')[0] \
+   or '[node name="StageAWater" parent="Terrain/Ground" instance=ExtResource("terrain_water")]' not in open(MEADOW_SCENE, encoding="utf-8").read():
+    err(f"{tw_path}: the terrain's pond has one blocked deep core (PondCore + a carving NavigationObstacle3D, as the Meadow's pond, D-28), its water no collider, under Terrain/Ground")
 if not obstacle_ok(pw) or not re.search(r'^\[node name="Core" type="StaticBody3D" parent="\."\]', pw, re.M) or pw.count('type="CollisionShape3D"') != 1:
     err("scenes/world/props/PondWater.tscn: the pond has one blocked inner core (a StaticBody3D Core + a carving NavigationObstacle3D) — O-07B, never a solid pond")
 rim = [(a["name"].strip('"'), b) for k, a, b in msecs if k == "node" and a.get("parent", "").strip('"') == "WorldRim"]
 rim_root = [b for k, a, b in msecs if k == "node" and a["name"].strip('"') == "WorldRim" and a.get("parent", "").strip('"') == "." and a.get("type", "").strip('"') == "StaticBody3D"]
 if len(rim_root) != 1 or sorted(n for n, _ in rim) != ["East", "North", "South", "West"] or re.search(r"^script = ", "".join(b for _, b in rim) + (rim_root[0] if rim_root else ""), re.M):
     err(f"{MEADOW_SCENE}: one WorldRim StaticBody3D with four collision walls (North/South/West/East), no script")
+# Village Terrain package (2026-12-02): its plateaus reach 7.2 m at the footprint's edges, so every rim wall stands
+# from y 0 to 10 m (above the highest edge ground by more than the player's 1.3 m height).
+rim_heights = re.findall(r'\[sub_resource type="BoxShape3D" id="BoxShape3D_rim_[xz]"\]\nsize = Vector3\([^,]+, ([0-9.]+), [^)]+\)', open(MEADOW_SCENE, encoding="utf-8").read())
+rim_y = re.findall(r'\[node name="(?:North|South|West|East)" type="CollisionShape3D" parent="WorldRim"\]\nposition = Vector3\([^,]+, ([0-9.]+), [^)]+\)', open(MEADOW_SCENE, encoding="utf-8").read())
+if rim_heights != ["10", "10"] or rim_y != ["5", "5", "5", "5"]:
+    err(f"{MEADOW_SCENE}: the WorldRim walls are 10 m tall from the ground up (the terrain's edges reach 7.2 m) — found heights {rim_heights}, centres {rim_y}")
 notes.append(f"slice navigation and bounds (M07.3): camera arm ignores geometry; house + pond core carve the navigation mesh; WorldRim walls {sorted(n for n, _ in rim)}")
 
 # ------------------------------------------------------------ landscape orientation (M07.4, D-30)
@@ -2437,11 +2654,11 @@ if 'type="MarginContainer"' not in ta[0] or prop(ta[1], "anchor_right") != "1.0"
    or any(prop(hud_nodes.get(k, ("", ""))[1], "size_flags_vertical") != "0" for k in ("TopArea/TopColumn", "TopArea/TopColumn/TopBar")):
     err("scenes/ui/HUD.tscn: the top bar is anchored to the top edge (TopArea: top-wide, growing down) and never stretched vertically (TopColumn/TopBar shrink)")
 if set(k for k in hud_nodes if k.startswith("TopArea/TopColumn/TopBar/MenuButtons/")) != \
-   {f"TopArea/TopColumn/TopBar/MenuButtons/{b}" for b in ("CollectionButton", "JournalButton", "DailyButton", "MovementButton")} \
+   {f"TopArea/TopColumn/TopBar/MenuButtons/{b}" for b in ("CollectionButton", "JournalButton", "DailyButton", "MovementButton", "OptionsButton")} \
    or {k for k in hud_nodes if k.startswith("ScreenButtons/")} != {"ScreenButtons/BasketButton", "ScreenButtons/InventoryButton"} \
    or prop(hud_nodes.get("ScreenButtons", ("", ""))[1], "anchor_left") != "1.0" or prop(hud_nodes.get("ScreenButtons", ("", ""))[1], "anchor_top") != "1.0" \
    or prop(hud_nodes.get("ScreenButtons/BasketButton", ("", ""))[1], "visible") != "false":
-    err("scenes/ui/HUD.tscn: 📚 📖 ⭐ 🕹 in the top bar; 🧺 (hidden until produce) and 🎒 anchored bottom-right")
+    err("scenes/ui/HUD.tscn: 📚 📖 ⭐ 🕹 ⚙ in the top bar; 🧺 (hidden until produce) and 🎒 anchored bottom-right")
 for k in ("TopArea", "TopArea/TopColumn", "TopArea/TopColumn/TopBar", "TopArea/TopColumn/TopBar/PointsPill",
           "TopArea/TopColumn/TopBar/MenuButtons", "TopArea/TopColumn/NotificationRoot", "ScreenButtons"):
     if prop(hud_nodes.get(k, ("", ""))[1], "mouse_filter") != "2":
@@ -2525,9 +2742,9 @@ for f in ("scripts/ui/collection_screen.gd", "scripts/ui/journal_screen.gd"):
     if "card.mouse_filter = Control.MOUSE_FILTER_PASS" not in scripts.get(f, ""):
         err(f"{f}: its cards pass drags through to the scrolling column (MOUSE_FILTER_PASS)")
 sa2 = code_only(func_body(scripts.get("scripts/ui/hud.gd", ""), "_apply_safe_area") or "")
-if "for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen]:" not in sa2 \
+if "for screen: Control in [collection_screen, journal_screen, daily_screen, basket_screen, inventory_screen, options_screen]:" not in sa2 \
    or not all(f"sheet.offset_{side} = " in sa2 for side in ("left", "top", "right", "bottom")):
-    err("scripts/ui/hud.gd: every modal sheet (Collection, Journal, Daily, Basket, Inventory) keeps clear of the safe area's insets")
+    err("scripts/ui/hud.gd: every modal sheet (Collection, Journal, Daily, Basket, Inventory, Options) keeps clear of the safe area's insets")
 notes.append("landscape UI pass (M07.4a): Collection/Journal/Daily on the shared theme, display-only, spoiler-free, scroll-friendly; sheets in the safe area")
 
 # ------------------------------------------------------------ landscape seed picker (M07.4b, D-26/D-30)
@@ -2594,11 +2811,11 @@ for path in sorted(glob.glob("data/areas/*.tres")):
     fields = dict(re.findall(r'^(\w+) = "?([^"\n]*)"?$', txt.split("[resource]", 1)[-1], re.M))
     aid = fields.get("id", "")
     if 'path="res://scripts/world/area_definition.gd"' not in txt or aid != os.path.basename(path)[:-5] or not re.fullmatch(r"[a-z][a-z0-9_]*", aid) \
-       or not fields.get("display_name") or not fields.get("scene_path", "").startswith("res://scenes/world/"):
+       or not fields.get("display_name") or not fields.get("scene_path", "").startswith("res://scenes/village/" if aid in SLICE_AREAS else "res://scenes/world/"):
         err(f"{path}: an AreaDefinition with a lower_snake id equal to its file name, a display name and an area scene")
         continue
     area_defs[aid] = fields
-if sorted(area_defs) != ["home", "meadow"]:
+if sorted(set(area_defs) - SLICE_AREAS) != ["home", "meadow"] or not SLICE_AREAS <= set(area_defs):
     err(f"data/areas: the M08.1 areas are the Meadow and the home interior (found {sorted(area_defs)})")
 zlo, zhi = const_val(cam_src, "ZOOM_MIN_DISTANCE") or 0, const_val(cam_src, "ZOOM_MAX_DISTANCE") or 0
 area_entries = {}
@@ -2609,11 +2826,20 @@ for aid, fields in area_defs.items():
     st = open(scene, encoding="utf-8").read()
     root_script = scene_root_script_of(scene)
     root_id = re.search(r'^\[node name="[^"]+" type="Node3D"[^\n]*\]\n(?:[^\[]*\n)?area_id = "([^"]*)"', st, re.M)
-    if root_script not in (GAME_AREA_GD, MEADOW_GD) or not root_id or root_id.group(1) != aid:
+    slice_roots = ("scripts/village/village_area.gd",) if aid in SLICE_AREAS else ()
+    if root_script not in (GAME_AREA_GD, MEADOW_GD) + slice_roots or not root_id or root_id.group(1) != aid:
         err(f"{scene}: the root is a GameArea whose area_id is '{aid}' (its AreaDefinition)")
+    if aid in SLICE_AREAS:  # the slice's walkable meshes are baked ahead (tools/art/village/bake_navigation.gd) and kept as resources
+        baked = re.search(r'^\[ext_resource type="NavigationMesh" path="res://(assets/village/meshes/\w+\.res)" id="navigation"\]$', st, re.M)
+        if not baked or not os.path.exists(baked.group(1)) or 'parent="."]\nnavigation_mesh = ExtResource("navigation")' not in st:
+            err(f"{scene}: a village area walks on its own mesh, baked ahead into assets/village/meshes/")
+        if not re.search(r'type="WorldEnvironment"', st) or not re.search(r'type="\w+Light3D"', st):
+            err(f"{scene}: an area brings its own WorldEnvironment and light")
+        area_entries[aid] = [e for e, _ in entry_scenes.get(scene, [])]
+        continue
     if not re.search(r'^\[node name="[^"]+" type="Node3D" groups=\["navigation_source"\]\]', st, re.M) \
        or not re.search(r'\[node name="NavigationRegion3D" type="NavigationRegion3D" parent="\."\]', st) \
-       or dict(re.findall(r"^(\w+) = (.+)$", (re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', st, re.S) or re.search("()", "")).group(1), re.M)) != NAV_PINS:
+       or nav_shared(dict(re.findall(r"^(\w+) = (.+)$", (re.search(r'\[sub_resource type="NavigationMesh"[^\]]*\]\n(.*?)\n\n', st, re.S) or re.search("()", "")).group(1), re.M))) != NAV_PINS:
         err(f"{scene}: an area bakes its own navigation from the navigation_source group with the shared settings")
     if not re.search(r'type="WorldEnvironment"', st) or not re.search(r'type="DirectionalLight3D"', st):
         err(f"{scene}: an area brings its own WorldEnvironment and light (the parked Meadow's leave with it)")
@@ -2848,7 +3074,7 @@ for path in sorted(glob.glob("data/npcs/*.tres")):
     if re.search(r"rishi", txt, re.I):
         err(f"{path}: an NPC is never a Rishi until R-01..R-07 are decided")
     npc_defs[nid] = fields
-if sorted(npc_defs) != ["villager"]:
+if sorted(set(npc_defs) - SLICE_NPCS) != ["villager"]:
     err(f"data/npcs: M08.3 has one placeholder villager (found {sorted(npc_defs)})")
 # The Npc: data in, a small wander on the existing navigation, notice, step aside, no state.
 if not re.search(r"^extends CharacterBody3D\s*\nclass_name Npc", np_src, re.M) or "@export var definition: NpcDefinition" not in np_src \
@@ -3348,8 +3574,9 @@ for path in sorted(glob.glob("data/npcs/*.tres")):
     txt = open(path, encoding="utf-8").read()
     rb = re.search(r"^routine = \{(.*?)\}$", txt, re.M | re.S)
     routine = dict(re.findall(r'"(\w+)": "(\w+)"', rb.group(1))) if rb else {}
-    if sorted(routine) != sorted(PHASES) or not set(routine.values()) <= set(spot_ids):
-        err(f"{path}: the routine names every time-of-day phase {PHASES} once, each with a routine spot in the Meadow (found {routine})")
+    here = spot_ids if os.path.basename(path)[:-5] not in SLICE_NPCS else re.findall(r'^spot_id = "(\w+)"', open("scenes/village/blockout/Blockout.tscn" if path.endswith(("malli.tres", "keeper.tres")) else "scenes/village/Village.tscn", encoding="utf-8").read(), re.M)
+    if sorted(routine) != sorted(PHASES) or not set(routine.values()) <= set(here):
+        err(f"{path}: the routine names every time-of-day phase {PHASES} once, each with a routine spot in its own area (found {routine})")
     if os.path.basename(path) == "villager.tres" and (routine.get("morning") != routine.get("afternoon") or len({routine.get(p) for p in ("dawn", "evening", "night")}) != 1
                                                      or routine.get("morning") == routine.get("night") or not npc_spot
                                                      or homes.get(routine.get("night")) != (float(npc_spot.group(1)), float(npc_spot.group(3)))):
@@ -3420,16 +3647,17 @@ for path in sorted(glob.glob("scenes/**/*.tscn", recursive=True) + glob.glob("da
 ws_code = code_only(scripts.get(WS_GD, ""))
 ws_fn = {m.group(1): m.group(0) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", ws_code, re.M | re.S)}
 if not re.search(r"func _ready\(\) -> void:\s*time_of_day\.add_to_group\(TIME_GROUP\)\s*time_of_day\.set_process\(false\)\s*"
-                 r"time_of_day\.day_fraction = WorldClock\.get_fraction\(\)\s*_phase = time_of_day\.get_phase_for_fraction\(time_of_day\.day_fraction\)\s*"
-                 r"weather_controller\.apply_time\(WorldClock\.get_day\(\), time_of_day\.day_fraction\)\s*$", ws_fn.get("_ready", "")) \
-   or not re.search(r"func _process\(delta: float\) -> void:\s*WorldClock\.advance\(delta\)\s*_present_time\(\)\s*$", ws_fn.get("_process", "")) \
-   or not re.search(r"func _present_time\(\) -> void:\s*var fraction := WorldClock\.get_fraction\(\)\s*time_of_day\.day_fraction = fraction\s*"
-                    r"weather_controller\.apply_time\(WorldClock\.get_day\(\), fraction\)\s*"  # M09.3 (D-43): the weather is given the clock, before time_updated
+                 r"time_of_day\.day_fraction = TimePreview\.presented\(WorldClock\.get_fraction\(\)\)\s*_phase = time_of_day\.get_phase_for_fraction\(time_of_day\.day_fraction\)\s*"
+                 r"weather_controller\.apply_time\(WorldClock\.get_day\(\), WorldClock\.get_fraction\(\)\)\s*$", ws_fn.get("_ready", "")) \
+   or not re.search(r"func _process\(delta: float\) -> void:\s*if not TimePreview\.fixed:\s*WorldClock\.advance\(delta\)\s*_present_time\(\)\s*$", ws_fn.get("_process", "")) \
+   or not re.search(r"func _present_time\(\) -> void:\s*var fraction := TimePreview\.presented\(WorldClock\.get_fraction\(\)\)\s*time_of_day\.day_fraction = fraction\s*"
+                    r"weather_controller\.apply_time\(WorldClock\.get_day\(\), WorldClock\.get_fraction\(\)\)\s*"  # M09.3 (D-43): the weather is given the clock, before time_updated
                     r"time_of_day\.time_updated\.emit\(fraction\)\s*var phase := time_of_day\.get_phase_for_fraction\(fraction\)\s*"
                     r"if phase != _phase:\s*_phase = phase\s*time_of_day\.phase_changed\.emit\(phase\)\s*$", ws_fn.get("_present_time", "")) \
    or "wildlife_controller.set_time_phase(_phase)" not in ws_fn.get("configure", "") or "WorldClock" in ws_fn.get("configure", ""):
-    err(f"{WS_GD}: WorldSimulation drives the clock — _ready switches TimeOfDay's own advance off and gives it the clock's fraction; "
-        "_process advances WorldClock and presents it (the weather given the day and fraction first, M09.3; time_updated every frame, phase_changed when the fraction's phase changes); configure() never touches the clock")
+    err(f"{WS_GD}: WorldSimulation drives the clock — _ready switches TimeOfDay's own advance off and gives it the clock's fraction "
+        "(or, while the Time of Day preview is fixed, TimePreview's chosen time; the weather always the clock's); "
+        "_process advances WorldClock unless the preview is fixed, and presents it (the weather given the day and fraction first, M09.3; time_updated every frame, phase_changed when the fraction's phase changes); configure() never touches the clock")
 adv_sites, emits, writes = [], [], []
 # (M15.3) The two old-save fixture tools read the clock only to compare a loaded save with what the old version held
 # (save_fixture_check.gd), or advance it inside an exported historical tree, never this project
@@ -3469,7 +3697,8 @@ notes.append(f"world clock (M09.2): WorldClock day from {const_val(wc_src, 'STAR
 # days up to always_clear_days are Clear; the rain fades over ramp_fraction at a spell's edges. WeatherController
 # (inside WorldSimulation) never reads WorldClock — WorldSimulation hands it the day and fraction — holds no clock,
 # saves nothing and emits weather_changed only on a change during play (never the first resolution). It reacts to
-# nothing (M09.4 will consume the signal); farming, NPCs, wildlife and the rest never hear of the weather.
+# nothing; farming, NPCs, saves and the rest never hear of the weather. (Its two listeners, M09.4's startle and W2's
+# rain relay, are checked below; wildlife hears only "raining or not" through that relay, never the weather.)
 WSCH_GD, WCTL_GD, WS_TSCN, ENV_GD = ("scripts/world_simulation/weather_schedule.gd", "scripts/world_simulation/weather_controller.gd",
                                      "scenes/world_simulation/WorldSimulation.tscn", "scripts/world_simulation/environment_controller.gd")
 wsch_src, wctl_src = scripts.get(WSCH_GD, ""), scripts.get(WCTL_GD, "")
@@ -3524,22 +3753,26 @@ for f, s2 in scripts.items():
     if f.startswith("tools/") and not f.startswith("tools/fixtures/"): continue
     c = code_only(s2)
     wapply += [f] * len(re.findall(r"\bweather_controller\.apply_time\(", c))
-    # M09.4 (D-44) replaced "nothing connects weather_changed": exactly one production listener (checked below)
+    # M09.4 (D-44) replaced "nothing connects weather_changed"; W2 (D-69) adds the second production listener (checked below)
     wlisten += [(f, m) for m in re.findall(r"(\S*weather_changed\.connect\([^)\n]*\))", c)]
     if f not in (WCTL_GD, WSCH_GD, WS_GD) and re.search(r"\bWeatherController\b|\bWeatherSchedule\b|\bweather_controller\b|\bis_raining\(|\bget_rain_intensity\(", c):
         err(f"{f}: reads the weather — only WorldSimulation drives it and nothing reacts in M09.3 (farming, NPCs, wildlife, saves never hear of it; D-43)")
-if wlisten != [(WS_GD, "weather_controller.weather_changed.connect(environmental_event_controller.on_weather_changed)")] \
-   or "weather_controller.weather_changed.connect(environmental_event_controller.on_weather_changed)" not in code_only(ws_fn.get("configure", "")):
-    err(f"exactly one production connection consumes WeatherController.weather_changed: WorldSimulation.configure() -> EnvironmentalEventController (found {wlisten}; D-44)")
+W2_LISTENERS = ["weather_controller.weather_changed.connect(environmental_event_controller.on_weather_changed)",
+                "weather_controller.weather_changed.connect(_on_weather_changed)"]
+ws_conf = code_only(ws_fn.get("configure", ""))
+if wlisten != [(WS_GD, w) for w in W2_LISTENERS] or not all(w in ws_conf for w in W2_LISTENERS) \
+   or ws_conf.find(W2_LISTENERS[0]) > ws_conf.find(W2_LISTENERS[1]):
+    err(f"exactly two production connections consume WeatherController.weather_changed, both in WorldSimulation.configure(): the startle "
+        f"(EnvironmentalEventController, D-44) first, then WorldSimulation's own rain relay (W2, D-69) (found {wlisten})")
 if wapply != [WS_GD, WS_GD]:
     err(f"WeatherController.apply_time() is called only by WorldSimulation (_ready and _present_time), with WorldClock's day and fraction (found {wapply})")
 if re.search(r"weather|rain", code_only(scripts.get("scripts/autoload/save_manager.gd", "")), re.I):
     err("scripts/autoload/save_manager.gd: weather is never saved — it is derived from the saved world time (D-43)")
 notes.append(f"weather (M09.3): seed {wvals.get('weather_seed')}, {wvals.get('slots_per_day')} slots/day, rain chance {wvals.get('rain_chance')}, "
-             f"ramp {wvals.get('ramp_fraction')} day, Clear through day {wvals.get('always_clear_days')}; given the clock by WorldSimulation; not saved; one listener (M09.4)")
+             f"ramp {wvals.get('ramp_fraction')} day, Clear through day {wvals.get('always_clear_days')}; given the clock by WorldSimulation; not saved; two listeners (M09.4, W2)")
 
 # ------------------------------------------------------------ weather reaction (M09.4, D-44)
-# Rain beginning during play startles the five SmallBirds through the existing event layer: WorldSimulation's one
+# Rain beginning during play startles the five SmallBirds through the existing event layer: WorldSimulation's first
 # weather_changed connection -> EnvironmentalEventController.on_weather_changed() -> every EnvironmentalEvent whose
 # trigger_weather matches, through its own can_trigger()/fire(). A weather-triggered event never enters the distance
 # loop. RainBirdDisturbance (WILDLIFE_DISTURBANCE, rain, repeatable, 60 s cooldown, the five SmallBirds) lives under a
@@ -3576,7 +3809,64 @@ for f, s2 in scripts.items():
         err(f"{f}: takes part in the weather reaction — only WeatherController, WorldSimulation and the event layer do (no NPC, farming, wildlife or UI listener; D-44)")
     if re.search(r"\bplay_wildlife_sound\(", c) and f != "scripts/autoload/ambient_audio_manager.gd":
         err(f"{f}: calls play_wildlife_sound() — audio is M09A's, not the rain reaction's (D-44)")
-notes.append(f"weather reaction (M09.4): rain beginning -> RainBirdDisturbance -> startle {[b for b, _ in birds]}; one weather_changed listener; distance loop skips weather events; nothing saved")
+notes.append(f"weather reaction (M09.4): rain beginning -> RainBirdDisturbance -> startle {[b for b, _ in birds]}; the first weather_changed listener; distance loop skips weather events; nothing saved")
+
+# ------------------------------------------------------------ wildlife in the rain (W2, D-69)
+# While it rains each creature is a little less lively, the way the night already makes it: WildlifeActor's export
+# rain_activity (0.05-1, default 1 = unchanged) beside night_activity; activity = max(MIN_ACTIVITY 0.05, the night's
+# factor exactly as before x the rain's while raining). Activity is read only by the next decision (_enter_idle,
+# _enter_pause, _enter_wander) — never by the flee, the startle or the per-frame movement. WorldSimulation's second
+# weather_changed listener relays is_raining() through WildlifeController.set_raining() to every actor, and is called
+# once at configure, after the actors are wired; wildlife never names the weather. The tuning lives on the three creature
+# scenes only (butterfly 0.25, small bird 0.6, rabbit 0.7; no Meadow override). Behaviour: tools/sims/sim_wildlife_weather.py.
+W2_ACTOR, W2_CTL = "scripts/world_simulation/wildlife_actor.gd", "scripts/world_simulation/wildlife_controller.gd"
+W2_TUNING = {"scenes/wildlife/WildlifeButterfly.tscn": "0.25", "scenes/wildlife/SmallBird.tscn": "0.6", "scenes/wildlife/Rabbit.tscn": "0.7"}
+w2_bad = []
+w2_src = scripts.get(W2_ACTOR, "")
+w2a = code_only(w2_src)
+w2_fn = {m.group(1): m.group(0) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", w2a, re.M | re.S)}
+if w2_src.count("@export_range(0.05, 1.0) var rain_activity: float = 1.0\n") != 1 or not re.search(r"^const MIN_ACTIVITY := 0\.05$", w2a, re.M) \
+   or not re.search(r"^var _darkness: float = 0\.0$", w2a, re.M) or not re.search(r"^var _raining: bool = false$", w2a, re.M):
+    w2_bad.append(f"{W2_ACTOR}: the export rain_activity (0.05-1, default 1), MIN_ACTIVITY 0.05, and the relayed _darkness / _raining")
+if not re.fullmatch(r"func _update_activity\(\) -> void:\s*var rain_factor := rain_activity if _raining else 1\.0\s*"
+                    r"_activity = maxf\(MIN_ACTIVITY, lerpf\(1\.0, night_activity, _darkness\) \* rain_factor\)\s*", w2_fn.get("_update_activity", "")) \
+   or not re.fullmatch(r"func set_darkness\(darkness: float\) -> void:\s*_darkness = clampf\(darkness, 0\.0, 1\.0\)\s*_update_activity\(\)\s*", w2_fn.get("set_darkness", "")) \
+   or not re.fullmatch(r"func set_raining\(raining: bool\) -> void:\s*_raining = raining\s*_update_activity\(\)\s*", w2_fn.get("set_raining", "")):
+    w2_bad.append(f"{W2_ACTOR}: activity = max(MIN_ACTIVITY, lerp(1, night_activity, darkness) x (rain_activity while raining, else 1)), "
+                  f"recomputed when the darkness or the rain is relayed — nothing else")
+w2_readers = sorted(fn for fn, body in w2_fn.items() if re.search(r"\b_activity\b", body) and fn != "_update_activity")
+if w2_readers != ["_enter_idle", "_enter_pause", "_enter_wander"]:
+    w2_bad.append(f"{W2_ACTOR}: activity is read only by the next decision — _enter_idle, _enter_pause, _enter_wander (found {w2_readers})")
+w2_rain_users = sorted(fn for fn, body in w2_fn.items() if re.search(r"\b(_raining|rain_activity)\b", body))
+if w2_rain_users != ["_update_activity", "set_raining"]:
+    w2_bad.append(f"{W2_ACTOR}: the rain reaches only the activity (found it in {w2_rain_users})")
+if not re.fullmatch(r"func _enter_flee\(\) -> void:\s*state = \"flee\"\s*_state_timer = randf_range\(1\.0, 2\.0\)\s*", w2_fn.get("_enter_flee", "")) \
+   or not re.fullmatch(r"func startle\(\) -> void:\s*if state != \"flee\":\s*_enter_flee\(\)\s*", w2_fn.get("startle", "")):
+    w2_bad.append(f"{W2_ACTOR}: the flee and the startle keep their fixed 1-2 s, untouched by the activity")
+w2c = code_only(scripts.get(W2_CTL, ""))
+if not re.search(r"func set_raining\(raining: bool\) -> void:\s*for node in get_tree\(\)\.get_nodes_in_group\(\"wildlife_actor\"\):\s*"
+                 r"if node is WildlifeActor:\s*var actor: WildlifeActor = node\s*actor\.set_raining\(raining\)\s*(?=func |\Z)", w2c) \
+   or re.search(r"\bweather\b|is_raining|WeatherController", w2c, re.I):
+    w2_bad.append(f"{W2_CTL}: set_raining(raining) relays to every WildlifeActor and nothing else; wildlife never names the weather")
+if not re.fullmatch(r"func _on_weather_changed\(_weather: String\) -> void:\s*wildlife_controller\.set_raining\(weather_controller\.is_raining\(\)\)\s*",
+                    code_only(ws_fn.get("_on_weather_changed", ""))):
+    w2_bad.append(f"{WS_GD}: _on_weather_changed() relays weather_controller.is_raining() to WildlifeController.set_raining() — nothing else")
+w2_order = [ws_conf.find(s) for s in ("wildlife_controller.wire_actors()", W2_LISTENERS[0], W2_LISTENERS[1], "_on_weather_changed(weather_controller.get_weather())")]
+if -1 in w2_order or w2_order != sorted(w2_order) or ws_conf.count("_on_weather_changed(weather_controller.get_weather())") != 1:
+    w2_bad.append(f"{WS_GD}: configure() wires the actors, connects the startle then the rain relay, and tells the actors the current rain once")
+for scene, want in W2_TUNING.items():
+    root = re.search(r'^\[node name="\w+" type="Node3D" groups=\["wildlife_actor"\]\]\n((?:[^\[\n].*\n)+)', open(scene, encoding="utf-8").read() if os.path.exists(scene) else "", re.M)
+    if not root or re.findall(r"^rain_activity = (\S+)$", root.group(1), re.M) != [want]:
+        w2_bad.append(f"{scene}: rain_activity = {want} on its root (D-69's tuning)")
+for path in sorted(glob.glob("scenes/**/*.tscn", recursive=True)):
+    if path not in W2_TUNING and re.search(r"^rain_activity = ", open(path, encoding="utf-8").read(), re.M):
+        w2_bad.append(f"{path}: overrides rain_activity — the tuning lives on the three creature scenes only")
+if not os.path.isfile("tools/sims/sim_wildlife_weather.py"):
+    w2_bad.append("tools/sims/sim_wildlife_weather.py exists")
+for b in w2_bad:
+    err(f"wildlife in the rain (W2, D-69): {b}")
+notes.append(f"wildlife in the rain (W2): rain_activity {', '.join(f'{os.path.basename(s)[:-5]} {v}' for s, v in W2_TUNING.items())}; "
+             f"max(0.05, night x rain); decisions only; relayed at configure and on each change")
 
 # ------------------------------------------------------------ hidden places (M10, D-45)
 # A fifth secret, the Hidden Hollow, added as data and scene content only (M10.1): one PlaceDefinition
@@ -3618,8 +3908,9 @@ if [l for f in glob.glob("scenes/**/*.tscn", recursive=True) for l in re.findall
     err(f"{MEADOW_SCENE}: the Hidden Hollow is named once, by its landmark — no event, entry or second trigger refers to it (D-45)")
 ex_save = func_body(ex, "get_save_data") or ""
 if re.findall(r'^\t\t"(\w+)":', ex_save, re.M) != ["landmarks", "secrets", "all_secrets_bonus", "curiosity_bonus"] \
-   or 'if _secret_place_count > 0 and _found_secret_locations.size() >= _secret_place_count and not _all_secrets_bonus_awarded:' not in (func_body(ex, "mark_secret_location_found") or "") \
-   or '_all_secrets_bonus_awarded = _was_paid(data, "all_secrets_bonus")' not in (func_body(ex, "apply_save_data") or ""):
+   or 'if _secret_place_count > 0 and _found_secret_locations.size() >= _secret_place_count:' not in (func_body(ex, "mark_secret_location_found") or "") \
+   or "ProgressionRewards.reach(_bonuses_paid, ALL_SECRETS_RULE, _rewards, ALL_SECRETS_RULE)" not in (func_body(ex, "mark_secret_location_found") or "") \
+   or 'if _was_paid(data, "all_secrets_bonus"):\n\t\t_bonuses_paid.append(ALL_SECRETS_RULE)' not in (func_body(ex, "apply_save_data") or ""):
     err(f"{EXPLO}: the Hollow is saved in the existing exploration section (no new field); 'every secret found' counts the data's secrets and a paid bonus stays paid (D-45)")
 for f, s2 in scripts.items():
     if not f.startswith("tools/") and re.search(r"hidden_hollow|HiddenPlaces|Hidden Hollow", s2):
@@ -3714,6 +4005,9 @@ notes.append(f"elements (M11.0): {[e[0] for e in sorted(el_found, key=lambda e: 
 # Earth — Nurture: one reusable Interactable, EarthNurture (scenes/elements/EarthNurture.tscn), offering D-09's Use.
 # Its cycle — dormant → grow-in (Growth children, 0.7 s each, 0.2 s stagger) → hold 6 s → relax 1.5 s → dormant — runs
 # on tweens bound to the node; it is unavailable (monitorable false) for the whole cycle and usable again after.
+# P0.1b: a walk-up Use runs inside the InteractionZone's area_entered signal, where Godot blocks a direct monitorable
+# write, so the switch-off is set_deferred and an explicit _cycling guard (set at the start of the cycle, cleared at
+# dormant) refuses every interact() until then; the one direct write left is monitorable = true at dormant.
 # Only Growth children animate, never the root's scale (the base's proximity reaction). It pays, saves, progresses and
 # shows nothing, touches no farming and reads no element data; the Meadow holds exactly one instance under a top-level
 # EarthPrototype node and only positions it. The behaviour itself is sim_earth_nurture.py's.
@@ -3728,7 +4022,10 @@ en_interact = en_fn.get("interact", "")
 if not re.search(r"^extends Interactable\s*\nclass_name EarthNurture", en_src, re.M) or en_exports != EN_EXPORTS \
    or sorted(en_fn) != ["_get_interaction_verbs", "_hold_then_relax", "_on_dormant", "_ready", "interact"] \
    or "remove_on_harvest = false" not in en_fn.get("_ready", "") \
-   or not re.search(r"if not monitorable:\s*return false\s*monitorable = false\s", en_interact) \
+   or not re.search(r'if _cycling or not monitorable:\s*return false\s*_cycling = true\s*set_deferred\("monitorable", false\)\s', en_interact) \
+   or not re.search(r"^var _cycling: bool = false$", en_src, re.M) \
+   or not re.search(r"func _on_dormant\(\) -> void:\s*_cycling = false\s*monitorable = true\s*$", en_fn.get("_on_dormant", "")) \
+   or len(re.findall(r"\bmonitorable\s*=", en_code)) != 1 or en_code.count("_cycling = true") != 1 or en_code.count("_cycling = false") != 1 \
    or not re.search(r"tween_property\(parts\[i\], \"scale\", _awake_scales\[i\], grow_seconds\)\s*\\\s*\.set_delay\(i \* stagger_seconds\)", en_interact) \
    or not re.search(r"await grow\.finished\s*_hold_then_relax\(\)\s*return true\s*$", en_interact) \
    or "rest.tween_interval(hold_seconds)" not in en_fn.get("_hold_then_relax", "") \
@@ -3736,7 +4033,7 @@ if not re.search(r"^extends Interactable\s*\nclass_name EarthNurture", en_src, r
    or "tween_callback(_on_dormant)" not in en_fn.get("_hold_then_relax", "") \
    or en_code.count("monitorable = true") != 1 or "monitorable = true" not in en_fn.get("_on_dormant", ""):
     err(f"{EN_GD}: EarthNurture extends Interactable, persistent, with exactly the exports {[e[0] for e in EN_EXPORTS]} at "
-        f"0.7 / 0.2 / 6.0 / 1.5 s and dormant 0.4; interact() refuses while cycling, becomes unavailable, grows the Growth children "
+        f"0.7 / 0.2 / 6.0 / 1.5 s and dormant 0.4; interact() refuses while cycling (_cycling guard), becomes unavailable (deferred), grows the Growth children "
         f"in (staggered), returns after the grow-in; the hold and relax run on, then it is available again (D-47)")
 m = re.search(r"\b(PointsManager|Wallet|Market|Inventory|DiscoveryManager|DiscoveryDatabase|JournalManager|CollectionManager|"
               r"DailyDiscoveryManager|FarmManager|ExplorationManager|SaveManager|GameState|Requests|Relationships|Services|"
@@ -3777,22 +4074,37 @@ notes.append(f"earth nurture (M11.1): EarthNurture offers USE; cycle {[e[2] for 
 # The Pond Rest Spot: one reusable RestSpot (scenes/peaceful/RestSpot.tscn) offering D-09's Use, which only asks to
 # be sat on. Main carries it out: Player.sit() walks there (ordinary navigation, no snap) and SEATED begins on arrival;
 # while seated the FollowCamera settles (eased distance + screen-space framing offset, D-49/D1) and the HUD is quiet
-# (D-56/D2); stand() — joystick/keyboard movement, tapping the player, another object, a place_at — releases both.
+# (D-56/D2); stand() — the Stand Up button, tapping the player, another object, a place_at — releases both.
+# Rest Mode controls (D-62, R1): while seated joystick/keyboard movement is ignored (it neither stands nor moves), the
+# joystick is hidden and the HUD's Stand Up button (outside the quieted groups) asks Main, which calls Player.stand();
+# movement and the joystick return only when the camera release has finished (FollowCamera.settle_ended — at once for
+# an area swap's release(0.0)). Closer view and bounded pinch (D-62, R2): the seated start is 8 m and, once the settle
+# has eased in, pinch and wheel stay within the spot's seated range (7–10 m) — ignored while an ease runs — and the
+# release restores the exact pre-sit base whatever the pinch did; outside a transaction zoom is unchanged (M03.5).
+# Seated yaw (D-62, R3): seated, a one-finger world drag turns the view about the player within ±45° of the base yaw
+# (ignored while easing; the joystick is off while seated so a drag anywhere turns); every sit starts at the base yaw
+# and the release restores it with distance and framing, before settle_ended gives movement back.
 # No reward, progression, save, audio or new camera. Behaviour: sim_rest_spot.py.
 RS_GD, RS_SCENE = "scripts/peaceful/rest_spot.gd", "scenes/peaceful/RestSpot.tscn"
 rs_src = scripts.get(RS_GD, "")
 rs_code = code_only(rs_src)
 rs_fn = {m.group(1): m.group(0) for m in re.finditer(r"^func (\w+)\(.*?(?=^func |\Z)", rs_code, re.M | re.S)}
 rs_exports = re.findall(r"^@export(?:_range\(([^)]*)\))? var (\w+)(?:: (\w+))? :?= (.+)$", rs_src, re.M)
-RS_EXPORTS = [("7.0, 15.0", "settle_distance", "float"), ("", "framing_offset", ""), ("1.0, 2.0", "settle_seconds", "float"), ("1.0, 2.0", "release_seconds", "float")]
+RS_EXPORTS = [("7.0, 10.0", "settle_distance", "float"), ("", "framing_offset", ""), ("", "seated_zoom_range", ""),
+              ("0.0, 180.0", "seated_yaw_limit_degrees", "float"), ("1.0, 2.0", "settle_seconds", "float"), ("1.0, 2.0", "release_seconds", "float")]
 rs_vals = {n: v for _, n, _, v in rs_exports}
 def _rs_num(v):
     try: return float(v)
     except ValueError: return None
 rs_off = re.fullmatch(r"Vector2\((-?[\d.]+), (-?[\d.]+)\)", rs_vals.get("framing_offset", ""))
+rs_zr = re.fullmatch(r"Vector2\(([\d.]+), ([\d.]+)\)", rs_vals.get("seated_zoom_range", ""))
+# D-62 (R2) decides the seated view: start at 8 m, pinch within 7–10 m (inside P-03's 7–15 m).
+# 2026-12-03 (developer-requested free seated orbit): pinch within 3.5–12 m, the yaw all the way round (180°).
+rs_seated_ok = rs_zr is not None and (float(rs_zr.group(1)), float(rs_zr.group(2))) == (3.5, 12.0) and _rs_num(rs_vals.get("settle_distance", "")) == 8.0 \
+               and _rs_num(rs_vals.get("seated_yaw_limit_degrees", "")) == 180.0
 if not re.search(r"^extends Interactable\s*\nclass_name RestSpot", rs_src, re.M) \
    or [(r, n, t) for r, n, t, _ in rs_exports] != RS_EXPORTS \
-   or not (7.0 <= (_rs_num(rs_vals.get("settle_distance", "")) or 0) <= 15.0) \
+   or not (7.0 <= (_rs_num(rs_vals.get("settle_distance", "")) or 0) <= 15.0) or not rs_seated_ok \
    or not all(1.0 <= (_rs_num(rs_vals.get(k, "")) or 0) <= 2.0 for k in ("settle_seconds", "release_seconds")) \
    or not rs_off or max(abs(float(rs_off.group(1))), abs(float(rs_off.group(2)))) > 2.5 \
    or sorted(rs_fn) != ["_get_interaction_verbs", "_ready", "get_seat_transform", "interact", "set_occupied"] \
@@ -3803,8 +4115,8 @@ if not re.search(r"^extends Interactable\s*\nclass_name RestSpot", rs_src, re.M)
    or "return _seat_point.global_transform" not in rs_fn.get("get_seat_transform", "") \
    or not re.search(r"_occupied = occupied\s*$", rs_fn.get("set_occupied", "")) or rs_code.count("_occupied =") != 1 \
    or re.search(r"monitorable\s*=", rs_code):
-    err(f"{RS_GD}: RestSpot extends Interactable with exactly the preset exports (distance 7–15 m, framing offset within "
-        f"2.5 m, ease times 1–2 s), persistent, in the rest_spot group; interact() refuses and no verb is offered while "
+    err(f"{RS_GD}: RestSpot extends Interactable with exactly the preset exports (seated start 8 m inside a seated zoom range "
+        f"of 3.5–12 m and a free seated orbit, yaw limit 180° — D-62, 2026-12-03 —, framing offset within 2.5 m, ease times 1–2 s), persistent, in the rest_spot group; interact() refuses and no verb is offered while "
         f"occupied, otherwise it only asks to be sat on; occupied only through set_occupied(), which never touches "
         f"availability — the occupied seat stays tappable so the Player can ignore it (D-48, D-49, D3, D-56)")
 m = re.search(r"\b(PointsManager|Wallet|Market|Inventory|DiscoveryManager|DiscoveryDatabase|JournalManager|CollectionManager|"
@@ -3820,20 +4132,31 @@ if not re.search(r'^\[ext_resource type="Script" path="res://scripts/peaceful/re
    or not re.search(r'^\[ext_resource type="PackedScene" path="res://scenes/interactables/DiscoveryIndicator\.tscn" id="2"\]$', rss, re.M) \
    or not re.search(r'^\[node name="RestSpot" type="Area3D"\]\ncollision_layer = 4\ncollision_mask = 0\nscript = ExtResource\("1"\)\n', rss, re.M) \
    or sorted((n, t, par) for n, t, par, _ in rs_nodes) != sorted([("RestSpot", "Area3D", ""), ("CollisionShape3D", "CollisionShape3D", "."),
-                                                                  ("Indicator", "", "."), ("SeatPoint", "Marker3D", "."), ("Seat", "MeshInstance3D", ".")]) \
+                                                                  ("Indicator", "", "."), ("SeatPoint", "Marker3D", "."), ("Seat", "", ".")]) \
+   or not re.search(r'^\[ext_resource type="PackedScene" path="res://assets/organic/models/SM_VillageBench\.glb" id="3"\]$', rss, re.M) \
+   or not re.search(r'^\[node name="Seat" parent="\." instance=ExtResource\("3"\)\]\ntransform = Transform3D\(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0\.15\)\n', rss, re.M) \
    or not re.search(r'^\[node name="SeatPoint" type="Marker3D" parent="\."\]\n\n', rss, re.M) \
    or re.search(r"StaticBody3D|CharacterBody3D|RigidBody3D|Navigation\w*3D|Particles|AudioStream|ShaderMaterial|Shader\b|Light3D|"
                 r"emission_enabled|HarvestBurst|GlowingMotes|element_id|Camera3D", rss):
     err(f"{RS_SCENE}: an Area3D on the interactables layer (mask 0) with one shape, the shared Indicator, a SeatPoint marker at "
-        f"its origin and one placeholder Seat mesh — no collider for the seat, no obstacle, particles, audio, light, shader or camera")
+        f"its origin and one Seat — the village bench model (2026-12-03, chair height for the character's sit; visual only, "
+        f"turned to face the spot's view, 0.15 m behind the seat point) — no collider for the seat, no obstacle, particles, audio, light, shader or camera")
 rs_refs = [f for f in glob.glob("scenes/**/*.tscn", recursive=True) if 'path="res://scenes/peaceful/RestSpot.tscn"' in open(f, encoding="utf-8").read()]
 rs_ext = re.search(r'^\[ext_resource type="PackedScene" path="res://scenes/peaceful/RestSpot\.tscn" id="(\w+)"\]$', mtx, re.M)
 rs_inst = re.findall(r'^\[node name="(\w+)" parent="([^"]*)" instance=ExtResource\("%s"\)\]\n((?:[^\[\n].*\n?)*)' % (rs_ext.group(1) if rs_ext else "@none@"), mtx, re.M)
-if rs_refs != [MEADOW_SCENE] or len(rs_inst) != 1 or rs_inst[0][1] != "PeacefulPlaces" \
+# (2026-12-03, developer-requested) the village bench is a seat too: VillageBench.tscn carries one RestSpot (the same
+# scene and preset, its own bench visual hidden — the bench model is the prop's), at the seat in front of the bench, facing
+# away from the backrest; the Meadow still places exactly one RestSpot itself, the Pond Rest Spot.
+VB_SCENE = "scenes/world/props/VillageBench.tscn"
+vbs = open(VB_SCENE, encoding="utf-8").read() if os.path.exists(VB_SCENE) else ""
+vb_ok = re.search(r'^\[node name="RestSpot" parent="\." instance=ExtResource\("2"\)\]\ntransform = Transform3D\(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0\.15\)\n', vbs, re.M) \
+        and re.search(r'^\[node name="Seat" parent="RestSpot" index="3"\]\nvisible = false\n', vbs, re.M) and '[editable path="RestSpot"]' in vbs \
+        and len(re.findall(r'^\[node ', vbs, re.M)) == 6
+if sorted(rs_refs) != sorted([MEADOW_SCENE, VB_SCENE]) or not vb_ok or len(rs_inst) != 1 or rs_inst[0][1] != "PeacefulPlaces" \
    or not re.fullmatch(r"position = Vector3\([-0-9., ]+\)\nrotation_degrees = Vector3\(0, -?[0-9.]+, 0\)\n*", rs_inst[0][2]) \
    or not re.search(r'^\[node name="PeacefulPlaces" type="Node3D" parent="\."\]\n\n', mtx, re.M) \
    or len(re.findall(r'^\[node name="PeacefulPlaces" ', mtx, re.M)) != 1 or len(re.findall(r'parent="PeacefulPlaces', mtx)) != 1:
-    err(f"{MEADOW_SCENE}: exactly one RestSpot in the project — the Meadow's Pond Rest Spot, under a top-level PeacefulPlaces node "
+    err(f"{MEADOW_SCENE}: exactly one RestSpot placed in the Meadow — the Pond Rest Spot, plus the one inside VillageBench.tscn — under a top-level PeacefulPlaces node "
         f"that holds nothing else, placed by position and a yaw only (no preset override; E1)")
 # The Player's generic seated state (D-57, D-56).
 pl_seat = {fn: code_only(func_body(pl_src, fn) or "") for fn in ("sit", "stand", "_finish_navigation", "_cancel_pending_seat",
@@ -3853,7 +4176,12 @@ if seated_setters != ["_finish_navigation"] \
    or not re.search(r"if _animation_state == AnimState\.SEATED:\s*return\s*_start_navigation\(destination\)", pl_seat["_on_move_target_requested"]) \
    or not re.search(r"stand\(\)\s*_stop_navigation\(\)", pl_seat["_on_stop_requested"]) \
    or not re.search(r"if target == _seat_source and \(_seat_pending or _animation_state == AnimState\.SEATED\):\s*return\s*stand\(\)\s*if _nearby_interactables\.has\(target\):", pl_seat["_on_interact_target_requested"]) \
-   or not re.search(r"if direction != Vector3\.ZERO:\s*_stop_navigation\(\)\s*stand\(\)", pl_seat["_physics_process"]) \
+   or not re.search(r"var direction := Vector3\.ZERO\s*if _animation_state != AnimState\.SEATED and not _movement_locked:\s*"
+                    r"direction = _shape_input\(InputManager\.move_vector\)\s*if direction != Vector3\.ZERO:\s*_stop_navigation\(\)\s*"
+                    r"elif _navigating:", pl_seat["_physics_process"]) \
+   or code_only(pl_src).count("InputManager.move_vector") != 1 \
+   or not re.search(r"func set_movement_locked\(locked: bool\) -> void:\s*_movement_locked = locked\s*$", code_only(func_body(pl_src, "set_movement_locked") or "")) \
+   or code_only(pl_src).count("_movement_locked =") != 1 or "var _movement_locked: bool = false" not in pl_src \
    or not re.search(r"global_position = spot\.origin\s*stand\(\)", pl_seat["place_at"]) \
    or "_animation_state == AnimState.SEATED" not in pl_seat["_update_movement_animation_state"] \
    or not re.search(r"_release_interaction_target\(\)\s*if _animation_state == AnimState\.SEATED:\s*return", pl_seat["_end_interaction"]) \
@@ -3861,20 +4189,57 @@ if seated_setters != ["_finish_navigation"] \
    or re.search(r"\b(RestSpot|FollowCamera|GameHUD|HUD|set_quiet|settle|SaveManager|GameState)\b", code_only(pl_src)):
     err(f"{PL}: the generic seated state (D-57): sit() walks there with the ordinary navigation (a repeat from the same source "
         f"changes nothing) and SEATED begins only on arriving within SEAT_ARRIVAL_TOLERANCE; stand() ends it; joystick/keyboard "
-        f"movement, tapping the player, another object and place_at stand; a ground tap, or a tap on the seat being walked to or "
+        f"movement is ignored while seated or while set_movement_locked() holds it (D-62) — it never stands — and otherwise wins over a walk; "
+        f"tapping the player, another object and place_at stand; a ground tap, or a tap on the seat being walked to or "
         f"sat on, is ignored; any other end of the walk gives the sit up; the Player knows no rest spot, camera, HUD or save (D-56, D3)")
+def _signed_const(src, name):
+    """A numeric const that may be negative (const_val reads unsigned ones); nan when absent, so a range check fails."""
+    m = re.search(rf"^const {name} := (-?[0-9.]+)$", src, re.M)
+    return float(m.group(1)) if m else float("nan")
 # The settle transaction (D-49, D1) in the camera, routed by Main.
-cam_fn = {fn: code_only(func_body(cam_src, fn) or "") for fn in ("settle", "release", "_ease_to", "_finish_ease", "zoom_by")}
-if not re.search(r"func zoom_by\(factor: float\) -> void:\s*if _settle_active:\s*return", cam_fn["zoom_by"]) \
-   or not re.search(r"if not _settle_active:\s*_settle_active = true\s*_base_distance = get_zoom_distance\(\)\s*_base_offset = Vector2\(_camera\.h_offset, _camera\.v_offset\)\s*_ease_to\(distance, framing_offset, seconds, false\)", cam_fn["settle"]) \
+cam_fn = {fn: code_only(func_body(cam_src, fn) or "") for fn in ("settle", "release", "_ease_to", "_finish_ease", "zoom_by", "_zoom_seated")}
+if not re.search(r"func zoom_by\(factor: float\) -> void:\s*if _settle_active:\s*_zoom_seated\(factor\)\s*return", cam_fn["zoom_by"]) \
+   or not re.search(r"func _zoom_seated\(factor: float\) -> void:\s*if _settle_tween != null or _spring_arm == null or not is_finite\(factor\) or factor <= 0\.0:\s*return\s*"
+                    r"set_zoom_distance\(clampf\(_zoom_distance \* factor, _settle_zoom_range\.x, _settle_zoom_range\.y\)\)\s*$", cam_fn["_zoom_seated"]) \
+   or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if "_zoom_seated(" in code_only(func_body(cam_src, fn) or "").split("\n", 1)[-1]] != ["zoom_by"] \
+   or not re.search(r"func settle\(distance: float, framing_offset: Vector2, zoom_range: Vector2, yaw_limit_degrees: float, seconds: float\) -> void:", cam_fn["settle"]) \
+   or not re.search(r"if not _settle_active:\s*_settle_active = true\s*_base_distance = get_zoom_distance\(\)\s*_base_offset = Vector2\(_camera\.h_offset, _camera\.v_offset\)\s*"
+                    r"_base_yaw = rotation\.y\s*_base_pitch = _spring_arm\.rotation\.x\s*_settle_zoom_range = zoom_range\s*_settle_yaw_limit = deg_to_rad\(yaw_limit_degrees\)\s*"
+                    r"_ease_to\(distance, framing_offset, seconds, false\)", cam_fn["settle"]) \
+   or "_settle_tween.tween_method(_set_yaw, rotation.y, _base_yaw, seconds)" not in cam_fn["_ease_to"] \
+   or not re.search(r"_camera\.v_offset = framing_offset\.y\s*_set_yaw\(_base_yaw\)\s*_set_pitch\(_base_pitch\)\s*_set_pan\(Vector3\.ZERO\)\s*if ending:", cam_fn["_finish_ease"]) \
+   or "_settle_tween.tween_method(_set_pitch, _spring_arm.rotation.x, _base_pitch, seconds)" not in cam_fn["_ease_to"] \
+   or "_settle_tween.tween_method(_set_pan, _pan, Vector3.ZERO, seconds)" not in cam_fn["_ease_to"] \
+   or not re.search(r"func orbit_by\(drag: Vector2\) -> void:\s*if not _settle_active or _settle_tween != null or not drag\.is_finite\(\):\s*return\s*"
+                    r"_centre_framing\(\)\s*var turn := rotation\.y - _base_yaw \+ deg_to_rad\(drag\.x \* SEATED_YAW_DEGREES_PER_PIXEL\)\s*"
+                    r"if _settle_yaw_limit >= PI:\s*turn = wrapf\(turn, -PI, PI\)\s*else:\s*turn = clampf\(turn, -_settle_yaw_limit, _settle_yaw_limit\)\s*"
+                    r"_set_yaw\(_base_yaw \+ turn\)\s*var pitch := _spring_arm\.rotation\.x \+ deg_to_rad\(drag\.y \* SEATED_PITCH_DEGREES_PER_PIXEL\)\s*"
+                    r"_set_pitch\(clampf\(pitch, deg_to_rad\(SEATED_PITCH_MIN_DEGREES\), deg_to_rad\(SEATED_PITCH_MAX_DEGREES\)\)\)\s*$", code_only(func_body(cam_src, "orbit_by") or "")) \
+   or not re.search(r"func pan_by\(drag: Vector2\) -> void:\s*if not _settle_active or _settle_tween != null or not drag\.is_finite\(\):\s*return\s*_centre_framing\(\)", code_only(func_body(cam_src, "pan_by") or "")) \
+   or not re.search(r"if _framing_tween != null:\s*_framing_tween\.kill\(\)\s*_framing_tween = null", cam_fn["_ease_to"]) \
+   or sorted(fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if "_centre_framing()" in code_only(func_body(cam_src, fn) or "").split("\n", 1)[-1]) != ["orbit_by", "pan_by"] \
+   or not -90.0 < _signed_const(cam_src, "SEATED_PITCH_MIN_DEGREES") < _signed_const(cam_src, "SEATED_PITCH_MAX_DEGREES") < 45.0 \
+   or not re.search(r"func _set_pitch\(pitch: float\) -> void:\s*_spring_arm\.rotation\.x = pitch\s*$", code_only(func_body(cam_src, "_set_pitch") or "")) \
+   or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\b_pan\s*=[^=]", code_only(func_body(cam_src, fn) or ""))] != ["_set_pan"] \
+   or code_only(cam_src).count("_base_pitch =") != 1 \
+   or not re.search(r"func _set_yaw\(yaw: float\) -> void:\s*rotation\.y = yaw\s*view_yaw_changed\.emit\(yaw\)\s*$", code_only(func_body(cam_src, "_set_yaw") or "")) \
+   or [fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"\brotation\w*(\.\w+)?\s*=[^=]|rotate\w*\(|look_at\(|\bbasis\s*=|(?<!query\.)\btransform\s*=", code_only(func_body(cam_src, fn) or ""))] != ["_set_yaw", "_set_pitch"] \
+   or code_only(cam_src).count("_base_yaw =") != 1 or code_only(cam_src).count("_settle_yaw_limit =") != 1 \
+   or not 0.0 < (const_val(cam_src, "SEATED_YAW_DEGREES_PER_PIXEL") or 0) <= 0.5 \
+   or code_only(cam_src).count("_settle_zoom_range =") != 1 \
    or not re.search(r"if not _settle_active:\s*return\s*_ease_to\(_base_distance, _base_offset, seconds, true\)", cam_fn["release"]) \
    or "tween_method(set_zoom_distance, get_zoom_distance(), distance, seconds)" not in cam_fn["_ease_to"] \
    or "_settle_tween.kill()" not in cam_fn["_ease_to"] \
-   or not re.search(r"set_zoom_distance\(distance\)\s*_camera\.h_offset = framing_offset\.x\s*_camera\.v_offset = framing_offset\.y\s*if ending:\s*_settle_active = false", cam_fn["_finish_ease"]) \
+   or not re.search(r"set_zoom_distance\(distance\)\s*_camera\.h_offset = framing_offset\.x\s*_camera\.v_offset = framing_offset\.y\s*_set_yaw\(_base_yaw\)\s*_set_pitch\(_base_pitch\)\s*_set_pan\(Vector3\.ZERO\)\s*if ending:\s*_settle_active = false\s*settle_ended\.emit\(\)\s*$", cam_fn["_finish_ease"]) \
+   or code_only(cam_src).count("settle_ended.emit(") != 1 or not re.search(r"^signal settle_ended$", cam_src, re.M) \
    or sorted(fn for fn in re.findall(r"^func (\w+)\(", cam_src, re.M) if re.search(r"_base_distance =|_base_offset =", code_only(func_body(cam_src, fn) or ""))) != ["settle"] \
    or re.search(r"\brotation\w*\s*=|rotate\w*\(|look_at\(|\bbasis\s*=|projection|PROJECTION_ORTHOGONAL|\bfov\s*=", "\n".join(cam_fn.values())):
     err(f"{CAM_GD}: the settle transaction (D-49, D1): base captured only when one starts, eased distance through set_zoom_distance() "
-        f"and the existing h/v offset, exact end values, release restores the base, pinch/wheel ignored while it lasts; nothing rotates")
+        f"and the existing h/v offset, exact end values, release restores the base, pinch/wheel ignored while it lasts; nothing rotates; "
+        f"settle_ended is announced once, only when a release has finished (D-62); seated pinch/wheel (D-62 R2) is ignored while "
+        f"an ease runs and otherwise clamped to the range settle() was given, never touching the base; seated yaw (D-62 R3) is "
+        f"the node's rotation.y, written only by _set_yaw(), turned by yaw_by() only between the eases and within the limit "
+        f"settle() was given of the base yaw captured once; every settle and release eases it back to that base, exactly at the end")
 off_writers = sorted({f for f, s2 in scripts.items() if re.search(r"\b[hv]_offset\s*=|\"[hv]_offset\"", code_only(s2))})
 if off_writers != [CAM_GD]:
     err(f"the camera's screen-space framing offset is written only by FollowCamera (found {off_writers})")
@@ -3885,13 +4250,19 @@ quiet_calls = sorted({(f, fn) for f, s2 in scripts.items() if f != "scripts/ui/h
 if settle_calls != [(MAIN_GD, "_on_player_state_changed"), (MAIN_GD, "_on_seat_ended"), (MAIN_GD, "_swap_area")] \
    or quiet_calls != [(MAIN_GD, "_on_player_state_changed"), (MAIN_GD, "_on_seat_ended")] \
    or "follow_camera.release(0.0)" not in code_only(func_body(main_src, "_swap_area") or "") \
+   or "follow_camera.settle(_rest_spot.settle_distance, _rest_spot.framing_offset, _rest_spot.seated_zoom_range, _rest_spot.seated_yaw_limit_degrees, _rest_spot.settle_seconds)" \
+      not in code_only(func_body(main_src, "_on_player_state_changed") or "") \
    or not all(k in code_only(func_body(main_src, "_connect_rest_spots") or "") for k in ("get_nodes_in_group(RestSpot.GROUP)", "in_area.is_ancestor_of(rest_spot)", "is_connected(_on_sit_requested)")) \
    or sorted(fn for fn in re.findall(r"^func (\w+)\(", main_src, re.M) if "_connect_rest_spots(area)" in code_only(func_body(main_src, fn) or "")) != ["_ready", "_swap_area"] \
    or not re.search(r"player\.sit\(rest_spot\.get_seat_transform\(\), rest_spot\)\s*_rest_spot = rest_spot", code_only(func_body(main_src, "_on_sit_requested") or "")):
     err(f"{MAIN_GD}: Main routes rest spots: connects each area's RestSpots once, walks the player there with sit(), settles the "
-        f"camera and quiets the HUD when SEATED begins, releases both when seated time ends, releases instantly on an area swap (E1)")
-main_seat = "\n".join(code_only(func_body(main_src, fn) or "") for fn in ("_connect_rest_spots", "_on_sit_requested", "_on_player_state_changed", "_on_seat_ended"))
-m = re.search(r"\b(" + "|".join(AUTOLOADS) + r")\b", main_seat)
+        f"camera with the spot's own preset (distance, framing, seated zoom range — D-62 R2 —, seated yaw limit — R3 — and ease time) and quiets the HUD "
+        f"when SEATED begins, releases both when seated time ends, releases instantly on an area swap (E1)")
+main_seat = "\n".join(code_only(func_body(main_src, fn) or "") for fn in ("_connect_rest_spots", "_on_sit_requested", "_on_player_state_changed", "_on_seat_ended",
+                                                                         "_on_stand_up_requested", "_on_camera_released"))
+# D-62 R3: the one input call the routing makes is turning the joystick off while seated and back on with movement.
+# D-62 R4: and the seated ambience — faded in on sitting and out on standing (it rewards, saves and announces nothing).
+m = re.search(r"\b(" + "|".join(AUTOLOADS) + r")\b", re.sub(r"InputManager\.set_joystick_enabled\((true|false)\)|AmbientAudioManager\.(start|stop)_rest_ambience\(\)", "", main_seat))
 if m:
     err(f"{MAIN_GD}: '{m.group(0)}' in the rest-spot routing — sitting rewards, saves and announces nothing (D-48)")
 hq = code_only(func_body(scripts.get("scripts/ui/hud.gd", ""), "set_quiet") or "")
@@ -3900,9 +4271,108 @@ if not re.search(r"var quieted: Array\[Control\] = \[top_bar, screen_buttons\]",
    or '@onready var top_bar: Control = $TopArea/TopColumn/TopBar' not in scripts.get("scripts/ui/hud.gd", ""):
     err("scripts/ui/hud.gd: set_quiet() quiets only the top bar (Movement toggle included, D2) and the thumb buttons, which stop "
         "taking touches; the joystick, notifications and screens are untouched (D-56)")
+# Rest Mode controls (D-62, R1): who locks movement, hides the joystick and shows Stand Up, and when they come back.
+HUD_GD, HUD_TSCN = "scripts/ui/hud.gd", "scenes/ui/HUD.tscn"
+hud_src = scripts.get(HUD_GD, "")
+def _callers(pattern, exclude=()):  # every (file, function, captured argument) matching `pattern`, outside `exclude`
+    return sorted({(f, fn, arg) for f, s2 in scripts.items() if f not in exclude for fn in re.findall(r"^func (\w+)\(", s2, re.M)
+                   for arg in re.findall(pattern, code_only(func_body(s2, fn) or ""))})
+mf = {fn: code_only(func_body(main_src, fn) or "") for fn in ("_ready", "_on_player_state_changed", "_on_seat_ended", "_on_stand_up_requested", "_on_camera_released")}
+if _callers(r"\bset_movement_locked\((\w+)\)", (PL,)) != [(MAIN_GD, "_on_camera_released", "false"), (MAIN_GD, "_on_player_state_changed", "true")] \
+   or _callers(r"\.set_movement_control_suppressed\((\w+)\)", (HUD_GD,)) != [(MAIN_GD, "_on_camera_released", "false"), (MAIN_GD, "_on_player_state_changed", "true")] \
+   or _callers(r"\.set_stand_up_visible\((\w+)\)", (HUD_GD,)) != [(MAIN_GD, "_on_player_state_changed", "true"), (MAIN_GD, "_on_seat_ended", "false")] \
+   or _callers(r"(?<!func )\b(_on_camera_released)\(\)") \
+   or [f for f, s2 in scripts.items() if re.search(r"\bplayer\.stand\(", code_only(s2))] != [MAIN_GD] \
+   or not re.search(r"func _on_stand_up_requested\(\) -> void:\s*player\.stand\(\)\s*$", mf["_on_stand_up_requested"]) \
+   or not re.search(r"func _on_camera_released\(\) -> void:\s*player\.set_movement_locked\(false\)\s*hud\.set_movement_control_suppressed\(false\)\s*"
+                    r"InputManager\.set_joystick_enabled\(true\)\s*$", mf["_on_camera_released"]) \
+   or _callers(r"\bset_joystick_enabled\((\w+)\)", (IM,)) != [(MAIN_GD, "_on_camera_released", "true"), (MAIN_GD, "_on_player_state_changed", "false")] \
+   or "InputManager.world_dragged.connect(follow_camera.orbit_by)" not in mf["_ready"] \
+   or [f for f, s2 in scripts.items() if re.search(r"\borbit_by\b", code_only(s2)) and f != CAM_GD] != [MAIN_GD] or code_only(main_src).count("orbit_by") != 1 \
+   or "InputManager.world_panned.connect(follow_camera.pan_by)" not in mf["_ready"] \
+   or [f for f, s2 in scripts.items() if re.search(r"\bpan_by\b", code_only(s2)) and f != CAM_GD] != [MAIN_GD] or code_only(main_src).count("pan_by") != 1 \
+   or [f for f, s2 in scripts.items() if "world_panned.emit(" in code_only(s2)] != [IM] \
+   or not re.search(r"if _world_touches\.size\(\) != 2 or not _world_touches\.has\(index\):\s*return\s*var previous: Vector2 = _world_touches\[index\]\s*world_panned\.emit\(\(screen_position - previous\) / 2\.0\)\s*$", code_only(func_body(im_src, "_track_pan") or "")) \
+   or [f for f, s2 in scripts.items() if "world_dragged.emit(" in code_only(s2)] != [IM] \
+   or "follow_camera.settle_ended.connect(_on_camera_released)" not in mf["_ready"] or "hud.stand_up_requested.connect(_on_stand_up_requested)" not in mf["_ready"] \
+   or not re.search(r"hud\.set_quiet\(true\)\s*player\.set_movement_locked\(true\)\s*hud\.set_movement_control_suppressed\(true\)\s*"
+                    r"InputManager\.set_joystick_enabled\(false\)\s*hud\.set_stand_up_visible\(true\)\s*hud\.set_mute_visible\(true\)\s*"
+                    r"AmbientAudioManager\.start_rest_ambience\(\)\s*$", mf["_on_player_state_changed"]) \
+   or not re.search(r"if was_seated:\s*follow_camera\.release\(rest_spot\.release_seconds\)\s*hud\.set_quiet\(false\)\s*hud\.set_stand_up_visible\(false\)\s*"
+                    r"hud\.set_mute_visible\(false\)\s*AmbientAudioManager\.stop_rest_ambience\(\)\s*rest_spot\.set_occupied\(false\)\s*$", mf["_on_seat_ended"]) \
+   or len(re.findall(r"\bsettle_ended\b", "\n".join(code_only(s2) for f, s2 in scripts.items() if f != CAM_GD))) != 1:
+    err(f"{MAIN_GD}: Rest Mode controls (D-62): only Main locks movement, hides the joystick and shows Stand Up when SEATED begins; "
+        f"Stand Up hides when seated time ends; the Stand Up button only calls player.stand(); movement and the joystick come back "
+        f"only from _on_camera_released, connected to FollowCamera.settle_ended and called by nothing else (an area swap's "
+        f"release(0.0) announces it at once); the joystick is turned off (InputManager) for exactly that span and InputManager's "
+        f"world drags reach the camera's yaw_by() once, from _ready (D-62 R3); "
+        f"release(0.0) announces it at once)")
+hud_tscn = open(HUD_TSCN, encoding="utf-8").read() if os.path.exists(HUD_TSCN) else ""
+sub = re.search(r'^\[node name="StandUpButton" type="Button" parent="\."\]\n((?:[^\[\n].*\n)*)', hud_tscn, re.M)
+sub_props = dict(re.findall(r"^(\S+) = (.+)$", sub.group(1), re.M)) if sub else {}
+sub_size = re.fullmatch(r"Vector2\((\d+), (\d+)\)", sub_props.get("custom_minimum_size", ""))
+hfn = {fn: code_only(func_body(hud_src, fn) or "") for fn in ("_on_movement_mode_changed", "set_stand_up_visible", "set_movement_control_suppressed", "_on_stand_up_button_pressed", "_ready")}
+if not sub or sub_props.get("visible") != "false" or sub_props.get("theme_type_variation") != '&"HudButton"' \
+   or sub_props.get("theme") != 'ExtResource("9")' or not sub_size or min(int(sub_size.group(1)), int(sub_size.group(2))) < 120 \
+   or len(re.findall(r'name="StandUpButton"', hud_tscn)) != 1 \
+   or "@onready var stand_up_button: Button = $StandUpButton" not in hud_src or not re.search(r"^signal stand_up_requested$", hud_src, re.M) \
+   or "stand_up_button.pressed.connect(_on_stand_up_button_pressed)" not in hfn["_ready"] \
+   or not re.search(r"stand_up_requested\.emit\(\)\s*$", hfn["_on_stand_up_button_pressed"]) or code_only(hud_src).count("stand_up_requested.emit(") != 1 \
+   or not re.search(r"func set_stand_up_visible\(shown: bool\) -> void:\s*stand_up_button\.visible = shown\s*$", hfn["set_stand_up_visible"]) \
+   or code_only(hud_src).count("stand_up_button.visible") != 1 \
+   or not re.search(r"_movement_control_suppressed = suppressed\s*_on_movement_mode_changed\(InputManager\.movement_mode\)\s*$", hfn["set_movement_control_suppressed"]) \
+   or "mobile_controls.visible = not tap and not _movement_control_suppressed" not in hfn["_on_movement_mode_changed"] \
+   or code_only(hud_src).count("mobile_controls.visible") != 1 or code_only(hud_src).count("_movement_control_suppressed =") != 1 \
+   or re.search(r"stand_up|StandUp", hq):
+    err(f"{HUD_GD}/{HUD_TSCN}: the Stand Up button (D-62) is one hidden HudButton (>= 120 px, the shared theme) directly under the "
+        f"HUD — outside the quieted top bar and thumb buttons — shown only by set_stand_up_visible(), and it only asks "
+        f"(stand_up_requested); the joystick is hidden while suppressed, whatever the movement mode")
+# Rest ambience and session-only mute (D-62, R4): Main fades AmbientAudioManager's rest ambience in when SEATED begins and
+# out when seated time ends; one dedicated player, so sitting again mid-fade never starts a second playback; the HUD's
+# MuteButton (beside Stand Up, outside the quieted groups) is the only mute, and the mute lives in AmbientAudioManager for
+# the session only — no save, settings or migration code knows it. The placeholder is generated in code: no audio assets.
+AAM_GD = "scripts/autoload/ambient_audio_manager.gd"
+aam_src = scripts.get(AAM_GD, "")
+aam_fn = {fn: code_only(func_body(aam_src, fn) or "") for fn in ("start_rest_ambience", "stop_rest_ambience", "set_rest_ambience_muted",
+                                                                 "is_rest_ambience_muted", "_fade_rest", "_placeholder_rest_ambience")}
+mute_tscn = re.search(r'^\[node name="MuteButton" type="Button" parent="\."\]\n((?:[^\[\n].*\n)*)', hud_tscn, re.M)
+mute_props = dict(re.findall(r"^(\S+) = (.+)$", mute_tscn.group(1), re.M)) if mute_tscn else {}
+mute_size = re.fullmatch(r"Vector2\((\d+), (\d+)\)", mute_props.get("custom_minimum_size", ""))
+persist_files = [f for f in scripts if re.search(r"save_manager\.gd$|game_state\.gd$", f)] + [IM]
+def _aam_db(name):  # the dB constants are negative (const_val reads only unsigned values)
+    m = re.search(rf"^const {name} := (-?[0-9.]+)$", aam_src, re.M)
+    return float(m.group(1)) if m else float("nan")
+if _callers(r"\bAmbientAudioManager\.(start_rest_ambience|stop_rest_ambience)\(\)") != [(MAIN_GD, "_on_player_state_changed", "start_rest_ambience"), (MAIN_GD, "_on_seat_ended", "stop_rest_ambience")] \
+   or _callers(r"\b(set_rest_ambience_muted)\(", (AAM_GD,)) != [(HUD_GD, "_on_mute_button_pressed", "set_rest_ambience_muted")] \
+   or _callers(r"\.set_mute_visible\((\w+)\)", (HUD_GD,)) != [(MAIN_GD, "_on_player_state_changed", "true"), (MAIN_GD, "_on_seat_ended", "false")] \
+   or not re.search(r"_rest_active = true\s*if not _rest_player\.playing:\s*_rest_player\.stream = rest_ambience if rest_ambience != null else _placeholder_rest_ambience\(\)\s*"
+                    r"_rest_player\.volume_db = REST_SILENT_DB\s*_rest_player\.play\(\)\s*_fade_rest\(REST_FADE_IN_SECONDS\)\s*$", aam_fn["start_rest_ambience"]) \
+   or not re.search(r"if not _rest_active:\s*return\s*_rest_active = false\s*_fade_rest\(REST_FADE_OUT_SECONDS\)\s*$", aam_fn["stop_rest_ambience"]) \
+   or not re.search(r"_rest_muted = muted\s*if _rest_active:\s*_fade_rest\(REST_MUTE_FADE_SECONDS\)\s*$", aam_fn["set_rest_ambience_muted"]) \
+   or not re.search(r"if _rest_tween != null:\s*_rest_tween\.kill\(\)\s*var audible := _rest_active and not _rest_muted\s*_rest_tween = create_tween\(\)\s*"
+                    r"_rest_tween\.tween_property\(_rest_player, \"volume_db\", REST_AMBIENCE_DB if audible else REST_SILENT_DB, seconds\)\s*"
+                    r"if not _rest_active:\s*_rest_tween\.tween_callback\(_rest_player\.stop\)\s*$", aam_fn["_fade_rest"]) \
+   or code_only(aam_src).count("_rest_player.play()") != 1 or code_only(aam_src).count("_rest_muted =") != 1 or code_only(aam_src).count("_rest_active =") != 2 \
+   or "@export var rest_ambience: AudioStream" not in aam_src or "var _rest_muted: bool = false" not in aam_src \
+   or not (-60.0 <= _aam_db("REST_SILENT_DB") < _aam_db("REST_AMBIENCE_DB") <= 0.0) \
+   or not all(0.0 < (const_val(aam_src, k) or 0) <= 3.0 for k in ("REST_FADE_IN_SECONDS", "REST_FADE_OUT_SECONDS", "REST_MUTE_FADE_SECONDS")) \
+   or re.search(r"\b(SaveManager|GameState|get_settings_data|apply_settings_data|FileAccess|ConfigFile|user://)", code_only(aam_src)) \
+   or [f for f in persist_files if re.search(r"mute|rest_ambience|_rest_", code_only(scripts.get(f, "")), re.I)] \
+   or [f for f in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split() if re.search(r"\.(ogg|wav|mp3|opus|flac)$", f, re.I) and not f.startswith(("assets/village/sounds/", "assets/village/voices/"))] \
+   or not mute_tscn or mute_props.get("visible") != "false" or mute_props.get("theme_type_variation") != '&"HudButton"' or mute_props.get("theme") != 'ExtResource("9")' \
+   or not mute_size or min(int(mute_size.group(1)), int(mute_size.group(2))) < 120 or len(re.findall(r'name="MuteButton"', hud_tscn)) != 1 \
+   or "@onready var mute_button: Button = $MuteButton" not in hud_src or "mute_button.pressed.connect(_on_mute_button_pressed)" not in hfn["_ready"] \
+   or not re.search(r"func set_mute_visible\(shown: bool\) -> void:\s*mute_button\.visible = shown\s*_update_mute_button\(\)\s*$", code_only(func_body(hud_src, "set_mute_visible") or "")) \
+   or not re.search(r"AmbientAudioManager\.set_rest_ambience_muted\(not AmbientAudioManager\.is_rest_ambience_muted\(\)\)\s*_update_mute_button\(\)\s*$", code_only(func_body(hud_src, "_on_mute_button_pressed") or "")) \
+   or code_only(hud_src).count("mute_button.visible") != 1 or re.search(r"mute", hq):
+    err(f"{AAM_GD}/{MAIN_GD}/{HUD_GD}: the rest ambience (D-62 R4): only Main fades it in when SEATED begins and out when seated time "
+        f"ends; one dedicated player, never a second playback; the HUD's MuteButton (one hidden HudButton >= 120 px under the HUD, "
+        f"outside the quieted groups, shown by Main only while seated) is the only mute, which lives for the session in "
+        f"AmbientAudioManager — no save, settings or file code knows it; the placeholder is generated in code (no audio assets)")
 notes.append(f"rest spot (E1): RestSpot offers USE; preset {rs_vals.get('settle_distance')} m, offset {rs_vals.get('framing_offset')}, "
-             f"{rs_vals.get('settle_seconds')} / {rs_vals.get('release_seconds')} s; 1 instance under PeacefulPlaces; Player SEATED "
-             f"via sit()/stand(); camera settle transaction; HUD quiet; no reward, save or audio")
+             f"seated pinch {rs_vals.get('seated_zoom_range')}, seated yaw ±{rs_vals.get('seated_yaw_limit_degrees')}°, {rs_vals.get('settle_seconds')} / {rs_vals.get('release_seconds')} s; 1 instance under PeacefulPlaces; Player SEATED "
+             f"via sit()/stand(); camera settle transaction; HUD quiet; seated movement locked until the camera restores, joystick "
+             f"hidden, Stand Up button (D-62); seated ambience with fades and a session-only mute (R4); no reward or save")
 
 # ------------------------------------------------------------ floating joystick (D-58)
 # The joystick owns no screen area: InputManager alone decides which finger is the joystick's — a lone finger that lands on
@@ -3919,22 +4389,33 @@ im_fn = {fn: code_only(func_body(im_src, fn) or "") for fn in ("_unhandled_input
 if "const JOYSTICK_ZONE_FRACTION := 0.5" not in im_src or "const NO_TOUCH := -1" not in im_src \
    or not all(re.search(rf"^signal {sg}$", im_src, re.M) for sg in (r"joystick_started\(origin: Vector2, position: Vector2\)",
                                                                    r"joystick_moved\(position: Vector2\)", "joystick_ended")) \
-   or not re.search(r"if movement_mode != MovementMode\.JOYSTICK or _joystick_index != NO_TOUCH:\s*return\s*"
+   or not re.search(r"if movement_mode != MovementMode\.JOYSTICK or _joystick_index != NO_TOUCH or not _joystick_enabled:\s*return\s*"
                     r"if screen_position\.x < get_viewport\(\)\.get_visible_rect\(\)\.size\.x \* JOYSTICK_ZONE_FRACTION:\s*"
                     r"_joystick_candidate = index\s*_joystick_origin = screen_position", im_fn["_track_joystick_candidate"]) \
    or not re.search(r"_joystick_candidate = NO_TOUCH\s*_joystick_index = index\s*_tap_starts\.erase\(index\)\s*_world_touches\.erase\(index\)\s*"
                     r"joystick_started\.emit\(_joystick_origin, screen_position\)", im_fn["_start_joystick"]) \
    or not re.search(r"_joystick_candidate = NO_TOUCH\s*if _joystick_index == NO_TOUCH:\s*return\s*_joystick_index = NO_TOUCH\s*joystick_ended\.emit\(\)", im_fn["_end_joystick"]) \
-   or not re.search(r"if touch\.index == _joystick_index:\s*_end_joystick\(\)\s*if not touch\.pressed:\s*return\s*_track_touch\(", im_fn["_unhandled_input"]) \
+   or not re.search(r"if touch\.index == _joystick_index:\s*_end_joystick\(\)\s*if not touch\.pressed:\s*return\s*if touch\.index == _camera_index:\s*_end_camera_stick\(\)\s*if not touch\.pressed:\s*return\s*_track_touch\(", im_fn["_unhandled_input"]) \
    or not re.search(r"if drag\.index == _joystick_index:\s*joystick_moved\.emit\(drag\.position\)\s*"
                     r"elif drag\.index == _joystick_candidate and drag\.position\.distance_to\(_joystick_origin\) > TAP_MAX_MOVE:\s*"
-                    r"_start_joystick\(drag\.index, drag\.position\)\s*else:\s*_track_pinch\(drag\.index, drag\.position\)", im_fn["_unhandled_input"]) \
+                    r"_start_joystick\(drag\.index, drag\.position\)\s*elif drag\.index == _camera_index:\s*camera_stick_moved\.emit\(drag\.position\)\s*"
+                    r"elif drag\.index == _camera_candidate and drag\.position\.distance_to\(_camera_origin\) > TAP_MAX_MOVE:\s*_start_camera_stick\(drag\.index, drag\.position\)\s*else:\s*_track_drag\(drag\.index, drag\.position\)\s*_track_pan\(drag\.index, drag\.position\)\s*_track_pinch\(drag\.index, drag\.position\)", im_fn["_unhandled_input"]) \
+   or not re.search(r"func set_joystick_enabled\(enabled: bool\) -> void:\s*_joystick_enabled = enabled\s*if not enabled:\s*_end_joystick\(\)\s*_end_camera_stick\(\)\s*$", code_only(func_body(im_src, "set_joystick_enabled") or "")) \
+   or not re.search(r"if _world_touches\.size\(\) != 1 or not _world_touches\.has\(index\):\s*return\s*if index != _drag_index:\s*"
+                    r"if not _tap_starts\.has\(index\) or screen_position\.distance_to\(_tap_starts\[index\]\[0\]\) <= TAP_MAX_MOVE:\s*return\s*"
+                    r"_drag_index = index\s*if not _joystick_enabled:\s*_tap_starts\.erase\(index\)\s*"
+                    r"var previous: Vector2 = _world_touches\[index\]\s*world_dragged\.emit\(screen_position - previous\)\s*$", code_only(func_body(im_src, "_track_drag") or "")) \
+   or not re.search(r"_pinch_distance = _two_finger_distance\(\)\s*if index == _drag_index or _world_touches\.size\(\) != 1:\s*_drag_index = NO_TOUCH\s*$", code_only(func_body(im_src, "_track_touch") or "")) \
+   or sorted(fn for fn in re.findall(r"^func (\w+)\(", im_src, re.M) if "_drag_index =" in code_only(func_body(im_src, fn) or "")) != ["_track_drag", "_track_touch"] \
+   or code_only(im_src).count("_joystick_enabled =") != 1 \
    or "_end_joystick()" not in im_fn["set_movement_mode"] or "_end_joystick()" not in im_fn["_notification"] \
    or re.search(r"joystick", im_fn["_handle_tap"]) \
    or sorted(fn for fn in re.findall(r"^func (\w+)\(", im_src, re.M) if "joystick_started.emit" in (func_body(im_src, fn) or "")) != ["_start_joystick"]:
     err(f"{IM}: the floating joystick (D-58): a lone finger on the left half in Joystick mode becomes the joystick only after "
         f"dragging past TAP_MAX_MOVE, and is then no tap or pinch finger; two fingers first make a pinch; mode switch, focus loss "
-        f"or a new press on its index end it; tap routing knows nothing of it")
+        f"or a new press on its index end it; tap routing knows nothing of it; while turned off (seated, D-62 R3) no finger becomes "
+        f"the joystick and a lone world finger past a tap is reported as world_dragged until it lifts — seated, never a tap (R3 "
+        f"input audit) — and the drag is forgotten when its finger is pressed or lifted or the finger count changes")
 joy_wiring = sorted({f for f, s2 in scripts.items() if re.search(r"joystick_(started|moved|ended)\.connect", s2)})
 if re.search(r"func _(gui_input|input|unhandled_input|unhandled_key_input)\(", joy_src) \
    or not all(f"InputManager.{sg}.connect(" in joy_code for sg in ("joystick_started", "joystick_moved", "joystick_ended")) \
@@ -3942,6 +4423,8 @@ if re.search(r"func _(gui_input|input|unhandled_input|unhandled_key_input)\(", j
    or "base.global_position = _ring_centre(origin) - base.size / 2.0" not in joy_code \
    or joy_code.count("_ring_centre(") != 2 \
    or not re.search(r"func _process\(delta: float\) -> void:.*InputManager\.set_move_vector\(_smoothed_vector\)", joy_code, re.S) \
+   or not all(f"InputManager.{sg}.connect(" in joy_code for sg in ("camera_stick_started", "camera_stick_moved", "camera_stick_ended")) \
+   or [f for f, s2 in scripts.items() if "set_look_vector(" in code_only(s2) and f not in (IM, CAM_GD)] != [JOY_GD] \
    or [f for f, s2 in scripts.items() if "set_move_vector(" in code_only(s2) and f != IM] != [JOY_GD] \
    or not re.search(r"@export var knob_max_distance: float", joy_src) \
    or joy_wiring != [JOY_GD]:
@@ -3954,6 +4437,37 @@ if not re.search(r'\[node name="Joystick" type="Control"\][^\[]*\nmouse_filter =
    or not re.search(r'\[node name="Thumb" type="Panel" parent="Base"\]\nmouse_filter = 2\n', joy_tscn):
     err(f"{JOY_TSCN}: the floating joystick never takes a touch (every node ignores the mouse) and starts hidden (D-58)")
 notes.append("floating joystick (D-58): left half, after a drag past TAP_MAX_MOVE, in Joystick mode; a view only; taps and pinch elsewhere kept")
+# Dual joystick (M1, 2026-12-03, developer-requested): in Joystick mode a lone world finger landing on the right half
+# becomes the camera stick exactly as the left one becomes the joystick (after TAP_MAX_MOVE; then no tap or pinch finger;
+# off while seated, with the mode switch and on focus loss); a second VirtualJoystick (camera_stick) draws it and alone
+# writes set_look_vector; Main carries look_vector_changed to FollowCamera.set_look_vector, which turns (all the way round)
+# and tilts (within the standing limits) only outside a settle transaction; movement is relative to the view —
+# move_vector is turned by the camera's yaw, which FollowCamera._set_yaw() reports through view_yaw_changed.
+im_fn2 = {fn: code_only(func_body(im_src, fn) or "") for fn in ("_track_camera_candidate", "_start_camera_stick", "_end_camera_stick",
+                                                               "_update_move_vector", "set_view_yaw", "set_look_vector", "set_movement_mode", "_notification")}
+hud_tscn2 = open("scenes/ui/HUD.tscn", encoding="utf-8").read()
+cam_look = code_only(func_body(cam_src, "_apply_look") or "")
+if not re.search(r"if movement_mode != MovementMode\.JOYSTICK or _camera_index != NO_TOUCH or not _joystick_enabled:\s*return\s*"
+                 r"if screen_position\.x >= get_viewport\(\)\.get_visible_rect\(\)\.size\.x \* JOYSTICK_ZONE_FRACTION:\s*"
+                 r"_camera_candidate = index\s*_camera_origin = screen_position", im_fn2["_track_camera_candidate"]) \
+   or not re.search(r"_camera_candidate = NO_TOUCH\s*_camera_index = index\s*_tap_starts\.erase\(index\)\s*_world_touches\.erase\(index\)\s*"
+                    r"camera_stick_started\.emit\(_camera_origin, screen_position\)", im_fn2["_start_camera_stick"]) \
+   or not re.search(r"_camera_candidate = NO_TOUCH\s*if _camera_index == NO_TOUCH:\s*return\s*_camera_index = NO_TOUCH\s*camera_stick_ended\.emit\(\)", im_fn2["_end_camera_stick"]) \
+   or "move_vector = (_joystick_vector + _keyboard_vector).limit_length(1.0).rotated(-_view_yaw)" not in im_fn2["_update_move_vector"] \
+   or "_end_camera_stick()" not in im_fn2["set_movement_mode"] or "_end_camera_stick()" not in im_fn2["_notification"] \
+   or not re.search(r"if vector == look_vector or not vector\.is_finite\(\):\s*return\s*look_vector = vector\s*look_vector_changed\.emit\(vector\)", im_fn2["set_look_vector"]) \
+   or "InputManager.look_vector_changed.connect(follow_camera.set_look_vector)" not in (func_body(main_src, "_ready") or "") \
+   or "follow_camera.view_yaw_changed.connect(InputManager.set_view_yaw)" not in (func_body(main_src, "_ready") or "") \
+   or not re.search(r"func _set_yaw\(yaw: float\) -> void:\s*rotation\.y = yaw\s*view_yaw_changed\.emit\(yaw\)\s*$", code_only(func_body(cam_src, "_set_yaw") or "")) \
+   or not re.search(r"if _settle_active or _look == Vector2\.ZERO or _spring_arm == null:\s*return", cam_look) \
+   or "deg_to_rad(STANDING_PITCH_MIN_DEGREES), deg_to_rad(STANDING_PITCH_MAX_DEGREES)" not in cam_look \
+   or not -90.0 < _signed_const(cam_src, "STANDING_PITCH_MIN_DEGREES") < _signed_const(cam_src, "STANDING_PITCH_MAX_DEGREES") < 0.0 \
+   or not re.search(r'\[node name="CameraJoystick" parent="MobileControls" instance=ExtResource\("2"\)\]\n(?:[^\[\n].*\n)*camera_stick = true\n', hud_tscn2) \
+   or re.search(r"camera_stick|look_vector|_view_yaw|_camera_candidate|_camera_index|_camera_origin", im_fn["_handle_tap"]):
+    err(f"{IM}: the dual joystick (M1): a lone right-half finger in Joystick mode becomes the camera stick only after TAP_MAX_MOVE, "
+        f"then no tap or pinch finger; off while seated, on a mode switch or focus loss; drawn by HUD's CameraJoystick; the camera "
+        f"turns and tilts by it (standing limits) only outside a settle transaction; movement follows the camera's heading")
+notes.append("dual joystick (M1): right-half camera stick (after TAP_MAX_MOVE, Joystick mode, standing); view-relative movement")
 
 # ------------------------------------------------------------ save versioning (M04.0, P-01)
 # One versioned save file, written and read only by SaveManager: every save
@@ -4079,14 +4593,14 @@ notes.append(f"save fixtures (M15.3): v0..v{fx_sv} real saves from {len(fx_commi
 # Every autoload member variable is classified in the state registry (docs/ARCHITECTURE.md §11, ```state-registry):
 # persistent:<section> / derived / session / data; FarmPlot.capture() is the only saved world object; only GameState
 # saves; the current M15.3 fixture holds every section; the deferred items (elemental and Rishi progression, world
-# changes, player memories) have no state until designed and classified. The rules live in one place,
+# changes) have no state until designed and classified (player memories left the list with M14.1, D-71). The rules live in one place,
 # tools/sims/sim_state_registry.py (also run with its broken copies by run_all.sh); this section applies them.
 import importlib.util as _ilu
 _spec = _ilu.spec_from_file_location("sim_state_registry", os.path.join("tools", "sims", "sim_state_registry.py"))
 _sr = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_sr)
 for problem in _sr.violations(_sr.load_sources(os.getcwd())):
     err(f"state registry (M15.2): {problem}")
-notes.append("session vs persistent (M15.2): every autoload variable classified; FarmPlot the only saved world object; only GameState saves; 4 items deferred")
+notes.append("session vs persistent (M15.2): every autoload variable classified; FarmPlot the only saved world object; only GameState saves; 3 items deferred")
 
 # ------------------------------------------------------------ save reliability (M15.4)
 # Progress that pays or records something is saved when it happens (a force-stop can't lose it): GameState saves at
@@ -4176,6 +4690,513 @@ for b in wj_bad:
     err(f"wildlife journal (M14.1a, D-59): {b}")
 notes.append(f"wildlife journal (M14.1a): {len(wj_defs)} species as data; once-ever sighting at alert_distance; saved at once (v9); no reward")
 
+# ------------------------------------------------------------ player memories (M14.1, D-71)
+# Derived only. Each memory is a MemoryDefinition in data/memories/ naming the saved record that proves it — a farm
+# milestone, a secret place (any, or one), a wildlife species — and the id in it. JournalManager works out which hold
+# each time it is asked (get_memories / is_remembered), through each owner's own read-only query, and keeps nothing: no
+# variable holds a derived memory, no save section, no signal, no notification. Remembering pays, records and announces
+# nothing, and the Journal only displays the memories it is handed — last on the left, only once there is one.
+# (The garden memory and its landmark record were removed at the M14.1 review: they repeated what Places and the garden
+# section already show.) Behaviour: tools/sims/sim_player_memories.py; real Godot: run_save_fixtures.sh (each fixture's
+# memories against its raw save, before and after a re-save) and run_force_stop.sh (memories kept through a kill,
+# including the small bird's, case sighting_bird).
+MEM_RECORDS = ["farm_milestone", "secret_place", "wildlife"]
+mem_bad = []
+MD = "scripts/journal/memory_definition.gd"
+md = code_only(scripts.get(MD, ""))
+if not re.search(r"^extends Resource\s*class_name MemoryDefinition$", md, re.M) or re.search(r"^func ", md, re.M) \
+   or re.findall(r'^const (\w+) := "(\w+)"$', md, re.M) != [("FARM_MILESTONE", "farm_milestone"), ("SECRET_PLACE", "secret_place"), ("WILDLIFE", "wildlife")] \
+   or re.findall(r"^@export var (\w+): (\w+) = ", md, re.M) != [("id", "String"), ("text", "String"), ("order", "int"),
+                                                                 ("record", "String"), ("fact_id", "String")]:
+    mem_bad.append(f"{MD}: a plain Resource (MemoryDefinition) — id, text, order, record, fact_id and the three records, no functions")
+# What each record can hold: FarmManager's registered milestones (its Journal rows, the per-crop ones from the starter
+# crops' data), the secret places, the species.
+fm_src = scripts.get("scripts/autoload/farm_manager.gd", "")
+fm_consts = dict(re.findall(r'^const (\w+) := "([^"]*)"$', fm_src, re.M))
+gm_rows = func_body(fm_src, "get_milestones") or ""
+mem_milestones = {fm_consts.get(c, "?") for c in re.findall(r"_milestone_row\(([A-Z_]+),", gm_rows)}
+if "_milestone_row(CROP_GROWN_PREFIX + crop.crop_id," in gm_rows:
+    for path in glob.glob("data/crops/*.tres"):
+        cv = dict(re.findall(r'^(\w+) = "?([^"\n]*)"?$', open(path, encoding="utf-8").read(), re.M))
+        if int(cv.get("starting_seeds", "1") or 0) > 0:
+            mem_milestones.add(fm_consts.get("CROP_GROWN_PREFIX", "?") + cv.get("crop_id", ""))
+mem_places = {}
+for path in glob.glob("data/places/*.tres"):
+    pv = dict(re.findall(r'^(\w+) = "?([^"\n]*)"?$', open(path, encoding="utf-8").read(), re.M))
+    mem_places[pv.get("id", "")] = pv.get("secret") == "true"
+mem_facts = {"farm_milestone": mem_milestones, "secret_place": {p for p, s in mem_places.items() if s} | {""}, "wildlife": set(wj_defs)}
+mem_defs, mem_orders = {}, set()
+for path in sorted(glob.glob("data/memories/*.tres")):
+    t = open(path, encoding="utf-8").read()
+    mv = dict(re.findall(r'^(\w+) = "?([^"\n]*)"?$', t, re.M))
+    mid, rec, fact, text = mv.get("id", ""), mv.get("record", ""), mv.get("fact_id", ""), mv.get("text", "")
+    if 'script_class="MemoryDefinition"' not in t or 'path="res://scripts/journal/memory_definition.gd"' not in t \
+       or not mid or os.path.basename(path) != mid + ".tres" or mid in mem_defs \
+       or not re.fullmatch(r"\d+", mv.get("order", "")) or mv["order"] in mem_orders:
+        mem_bad.append(f"{path}: a MemoryDefinition with a unique id (its file name) and a unique order")
+    if rec not in MEM_RECORDS or fact not in mem_facts.get(rec, set()) or (fact == "" and rec != "secret_place"):
+        mem_bad.append(f"{path}: record '{rec}' / fact_id '{fact}' — one of {MEM_RECORDS}, naming an id that record can hold "
+                       f"(empty only for secret_place: any secret place)")
+    if not re.fullmatch(r"[A-Z][^!?\d\n+]*\.", text) or re.search(r"(?i)\b(points?|coins?|rewards?|unlock\w*|bonus\w*|earn\w*|wriksha)\b", text):
+        mem_bad.append(f"{path}: its text is one plain sentence — no exclamation, number or reward ('{text}')")
+    mem_defs[mid] = rec
+    mem_orders.add(mv.get("order", ""))
+if not mem_defs:
+    mem_bad.append("data/memories: at least one memory")
+jm_full = scripts.get("scripts/autoload/journal_manager.gd", "")
+jmc = code_only(jm_full)
+if 'const MEMORIES_PATH := "res://data/memories/"' not in jmc or not re.fullmatch(
+        r"func _load_memories\(\) -> void:\s*_memories\.clear\(\)\s*for path in ResourceDirectory\.list_tres_paths\(MEMORIES_PATH\):\s*"
+        r"var resource: Resource = load\(path\)\s*if resource is MemoryDefinition and \(resource as MemoryDefinition\)\.id != \"\":\s*"
+        r"_memories\.append\(resource\)\s*else:\s*push_warning\([^\n]*\)\s*"
+        r"_memories\.sort_custom\(func\(a: MemoryDefinition, b: MemoryDefinition\) -> bool: return a\.order < b\.order\)\s*",
+        code_only(func_body(jm_full, "_load_memories") or "")) or "\t_load_memories()" not in (func_body(jmc, "_ready") or ""):
+    mem_bad.append("journal_manager.gd: the memories are every MemoryDefinition in data/memories/, loaded at start in their order")
+if not re.fullmatch(r"func get_memories\(\) -> Array:\s*var remembered: Array = \[\]\s*for memory: MemoryDefinition in _memories:\s*"
+                    r"if is_remembered\(memory\):\s*remembered\.append\(memory\)\s*return remembered\s*",
+                    code_only(func_body(jm_full, "get_memories") or "")):
+    mem_bad.append("journal_manager.gd: get_memories() is every memory is_remembered() holds, in order — derived on each call, kept nowhere")
+if not re.fullmatch(r"func is_remembered\(memory: MemoryDefinition\) -> bool:\s*match memory\.record:\s*"
+                    r"MemoryDefinition\.FARM_MILESTONE:\s*return FarmManager\.is_milestone_reached\(memory\.fact_id\)\s*"
+                    r"MemoryDefinition\.SECRET_PLACE:\s*if memory\.fact_id == \"\":\s*return ExplorationManager\.get_found_secret_count\(\) > 0\s*"
+                    r"return ExplorationManager\.has_found_secret_location\(memory\.fact_id\)\s*"
+                    r"MemoryDefinition\.WILDLIFE:\s*return has_sighted\(memory\.fact_id\) and get_species\(memory\.fact_id\) != null\s*"
+                    r"return false\s*", code_only(func_body(jm_full, "is_remembered") or "")):
+    mem_bad.append("journal_manager.gd: is_remembered() asks each record's owner its own read-only question — the milestone reached, "
+                   "a (or the) secret place found, the species seen and still in the data — and nothing else")
+# The questions it asks only read: each is one line over the owner's saved list.
+for f, fn, body in (("scripts/autoload/farm_manager.gd", "is_milestone_reached", r"return _milestones_reached\.has\(milestone_id\)"),
+                    ("scripts/autoload/exploration_manager.gd", "has_found_secret_location", r"return _found_secret_locations\.has\(location_id\)"),
+                    ("scripts/autoload/exploration_manager.gd", "get_found_secret_count", r"return _found_secret_locations\.size\(\)"),
+                    ("scripts/autoload/journal_manager.gd", "has_sighted", r"return _sighted_species\.has\(species_id\)"),
+                    ("scripts/autoload/journal_manager.gd", "get_species", r"for definition: WildlifeDefinition in _species:\s*"
+                     r"if definition\.id == species_id:\s*return definition\s*return null")):
+    if not re.fullmatch(rf"func {fn}\([^)]*\) -> \w+:\s*{body}\s*", code_only(func_body(scripts.get(f, ""), fn) or "")):
+        mem_bad.append(f"{f}: {fn}() only reads its saved list (a memory's proof)")
+for fn in re.findall(r"^func (\w+)\(", jmc, re.M):
+    if fn != "_load_memories" and re.search(r"\b_memories(\.(append|clear|sort_custom|erase|insert|push_back|push_front|remove_at|resize|fill|assign)\(|\s*=[^=])",
+                                             code_only(func_body(jm_full, fn) or "")):
+        mem_bad.append(f"journal_manager.gd: {fn}() writes _memories — only _load_memories() fills it, from data")
+if re.search(r"(?i)^signal \w*memor", jmc, re.M) or re.search(r"(?i)memor\w*\.emit\(|emit\([^)]*memor", jmc):
+    mem_bad.append("journal_manager.gd: a memory is never announced (no signal)")
+for fn in ("get_save_data", "apply_save_data", "get_sightings_save_data", "apply_sightings_save_data"):
+    if re.search(r"(?i)memor|is_remembered", code_only(func_body(jm_full, fn) or "")):
+        mem_bad.append(f"journal_manager.gd: {fn}() — a memory is never saved or loaded")
+if re.search(r"(?i)memor", code_only(scripts.get("scripts/autoload/save_manager.gd", "")) + code_only(scripts.get("scripts/autoload/game_state.gd", ""))):
+    mem_bad.append("save_manager.gd / game_state.gd: no memory section and no save on a memory")
+mem_users = sorted(f for f, s2 in scripts.items() if not f.startswith("tools/") and re.search(r"\b(get_memories|is_remembered|MemoryDefinition)\b", code_only(s2))
+                   and f not in (MD, "scripts/autoload/journal_manager.gd", "scripts/ui/journal_screen.gd"))
+if mem_users:
+    mem_bad.append(f"only the Journal shows memories — no notification, HUD card or other reader (also: {mem_users})")
+js_full = scripts.get("scripts/ui/journal_screen.gd", "")
+jsr = code_only(func_body(js_full, "_refresh") or "")
+if not re.search(r"left_list\.add_child\(_build_places_section\(\)\)\s*left_list\.add_child\(_build_wildlife_section\(\)\)\s*"
+                 r"if FarmManager\.is_garden_found\(\) or int\(FarmManager\.get_activity_counts\(\)\.planted\) > 0:\s*"
+                 r"left_list\.add_child\(_build_garden_section\(\)\)\s*var memories := JournalManager\.get_memories\(\)\s*"
+                 r"if not memories\.is_empty\(\):\s*left_list\.add_child\(_build_memories_section\(memories\)\)\s", jsr):
+    mem_bad.append("journal_screen.gd: Places, Wildlife and the garden as before, then Memories — only once there is one")
+jbm = code_only(func_body(js_full, "_build_memories_section") or "")
+if not re.search(r'box\.add_child\(_build_heading\("Memories"\)\)', jbm) \
+   or not re.search(r"for memory: MemoryDefinition in memories:\s*rows\.add_child\(_build_note\(memory\.text\)\)\s*card\.add_child\(rows\)", jbm) \
+   or re.search(r"\b(JournalManager|FarmManager|ExplorationManager|is_remembered)\b|\?\?\?", jbm) \
+   or code_only(js_full).count("get_memories(") != 1 or "is_remembered(" in code_only(js_full):
+    mem_bad.append("journal_screen.gd: the Memories section shows the memories it is handed, one note each — it decides nothing and hints at none")
+FXC, FSC, FSS = "tools/fixtures/save_fixture_check.gd", "tools/fixtures/run_save_fixtures.sh", "tools/fixtures/run_force_stop.sh"
+fss = open(FSS, encoding="utf-8").read() if os.path.exists(FSS) else ""
+if "get_memories()" not in scripts.get(FXC, "") or '"save=$dir/save.json"' not in (open(FSC, encoding="utf-8").read() if os.path.exists(FSC) else "") \
+   or '"memories"' not in scripts.get("tools/fixtures/force_stop_check.gd", "") or not re.search(r'^cases="\$\{CASES:-[^}]*\bsighting_bird\b', fss, re.M) \
+   or '"sighting_bird": "res://scenes/wildlife/SmallBird.tscn"' not in scripts.get("tools/fixtures/force_stop_check.gd", ""):
+    mem_bad.append("the real-Godot checks cover memories: every fixture's against its raw save (run_save_fixtures.sh passes save=), and through a "
+                   "force-stop, the small bird's included (case sighting_bird)")
+if not os.path.isfile("tools/sims/sim_player_memories.py"):
+    mem_bad.append("tools/sims/sim_player_memories.py exists")
+for b in mem_bad:
+    err(f"player memories (M14.1, D-71): {b}")
+notes.append(f"player memories (M14.1): {len(mem_defs)} memories as data over {len(set(mem_defs.values()))} saved records; derived on each call "
+             f"(no saved state, no signal); remembering pays nothing; shown last in the Journal once there is one")
+
+# ------------------------------------------------------------ organic art (Stage B0, D-60)
+# The organic prototype changes only how six props look: each keeps its root node, its CollisionShape3D and the
+# shape it uses exactly as they were at 3f2cfaf (hashes of those blocks below, recorded from git; GrassClump has no
+# collider), so collision, navigation (baked from static colliders) and the layout's clearance radii are untouched.
+# Their meshes and materials come only from assets/organic/ (written once, offline, by
+# tools/art/generate_organic_assets.gd). The art preview in scenes/dev/ is never part of the game: no gameplay scene,
+# script or data file and not project.godot refers to it. Geometry (triangle budgets, measured bounds), the runtime
+# collider comparison and generator reproducibility are checked in real Godot by tools/art/run_organic_checks.sh.
+B0_COLLIDER_BLOCKS = {"TreeRound": "022658529d9e2ad3", "TreeTall": "5977ed62e67743bf", "TreeWide": "d4aff2e5d3b185c9",
+                      "Rock": "8461ebc9bde133d9", "Bush": "bfa306bda2944811", "GrassClump": "cdf1554eba11c717"}
+def b0_collider_block(text):
+    bl = [b.strip("\n") for b in re.split(r"\n(?=\[)", text.strip("\n"))]
+    nodes = [b for b in bl if b.startswith("[node")]
+    cols = [b for b in nodes[1:] if 'type="CollisionShape3D"' in b]
+    shapes = set(re.findall(r'shape = SubResource\("([^"]+)"\)', "\n".join(cols)))
+    subs = [b for b in bl if b.startswith("[sub_resource") and re.search(r'id="([^"]+)"', b).group(1) in shapes]
+    return "\n\n".join(nodes[:1] + subs + cols)
+b0_bad = []
+for prop, want in B0_COLLIDER_BLOCKS.items():
+    pth = f"scenes/world/props/{prop}.tscn"
+    txt = open(pth, encoding="utf-8").read() if os.path.exists(pth) else ""
+    if hashlib.sha256(b0_collider_block(txt).encode()).hexdigest()[:16] != want:
+        b0_bad.append(f"{pth}: its root, CollisionShape3D or collision shape differs from 3f2cfaf")
+    for kind, path in re.findall(r'^\[ext_resource type="(\w+)" path="([^"]+)"', txt, re.M):
+        if not path.startswith("res://assets/organic/"):
+            b0_bad.append(f"{pth}: {kind} {path} is not from res://assets/organic/")
+        elif not os.path.exists(path[len("res://"):]):
+            b0_bad.append(f"{pth}: {path} does not exist")
+    if re.search(r'^\[sub_resource type="(?!\w*Shape3D")', txt, re.M):
+        b0_bad.append(f"{pth}: a mesh or material defined in the scene — the organic props take theirs from assets/organic/")
+for pth in [p2 for p2 in glob.glob("scenes/**/*.tscn", recursive=True) if not p2.startswith("scenes/dev/")] \
+        + glob.glob("scripts/**/*.gd", recursive=True) + glob.glob("data/**/*.tres", recursive=True) + ["project.godot"]:
+    if "scenes/dev/" in open(pth, encoding="utf-8").read():
+        b0_bad.append(f"{pth}: refers to scenes/dev/ — the art preview is never part of the game")
+# B0.1: the Great Tree's canopy fade is opt-in — the landmark foliage material ships with it off (fade_radius 0).
+lm = "assets/organic/materials/organic_foliage_landmark.tres"
+lm_txt = open(lm, encoding="utf-8").read() if os.path.exists(lm) else ""
+lm_fade = re.search(r"^shader_parameter/fade_radius = (\S+)$", lm_txt, re.M)
+if not lm_txt or (lm_fade and float(lm_fade.group(1)) != 0.0):
+    b0_bad.append(f"{lm}: missing, or the canopy fade is on (fade_radius must stay 0 until the developer enables it)")
+for b in b0_bad:
+    err(f"organic art (B0, D-60): {b}")
+notes.append(f"organic art (B0): {len(B0_COLLIDER_BLOCKS)} props keep their 3f2cfaf colliders; meshes from assets/organic/; preview isolated")
+
+# ------------------------------------------------------------ Android export preset (T2, D-68)
+# The project's one Android preset exports every resource except the dev preview: export_filter "all_resources", no
+# include filter, and exclude_filter exactly "scenes/dev/*" — the B0 organic art preview, which no game file refers to.
+# The rest of what Android needs stays as approved: arm64-v8a only, the package name, ETC2/ASTC texture import on, the
+# main scene outside the exclusion, tools/ kept out of the export by tools/.gdignore. No APK is built here; the desktop
+# evidence is a PCK dry run (Godot --export-pack "Android" on an isolated copy, D-68).
+import fnmatch
+T2_EXCLUDE = "scenes/dev/*"
+t2_bad = []
+t2_cfg = open("export_presets.cfg", encoding="utf-8").read() if os.path.exists("export_presets.cfg") else ""
+t2_presets = re.findall(r'^\[preset\.(\d+)\]\n(.*?)(?=^\[preset\.\d+\.options\]|\Z)', t2_cfg, re.M | re.S)
+t2_android = [(i, body) for i, body in t2_presets if re.search(r'^platform="Android"$', body, re.M)]
+if len(t2_android) != 1:
+    t2_bad.append(f"export_presets.cfg: exactly one Android preset (found {len(t2_android)})")
+else:
+    t2_idx, t2_body = t2_android[0]
+    t2_opts_m = re.search(rf'^\[preset\.{t2_idx}\.options\]\n(.*?)(?=^\[preset\.|\Z)', t2_cfg, re.M | re.S)
+    t2_opts = dict(re.findall(r'^([\w/.\-]+)=(.*)$', t2_opts_m.group(1) if t2_opts_m else "", re.M))
+    t2_vals = dict(re.findall(r'^(\w+)=(.*)$', t2_body, re.M))
+    t2_arch = {k.split("/", 1)[1]: v for k, v in t2_opts.items() if k.startswith("architectures/")}
+    if t2_arch.get("arm64-v8a") != "true" or any(v != "false" for k, v in t2_arch.items() if k != "arm64-v8a"):
+        t2_bad.append(f"export_presets.cfg: the Android preset builds arm64-v8a only (found {t2_arch})")
+    if t2_opts.get("package/unique_name") != '"com.wrikshagandha.village"':
+        t2_bad.append(f"export_presets.cfg: package/unique_name is \"com.wrikshagandha.village\" (found {t2_opts.get('package/unique_name')})")
+    if t2_vals.get("export_filter") != '"all_resources"' or t2_vals.get("include_filter") != '""' \
+       or t2_vals.get("exclude_filter") != f'"{T2_EXCLUDE}"':
+        t2_bad.append(f"export_presets.cfg: all resources except exactly {T2_EXCLUDE} (export_filter {t2_vals.get('export_filter')}, "
+                      f"include_filter {t2_vals.get('include_filter')}, exclude_filter {t2_vals.get('exclude_filter')})")
+if not re.search(r"^textures/vram_compression/import_etc2_astc=true$", cfg, re.M):
+    t2_bad.append("project.godot: ETC2/ASTC texture import is on (textures/vram_compression/import_etc2_astc=true) — Android needs it")
+t2_main = re.search(r'^run/main_scene="res://([^"]+)"$', cfg, re.M)
+if not t2_main or fnmatch.fnmatch(t2_main.group(1), T2_EXCLUDE) or not os.path.exists(t2_main.group(1)):
+    t2_bad.append(f"project.godot: the main scene exists and lies outside the export exclusion {T2_EXCLUDE}")
+for pth in sorted(set(glob.glob("**/*.tscn", recursive=True) + glob.glob("**/*.tres", recursive=True) + glob.glob("**/*.gd", recursive=True)
+                      + glob.glob("**/*.gdshader", recursive=True)) | {"project.godot"}):
+    if pth.startswith(("scenes/dev/", "tools/", ".godot/", "addons/")):
+        continue
+    if "scenes/dev/" in open(pth, encoding="utf-8").read():
+        t2_bad.append(f"{pth}: refers to scenes/dev/ — the export leaves that folder out")
+if not os.path.exists("tools/.gdignore"):
+    t2_bad.append("tools/.gdignore: missing — tooling would be imported and exported with the game")
+for b in t2_bad:
+    err(f"Android export preset (T2, D-68): {b}")
+notes.append(f"Android export preset (T2): one preset, arm64-v8a, all resources except {T2_EXCLUDE}; ETC2/ASTC on; tools/ ignored")
+
+# ------------------------------------------------------------ organic ground and paths (Stage B0.1, D-61)
+# The one live-game visual change of B0.1: the meadow's ground and path materials become shader materials (world-space
+# grass patches; worn, ragged-edged earth paths). Nothing else in Meadow.tscn may change: with the scene's load_steps,
+# the two shader ext_resources and the bodies of the Material_ground and Material_path sub_resources masked, the scene
+# hashes exactly as at 3f2cfaf (D61_MEADOW_REST, recorded from git) — so every node, transform, mesh, collider, the
+# layout digests and the navigation source are untouched. Both shaders are opaque (no ALPHA, no discard).
+# (W1, D-63, developer-approved: the one addition since is the PondEdge instance — its ext_resource line and its node
+#  block, exactly as below, are masked too; the "living pond edge" section checks them. Anything else still fails.)
+D61_MEADOW_REST = "644723524ad9b0dc"
+D61_MATERIALS = {"Material_ground": "res://shaders/organic_terrain.gdshader", "Material_path": "res://shaders/organic_path.gdshader"}   # ground: the terrain shader since Stage A (it includes organic_ground.gdshaderinc; identical on flat ground at 0)
+def d61_meadow_rest(text):
+    for new, old in VILLAGE_PROP_MEADOW_LINES:     # the Village Square's well and bench, taken back out first
+        text = text.replace(new, old, 1)
+    for new, old in PACKAGE_MEADOW_LINES:          # the package integration's lines, mapped back to the Stage A terrain's
+        text = text.replace(new, old, 1)
+    for new, old in TERRAIN_MEADOW_LINES:          # the Stage A terrain's lines, mapped back to their A1 Task 1 form
+        text = text.replace(new, old, 1)
+    text = re.sub(r"\A\[gd_scene load_steps=\d+ format=3\]", "[gd_scene format=3]", text)
+    text = re.sub(r'^\[ext_resource type="Shader" path="res://shaders/organic_(?:ground|path)\.gdshader" id="[^"]+"\]\n', "", text, flags=re.M)
+    for mid in D61_MATERIALS:
+        text = re.sub(r'^\[sub_resource type="\w+" id="%s"\]\n(?:[^\[\n].*\n)*' % mid, '[sub_resource id="%s"]\n' % mid, text, flags=re.M)
+    text = text.replace(W1_MEADOW_EXT, "", 1).replace(W1_MEADOW_NODE, "", 1)
+    for new, old in A1_MEADOW_LINES:
+        text = text.replace(new, old, 1)
+    return text
+# Village props (developer-requested, 2026-12-03): the uploaded SM_VillageWell / SM_VillageBench models (kept byte for
+# byte in assets/organic/models/) as reusable scenes (scenes/world/props/VillageWell.tscn, VillageBench.tscn: the model,
+# simple colliders and a carving NavigationObstacle3D), placed at the Village Square site under one VillageSquare node. Each prop's NavigationObstacle3D (alone, not its colliders)
+# is in the terrain's navigation source group: it carves the TerrainNavigation bake exactly, already widened by the agent's
+# radius, so the bench's seat stays reachable.
+# Exactly these lines are taken back out first; the lists below then take the scene back to 3f2cfaf.
+VILLAGE_PROP_MEADOW_LINES = [
+    ('[gd_scene load_steps=67 format=3]\n',
+     '[gd_scene load_steps=65 format=3]\n'),
+    ('[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]\n[ext_resource type="PackedScene" path="res://scenes/world/props/VillageWell.tscn" id="village_well"]\n[ext_resource type="PackedScene" path="res://scenes/world/props/VillageBench.tscn" id="village_bench"]\n',
+     '[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]\n'),
+    ('\n\n[node name="VillageSquare" type="Node3D" parent="."]\n\n[node name="VillageWell" parent="VillageSquare" instance=ExtResource("village_well")]\nposition = Vector3(-40.5, 0.05, -4)\n\n'
+     '[node name="VillageBench" parent="VillageSquare" instance=ExtResource("village_bench")]\nposition = Vector3(-36.9, 0.05, -4)\nrotation_degrees = Vector3(0, -90, 0)\n',
+     '\n'),
+]
+# Village Terrain package integration (developer-requested, 2026-12-02): the ground material samples the package's
+# textures, the terrain's water and pond core (StageAWater) are instanced under the ground, and the rim walls grow to
+# 10 m (the package's plateaus reach 7.2 m at the edges). Exactly these lines are mapped back to their Stage A terrain
+# form first; the lists below then take the scene back to 3f2cfaf.
+PACKAGE_MEADOW_LINES = [
+    ('[gd_scene load_steps=65 format=3]\n',
+     '[gd_scene load_steps=61 format=3]\n'),
+    ('[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]\n[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_BaseColor.jpg" id="terrain_albedo"]\n[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Normal.jpg" id="terrain_normal"]\n[ext_resource type="Texture2D" path="res://assets/organic/terrain/textures/T_Terrain_Roughness.jpg" id="terrain_roughness"]\n[ext_resource type="PackedScene" path="res://scenes/world/terrain/StageAWater.tscn" id="terrain_water"]\n',
+     '[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]\n'),
+    ('shader = ExtResource("organic_terrain_shader")\nshader_parameter/package_albedo = ExtResource("terrain_albedo")\nshader_parameter/package_normal = ExtResource("terrain_normal")\nshader_parameter/package_roughness = ExtResource("terrain_roughness")\n',
+     'shader = ExtResource("organic_terrain_shader")\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 10, 1)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 6, 1)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 10, 66)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 6, 66)\n'),
+    ('shape = ExtResource("terrain_heightmap")\n\n[node name="StageAWater" parent="Terrain/Ground" instance=ExtResource("terrain_water")]\n',
+     'shape = ExtResource("terrain_heightmap")\n'),
+    ('[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 5, -32.5)\n',
+     '[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, -32.5)\n'),
+    ('[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 5, 32.5)\n',
+     '[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, 32.5)\n'),
+    ('[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 5, 0)\n',
+     '[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 3, 0)\n'),
+    ('[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 5, 0)\n',
+     '[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 3, 0)\n'),
+]
+# Stage A natural terrain (developer-approved, 2026-12-02): the ground becomes the generated terrain (mesh, height-map
+# collider, organic_terrain.gdshader), the rim walls grow to 6 m (the terrain rises to ~4 m at the edges), and the terrain
+# gets its own navigation region (see the navigation pins). Exactly these lines are mapped back to their A1 Task 1 form
+# first, then the A1 lines below to their 3f2cfaf form; anything else in the Meadow still fails.
+TERRAIN_MEADOW_LINES = [
+    ('[gd_scene load_steps=61 format=3]\n',
+     '[gd_scene load_steps=60 format=3]\n'),
+    ('[ext_resource type="PackedScene" path="res://scenes/peaceful/RestSpot.tscn" id="44"]\n[ext_resource type="Shader" path="res://shaders/organic_terrain.gdshader" id="organic_terrain_shader"]\n[ext_resource type="ArrayMesh" path="res://assets/organic/meshes/stage_a_terrain.res" id="terrain_mesh"]\n[ext_resource type="HeightMapShape3D" path="res://assets/organic/terrain/stage_a_heightmap.res" id="terrain_heightmap"]\n',
+     '[ext_resource type="PackedScene" path="res://scenes/peaceful/RestSpot.tscn" id="44"]\n[ext_resource type="Shader" path="res://shaders/organic_ground.gdshader" id="organic_ground_shader"]\n'),
+    ('\n[sub_resource type="ShaderMaterial" id="Material_ground"]\n',
+     '\n[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]\nsize = Vector2(96, 64)\ncenter_offset = Vector3(-16, 0, 0)\n\n[sub_resource type="ShaderMaterial" id="Material_ground"]\n'),
+    ('[sub_resource type="ShaderMaterial" id="Material_ground"]\nshader = ExtResource("organic_terrain_shader")\n',
+     '[sub_resource type="ShaderMaterial" id="Material_ground"]\nshader = ExtResource("organic_ground_shader")\n\n[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]\nsize = Vector3(96, 0.2, 64)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 6, 1)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 1.6, 1)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 6, 66)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_z"]\nsize = Vector3(1, 1.6, 66)\n'),
+    ('detail_sample_max_error = 0.05\nfilter_baking_aabb = AABB(-32.5, -5, -34, 66.5, 20, 68)\n\n[sub_resource type="NavigationMesh" id="NavigationMesh_terrain"]\ngeometry_parsed_geometry_type = 1\ngeometry_source_geometry_mode = 1\ngeometry_source_group_name = &"terrain_navigation_source"\ncell_size = 0.25\ncell_height = 0.1\nagent_height = 1.3\nagent_radius = 0.35\nagent_max_climb = 0.2\nagent_max_slope = 37.0\ndetail_sample_distance = 3.0\ndetail_sample_max_error = 0.05\nfilter_baking_aabb = AABB(-66, -5, -34, 34.5, 20, 68)\n',
+     'detail_sample_max_error = 0.05\n'),
+    ('\n[node name="TerrainNavigation" type="NavigationRegion3D" parent="."]\nnavigation_mesh = SubResource("NavigationMesh_terrain")\n\n',
+     '\n'),
+    ('\n[node name="Ground" type="StaticBody3D" parent="Terrain" groups=["terrain_navigation_source"]]\n',
+     '\n[node name="Ground" type="StaticBody3D" parent="Terrain"]\n'),
+    ('[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Ground"]\nmesh = ExtResource("terrain_mesh")\n',
+     '[node name="MeshInstance3D" type="MeshInstance3D" parent="Terrain/Ground"]\nmesh = SubResource("PlaneMesh_ground")\n'),
+    ('[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"]\nposition = Vector3(-16, 0, 0)\nshape = ExtResource("terrain_heightmap")\n',
+     '[node name="CollisionShape3D" type="CollisionShape3D" parent="Terrain/Ground"]\nposition = Vector3(-16, -0.1, 0)\nshape = SubResource("BoxShape3D_ground")\n'),
+    ('\n[node name="WorldRim" type="StaticBody3D" parent="." groups=["terrain_navigation_source"]]\n',
+     '\n[node name="WorldRim" type="StaticBody3D" parent="."]\n'),
+    ('[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, -32.5)\n',
+     '[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, -32.5)\n'),
+    ('[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 3, 32.5)\n',
+     '[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, 32.5)\n'),
+    ('[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 3, 0)\n',
+     '[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 0.8, 0)\n'),
+    ('[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 3, 0)\n',
+     '[node name="East" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(32.5, 0.8, 0)\n'),
+]
+# A1 Task 1 (developer-approved, 2026-12-02): the ground, its collider, the camera bounds and the WorldRim walls grow to
+# the Stage A footprint (x -64 ... 32, z -32 ... 32). Exactly these lines are mapped back to their 3f2cfaf form before
+# hashing; anything else in the Meadow still fails.
+A1_MEADOW_LINES = [
+    ('[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]\nsize = Vector2(96, 64)\ncenter_offset = Vector3(-16, 0, 0)\n',
+     '[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]\nsize = Vector2(64, 64)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]\nsize = Vector3(96, 0.2, 64)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]\nsize = Vector3(64, 0.2, 64)\n'),
+    ('[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(98, 1.6, 1)\n',
+     '[sub_resource type="BoxShape3D" id="BoxShape3D_rim_x"]\nsize = Vector3(66, 1.6, 1)\n'),
+    ('parent="Terrain/Ground"]\nposition = Vector3(-16, -0.1, 0)\n', 'parent="Terrain/Ground"]\nposition = Vector3(0, -0.1, 0)\n'),
+    ('[node name="CameraBounds" type="Node3D" parent="."]\nposition = Vector3(-16, 0, 0)\nscript = ExtResource("camera_bounds")\nsize = Vector2(96, 64)\n',
+     '[node name="CameraBounds" type="Node3D" parent="."]\nscript = ExtResource("camera_bounds")\nsize = Vector2(64, 64)\n'),
+    ('[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, -32.5)\n',
+     '[node name="North" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(0, 0.8, -32.5)\n'),
+    ('[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-16, 0.8, 32.5)\n',
+     '[node name="South" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(0, 0.8, 32.5)\n'),
+    ('[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-64.5, 0.8, 0)\n',
+     '[node name="West" type="CollisionShape3D" parent="WorldRim"]\nposition = Vector3(-32.5, 0.8, 0)\n'),
+]
+W1_MEADOW_EXT = '[ext_resource type="PackedScene" path="res://scenes/world/PondEdge.tscn" id="pond_edge"]\n'
+W1_MEADOW_NODE = '[node name="PondEdge" parent="." instance=ExtResource("pond_edge")]\nposition = Vector3(10, 0, -9)\n\n'
+d61_bad = []
+d61_txt = open(MEADOW_SCENE, encoding="utf-8").read()
+if hashlib.sha256(d61_meadow_rest(d61_txt).encode()).hexdigest()[:16] != D61_MEADOW_REST:
+    d61_bad.append(f"{MEADOW_SCENE}: differs from 3f2cfaf outside the ground and path materials")
+d61_ext = dict((i, p2) for p2, i in re.findall(r'^\[ext_resource type="Shader" path="([^"]+)" id="([^"]+)"\]', d61_txt, re.M))
+for mid, shader in D61_MATERIALS.items():
+    blk = re.search(r'^\[sub_resource type="(\w+)" id="%s"\]\n((?:[^\[\n].*\n)*)' % mid, d61_txt, re.M)
+    # the ground material also binds the Village Terrain package's three textures (and nothing else)
+    pkg_tex = "".join(f'shader_parameter/package_{k} = ExtResource("terrain_{k}")\n' for k in ("albedo", "normal", "roughness")) if mid == "Material_ground" else ""
+    sm = re.fullmatch(r'shader = ExtResource\("([^"]+)"\)\n' + re.escape(pkg_tex), blk.group(2)) if blk else None
+    if not blk or blk.group(1) != "ShaderMaterial" or not sm or d61_ext.get(sm.group(1)) != shader:
+        d61_bad.append(f"{MEADOW_SCENE}: {mid} is a ShaderMaterial on {shader} and nothing else")
+    src = shader[len("res://"):]
+    code = open(src, encoding="utf-8").read() if os.path.exists(src) else ""
+    code = code + "".join(open(inc[len("res://"):], encoding="utf-8").read() for inc in re.findall(r'^#include "([^"]+)"', code, re.M)
+                          if os.path.exists(inc[len("res://"):]))
+    if not code or re.search(r"\bALPHA\b|\bdiscard\b", re.sub(r"//.*", "", code)):
+        d61_bad.append(f"{src}: missing, or not opaque (ALPHA or discard)")
+for b in d61_bad:
+    err(f"organic ground and paths (B0.1, D-61): {b}")
+notes.append("organic ground and paths (B0.1): Meadow.tscn equals 3f2cfaf except Material_ground/Material_path (opaque shader materials), W1's PondEdge instance, A1 Task 1's ground, bounds and rim lines and the Stage A terrain's lines")
+
+# ------------------------------------------------------------ living pond edge (W1, D-63)
+# The pond's shoreline, a few stones, reeds and lily pads and a little ground cover — visual only. One PondEdge instance
+# sits exactly on the Meadow's Pond node (the only Meadow change, masked above). Its scene holds nothing that collides,
+# navigates, runs code or joins a group; the shore and the ground cover cast no shadow, nor do its lily pads. The shore
+# (shaders/pond_shore.gdshader) is opaque and, where a path patch lies under it, draws that patch's colour with the
+# path shader's own arithmetic, copied verbatim (checked here line by line, comments aside) — so its material lists
+# exactly the Meadow's path patches under the ring, with their yaws (radius 1, 10 segments, as the copy assumes). The generator's shape constants
+# keep the lip above the water's highest wave and past its rim, and the bank above every path patch. water.gdshader and
+# PondWater.tscn are pinned (above): the pond itself is unchanged.
+W1_SCENE = "scenes/world/PondEdge.tscn"
+W1_GEN = "tools/art/generate_pond_edge.gd"
+W1_SHADER = "shaders/pond_shore.gdshader"
+W1_MATERIAL = "assets/organic/materials/pond_shore.tres"
+W1_MESHES = {"Shore": "res://assets/organic/meshes/pond_shore.res", "Stones": "res://assets/organic/meshes/pond_stones.res",
+             "GroundCover": "res://assets/organic/meshes/pond_ground_cover.res"}
+W1_INSTANCES = {"Reeds": "res://scenes/world/props/Reed.tscn", "LilyPads": "res://scenes/world/props/LilyPad.tscn"}
+W1_FORBIDDEN = r"Body3D|CollisionShape3D|CollisionPolygon3D|Area3D|Navigation\w*3D|VisibleOnScreen|script = |groups="
+w1_bad = []
+def w1_read(path): return open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+w1_meadow = w1_read(MEADOW_SCENE)
+w1_pond = re.search(r'^\[node name="Pond" parent="Water" instance=ExtResource\("\w+"\)\]\nposition = Vector3\(([^)]*)\)\n', w1_meadow, re.M)
+if w1_meadow.count('path="res://scenes/world/PondEdge.tscn"') != 1 or w1_meadow.count(W1_MEADOW_NODE) != 1 or w1_meadow.count('instance=ExtResource("pond_edge")') != 1 \
+        or not w1_pond or w1_pond.group(1).replace(" ", "") != "10,0,-9":
+    w1_bad.append(f"{MEADOW_SCENE}: exactly one top-level PondEdge instance at the Pond's position (10, 0, -9), unrotated, unscaled")
+w1_txt = w1_read(W1_SCENE)
+w1_ext = dict((i, (t, pth)) for t, pth, i in re.findall(r'^\[ext_resource type="(\w+)" path="([^"]+)" id="([^"]+)"\]', w1_txt, re.M))
+w1_nodes = re.findall(r'^\[node name="([^"]+)"([^\]]*)\]\n((?:[^\[\n].*\n)*)', w1_txt, re.M)
+if not w1_txt or re.search(W1_FORBIDDEN, w1_txt) or "[sub_resource" in w1_txt:
+    w1_bad.append(f"{W1_SCENE}: missing, or holds a collider, area, navigation node, script, group or inline resource")
+for name, attrs, body in w1_nodes:
+    par = (re.search(r'parent="([^"]*)"', attrs) or [None, None])[1]
+    typ = (re.search(r'type="(\w+)"', attrs) or [None, None])[1]
+    inst = re.search(r'instance=ExtResource\("([^"]+)"\)', attrs)
+    if par is None:
+        ok = name == "PondEdge" and typ == "Node3D" and not body.strip()
+    elif par == "." and name in W1_MESHES:
+        mesh = re.search(r'^mesh = ExtResource\("([^"]+)"\)$', body, re.M)
+        ok = typ == "MeshInstance3D" and mesh and w1_ext.get(mesh.group(1), (None, None))[1] == W1_MESHES[name] \
+            and ("cast_shadow = 0" in body) == (name != "Stones") and not re.search(r"^(position|rotation|scale|transform)", body, re.M)
+    elif par == "." and name in W1_INSTANCES:
+        ok = typ == "Node3D" and not body.strip()
+    elif par in W1_INSTANCES:
+        ok = inst is not None and w1_ext.get(inst.group(1), (None, None))[1] == W1_INSTANCES[par] and (par != "LilyPads" or "cast_shadow = 0" in body)
+    else:
+        ok = False
+    if not ok:
+        w1_bad.append(f"{W1_SCENE}: {name} — only the shore, stones and ground-cover meshes (as listed), and reeds and lily pads (instances) under their groups")
+for prop in W1_INSTANCES.values():
+    ptxt = w1_read(prop[len("res://"):])
+    if not ptxt or re.search(W1_FORBIDDEN, ptxt):
+        w1_bad.append(f"{prop}: an instanced dressing prop must hold no collider, area, navigation node, script or group")
+w1_code = w1_read(W1_SHADER)
+w1_path = w1_read("shaders/organic_path.gdshader")
+if not w1_code or re.search(r"\bALPHA\b|\bdiscard\b", re.sub(r"//.*", "", w1_code)) or '#include "res://shaders/organic_ground.gdshaderinc"' not in w1_code:
+    w1_bad.append(f"{W1_SHADER}: missing, not opaque, or not on the meadow's ground colour")
+def w1_lines(code, start, end):
+    m = re.search(re.escape(start) + r".*?" + re.escape(end), code, re.S)
+    return [ln.strip().replace("float earth_w = ", "earth_w = ") for ln in m.group(0).splitlines()
+            if "v_side" not in ln and ln.strip() and not ln.strip().startswith("//")] if m else None
+w1_copy = w1_lines(w1_code, "float tone = wg_fbm", "earth_w *= 1.0 - smoothstep(0.9, 0.99, v_r);")
+w1_orig = w1_lines(w1_path, "float tone = wg_fbm", "earth_w *= 1.0 - smoothstep(0.9, 0.99, v_r);")
+w1_unis = lambda code: re.findall(r"^uniform vec3 (?:earth_light|earth_mid|earth_dark|pebble) .*$", code, re.M)
+if not w1_copy or w1_copy != w1_orig or w1_unis(w1_code) != w1_unis(w1_path) or len(w1_unis(w1_code)) != 4:
+    w1_bad.append(f"{W1_SHADER}: its copy of organic_path.gdshader's earth colour (and the four colour uniforms) differs from the original")
+w1_cyl = re.search(r'\[sub_resource type="CylinderMesh" id="CylinderMesh_path"\]\ntop_radius = ([0-9.]+)\nbottom_radius = [0-9.]+\nheight = ([0-9.]+)\nradial_segments = (\d+)', w1_meadow)
+w1_drop = re.search(r"^uniform float rim_drop = ([0-9.]+);", w1_path, re.M)
+w1_gen = w1_read(W1_GEN)
+def w1_const(name):
+    m = re.search(r"^const %s := ([-0-9.]+)" % name, w1_gen, re.M)
+    return float(m.group(1)) if m else float("nan")
+w1_outer = w1_const("OUTER")
+w1_patches = []
+for pm in re.finditer(r'^\[node name="(\w+)" type="MeshInstance3D" parent="([^"]*)"\]\n((?:[^\[\n].*\n)*)', w1_meadow, re.M):
+    if 'mesh = SubResource("CylinderMesh_path")' not in pm.group(3):
+        continue
+    pos = [float(v) for v in re.search(r"position = Vector3\(([^)]*)\)", pm.group(3)).group(1).split(",")]
+    sc = [float(v) for v in (re.search(r"scale = Vector3\(([^)]*)\)", pm.group(3)) or [None, "1,1,1"])[1].split(",")]
+    rot = [float(v) for v in (re.search(r"rotation_degrees = Vector3\(([^)]*)\)", pm.group(3)) or [None, "0,0,0"])[1].split(",")]
+    if ((pos[0] - 10.0) ** 2 + (pos[2] + 9.0) ** 2) ** 0.5 - max(sc[0], sc[2]) < w1_outer:
+        w1_patches.append((pm.group(1), round(pos[0], 3), round(pos[2], 3), round(sc[0], 3), round(sc[2], 3), round(rot[1], 3),
+                           rot[0] != 0.0 or rot[2] != 0.0 or "\nrotation = " in pm.group(3) or "transform = " in pm.group(3)))
+w1_mat = re.search(r"^shader_parameter/path_patches = PackedVector4Array\(([^)]*)\)$", w1_read(W1_MATERIAL), re.M)
+w1_yaw = re.search(r"^shader_parameter/path_yaws = PackedFloat32Array\(([^)]*)\)$", w1_read(W1_MATERIAL), re.M)
+w1_vals = [round(float(v), 3) for v in w1_mat.group(1).split(",")] if w1_mat else []
+w1_yaws = [round(float(v), 3) for v in w1_yaw.group(1).split(",")] if w1_yaw else []
+w1_listed = sorted(tuple(w1_vals[i:i + 4]) + (w1_yaws[i // 4] if i // 4 < len(w1_yaws) else None,) for i in range(0, len(w1_vals), 4))
+if not w1_cyl or (float(w1_cyl.group(1)), int(w1_cyl.group(3))) != (1.0, 10) or any(p[6] for p in w1_patches) or len(w1_yaws) * 4 != len(w1_vals) \
+        or w1_listed != sorted(p[1:6] for p in w1_patches) or len(w1_listed) != 3 \
+        or "uniform vec4 path_patches[3];" not in w1_code or "uniform float path_yaws[3];" not in w1_code:
+    w1_bad.append(f"{W1_MATERIAL}: path_patches/path_yaws must list exactly the Meadow's path patches under the ring ({[p[0] for p in w1_patches]}) "
+                  "with their yaws — radius-1 10-segment cylinders turned about y only, three of them")
+w1_pw = w1_read("scenes/world/props/PondWater.tscn")
+w1_water = re.search(r'\[sub_resource type="CylinderMesh" id="CylinderMesh_water"\]\ntop_radius = ([0-9.]+)\nbottom_radius = [0-9.]+\nheight = ([0-9.]+)', w1_pw)
+w1_wave = re.search(r"^shader_parameter/wave_height = ([0-9.]+)$", w1_pw, re.M)
+if not (w1_water and w1_wave and w1_drop and w1_cyl):
+    w1_bad.append(f"{W1_GEN}: the pond's water and the path patches' shapes could not be read")
+else:
+    water_r, water_top = float(w1_water.group(1)), float(w1_water.group(2)) / 2 + float(w1_wave.group(1))
+    path_top = float(w1_cyl.group(2)) / 2 + float(w1_cyl.group(2)) / 2   # the patch node's y (half its height) + half its height; rim_drop takes the rim to the ground
+    if w1_const("WATER_RADIUS") != water_r or w1_const("LIP_HEIGHT") < water_top + 0.005 or w1_const("LIP_OUT") < water_r + 0.1 \
+            or w1_const("INNER_MEAN") + w1_const("INNER_SWING") > water_r - 0.05 or w1_const("BANK_HEIGHT") < path_top + 0.002 \
+            or abs(float(w1_drop.group(1)) - path_top) > 1e-6 \
+            or w1_const("EARTH_MEAN") + w1_const("EARTH_SWING") + w1_const("EARTH_FADE") > w1_const("EARTH_END") or w1_const("EARTH_END") > w1_outer:
+        w1_bad.append(f"{W1_GEN}: the shore must keep its lip above the water's highest point ({water_top:g} m) and past its {water_r:g} m rim, "
+                      f"its inner line inside the rim, its bank above the path patches ({path_top:g} m), and its earth inside EARTH_END")
+for b in w1_bad:
+    err(f"living pond edge (W1, D-63): {b}")
+notes.append(f"living pond edge (W1): one PondEdge on the pond; no collider/navigation/script; shore opaque over {len(w1_patches)} path patches "
+             "(the path colour copied verbatim); lip above the water, bank above the paths; water shader and pond scene pinned")
+
+# ------------------------------------------------------------ discovery collection (P0.1)
+# A walk-to-collect runs DiscoveryInteractable.interact() inside the InteractionZone's area_entered signal, where Godot
+# blocks a direct monitorable write ("Function blocked during in/out signal") and the discovery stayed tappable while
+# animating away. The switch-off is deferred, and an explicit guard refuses every further interact() from the start of
+# a one-shot collect (claimed before discover() runs, released only if it fails) — whoever calls it. Behaviour is
+# checked in real Godot by tools/fixtures/run_collect_check.sh.
+DI = "scripts/interactables/discovery_interactable.gd"
+di_src = scripts.get(DI, "")
+di_bad = []
+if re.search(r"^\s*monitorable\s*=", code_only(di_src), re.M):
+    di_bad.append("writes monitorable directly — use set_deferred(\"monitorable\", false) (interact() can run inside a physics signal)")
+if 'set_deferred("monitorable", false)' not in (func_body(di_src, "_play_harvest_feedback") or ""):
+    di_bad.append("_play_harvest_feedback() must switch availability off with set_deferred(\"monitorable\", false)")
+di_int = func_body(di_src, "interact") or ""
+if not re.match(r"func interact\(\) -> bool:\s*if _collecting:\s*return false\s", di_int) \
+   or not re.search(r"_collecting = remove_on_harvest\s*var success := DiscoveryManager\.discover\(discovery_id\)\s*if not success:\s*_collecting = false\s*return false", di_int):
+    di_bad.append("interact() must refuse while _collecting, and claim it (= remove_on_harvest) before discover(), releasing it only on failure")
+if not re.search(r"^var _collecting: bool = false$", di_src, re.M):
+    di_bad.append("the collection-in-progress guard (var _collecting: bool = false) is missing")
+for b in di_bad:
+    err(f"discovery collection (P0.1): {DI}: {b}")
+# P0.1b: the farm plot's harvest has the same path (a walk-up harvest inside area_entered). Its switch-off is deferred;
+# _is_harvesting already refuses a second harvest. Availability returns at the end through the same deferred queue
+# (set_deferred("monitorable", unlocked)), so it always lands after the switch-off — even if the sequence runs in one
+# frame (no crop visual to await): a direct final write would be overtaken by the queued switch-off.
+FP = "scripts/farming/farm_plot.gd"
+fp_harvest = func_body(scripts.get(FP, ""), "_run_harvest_sequence") or ""
+fp_code = code_only(fp_harvest)
+if not (0 <= fp_code.find('set_deferred("monitorable", false)') < fp_code.find("await")) \
+   or re.search(r"\bmonitorable\s*=", fp_code) or "_is_harvesting = true" not in fp_code \
+   or not re.search(r'_reset_to_soil\(\)\s*_is_harvesting = false\s*_harvest_paid = false\s*set_deferred\("monitorable", unlocked\)\s*$', fp_code):
+    err(f"discovery collection (P0.1b): {FP}: _run_harvest_sequence() switches availability off with set_deferred(\"monitorable\", false) "
+        f"before its first await and set_deferred(\"monitorable\", unlocked) at its end (never a direct write), keeping _is_harvesting")
+notes.append("discovery collection (P0.1/P0.1b): deferred availability switch-offs (discovery, farm harvest); interact() guarded for the whole collect")
+
 # ------------------------------------------------------------ animation hook
 # One gameplay animation state (IDLE/WALK/INTERACT) in Player, derived from
 # real movement/interaction and never driving them (docs/ARCHITECTURE.md §4).
@@ -4218,7 +5239,7 @@ if re.search(r"\bTimer\b|create_timer", scripts.get(PL, "")):
 notes.append(f"animation contracts checked: {len(anim_contracts) + 3}")
 
 print("NOTES:"); [print("  " + n) for n in notes]
-print(f"{len(scripts)} scripts, {len(all_res)} resources checked")
+print(f"{all_script_count} scripts, {len(all_res)} resources checked")
 if errors:
     print("ERRORS:"); [print("  " + e) for e in errors]; sys.exit(1)
 print("ALL CHECKS PASSED")

@@ -1,0 +1,146 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/village/village_goshala.gd" id="goshala"]
+[ext_resource type="Script" path="res://scripts/village/village_cow.gd" id="cow"]
+[ext_resource type="Script" path="res://scripts/village/village_cow_care.gd" id="care"]
+[ext_resource type="Script" path="res://scripts/village/village_grass_heap.gd" id="heap"]
+[ext_resource type="Script" path="res://scripts/village/village_prompt_offer.gd" id="words"]
+[ext_resource type="PackedScene" path="res://scenes/village/CowModel.tscn" id="model"]
+[ext_resource type="Material" path="res://assets/village/animals/cow_white.tres" id="white"]
+[ext_resource type="Material" path="res://assets/village/animals/cow_red.tres" id="red"]
+[ext_resource type="Material" path="res://assets/village/animals/cow_fawn.tres" id="fawn"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/munch.wav" id="munch"]
+[ext_resource type="AudioStream" path="res://assets/village/sounds/cowbell.wav" id="bell"]
+
+[sub_resource type="SphereShape3D" id="Reach"]
+radius = 0.6
+
+[sub_resource type="SphereShape3D" id="HeapReach"]
+radius = 0.3
+
+[node name="Goshala" type="Node3D"]
+script = ExtResource("goshala")
+
+[node name="Heap" type="Area3D" parent="."]
+position = Vector3(1.15, 0, 12.1)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("heap")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Heap"]
+position = Vector3(0, -1.5, 0)
+shape = SubResource("HeapReach")
+
+[node name="Words" type="Node" parent="Heap"]
+script = ExtResource("words")
+words = "Take grass"
+height = 1.05
+
+[node name="Lakshmi" parent="." instance=ExtResource("model")]
+transform = Transform3D(0, 0, -1.0, 0, 1.0, 0, 1.0, 0, 0, 5.42, 0.02, 12.75)
+script = ExtResource("cow")
+coat = ExtResource("white")
+chewing = ExtResource("munch")
+bell = ExtResource("bell")
+
+[node name="LakshmiCare" type="Area3D" parent="." node_paths=PackedStringArray("cow", "manger")]
+position = Vector3(3.72, 0, 12.75)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("care")
+cow = NodePath("../Lakshmi")
+manger = NodePath("Manger")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="LakshmiCare"]
+position = Vector3(1.70, 0.75, 0)
+shape = SubResource("Reach")
+
+[node name="Manger" type="Marker3D" parent="LakshmiCare"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.24, 0.42, 0.05)
+
+[node name="Words" type="Node" parent="LakshmiCare"]
+script = ExtResource("words")
+words = "Stroke"
+height = 1.95
+
+[node name="Gauri" parent="." instance=ExtResource("model")]
+transform = Transform3D(0, 0, -0.95, 0, 0.95, 0, 0.95, 0, 0, 5.42, 0.02, 14.5)
+script = ExtResource("cow")
+coat = ExtResource("red")
+chewing = ExtResource("munch")
+bell = ExtResource("bell")
+
+[node name="GauriCare" type="Area3D" parent="." node_paths=PackedStringArray("cow", "manger")]
+position = Vector3(3.72, 0, 14.5)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("care")
+cow = NodePath("../Gauri")
+manger = NodePath("Manger")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GauriCare"]
+position = Vector3(1.70, 0.75, 0)
+shape = SubResource("Reach")
+
+[node name="Manger" type="Marker3D" parent="GauriCare"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.24, 0.42, 0.05)
+
+[node name="Words" type="Node" parent="GauriCare"]
+script = ExtResource("words")
+words = "Stroke"
+height = 1.95
+
+[node name="Nandini" parent="." instance=ExtResource("model")]
+transform = Transform3D(0, 0, -0.97, 0, 0.97, 0, 0.97, 0, 0, 5.42, 0.02, 16.25)
+script = ExtResource("cow")
+coat = ExtResource("white")
+chewing = ExtResource("munch")
+bell = ExtResource("bell")
+
+[node name="NandiniCare" type="Area3D" parent="." node_paths=PackedStringArray("cow", "manger")]
+position = Vector3(3.72, 0, 16.25)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("care")
+cow = NodePath("../Nandini")
+manger = NodePath("Manger")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="NandiniCare"]
+position = Vector3(1.70, 0.75, 0)
+shape = SubResource("Reach")
+
+[node name="Manger" type="Marker3D" parent="NandiniCare"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.24, 0.42, 0.05)
+
+[node name="Words" type="Node" parent="NandiniCare"]
+script = ExtResource("words")
+words = "Stroke"
+height = 1.95
+
+[node name="Chinni" parent="." instance=ExtResource("model")]
+transform = Transform3D(0, 0, -0.6, 0, 0.6, 0, 0.6, 0, 0, 4.92, 0.02, 17.9)
+script = ExtResource("cow")
+coat = ExtResource("fawn")
+calf = true
+chewing = ExtResource("munch")
+bell = ExtResource("bell")
+
+[node name="ChinniCare" type="Area3D" parent="." node_paths=PackedStringArray("cow", "manger")]
+position = Vector3(3.72, 0, 17.9)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("care")
+cow = NodePath("../Chinni")
+manger = NodePath("Manger")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ChinniCare"]
+position = Vector3(1.70, 0.75, 0)
+shape = SubResource("Reach")
+
+[node name="Manger" type="Marker3D" parent="ChinniCare"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.24, 0.42, 0.05)
+
+[node name="Words" type="Node" parent="ChinniCare"]
+script = ExtResource("words")
+words = "Stroke"
+height = 1.5

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/bowl_clay.res" id="1_kwfrj"]
+
+[node name="BowlClay" type="Node3D" unique_id=103261678]
+metadata/uses = "clay bowl, 0.24 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1833501747]
+visibility_range_end = 60.0
+mesh = ExtResource("1_kwfrj")
