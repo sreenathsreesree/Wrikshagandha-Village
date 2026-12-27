@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_character.gdshader" id="1_vwmir"]
+[ext_resource type="Texture2D" path="res://assets/village/people/neighbour_form.png" id="2_tqpku"]
+[ext_resource type="Texture2D" path="res://assets/village/people/folk_ochre.png" id="3_m1bse"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_vwmir")
+shader_parameter/paint = ExtResource("3_m1bse")
+shader_parameter/form = ExtResource("2_tqpku")
+shader_parameter/sharp = null
+shader_parameter/shade = null
+shader_parameter/rim_strength = null

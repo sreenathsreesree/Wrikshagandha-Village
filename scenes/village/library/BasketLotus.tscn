@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/basket_lotus.res" id="1_sx00t"]
+
+[node name="BasketLotus" type="Node3D" unique_id=150448869]
+metadata/uses = "cane basket of lotus, 0.74 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=346784341]
+visibility_range_end = 60.0
+mesh = ExtResource("1_sx00t")

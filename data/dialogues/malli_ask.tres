@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "malli_ask"
+lines = PackedStringArray("One garland is still missing today. The last one. That one goes to the great tree.", "My hands are quick, but my knees have stopped being my friends. The bushes are far this morning.", "If you pass some flowers, bring me five. Any five. The tree has never been particular.")

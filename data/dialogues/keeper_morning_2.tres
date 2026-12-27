@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "keeper_morning_2"
+lines = PackedStringArray("Look up there, where the light comes through. In all these years I have not seen it do that twice in the same way.", "I look every morning, in case it repeats itself.")

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "keeper_day_1"
+lines = PackedStringArray("The sun is standing on everybody's head. Sit. No work was ever improved by a hot head.", "Even the crows are quiet. When crows are quiet, it is wise to agree with them.")

@@ -12,16 +12,22 @@ class_name VillagePlayer
 signal pace_changed(running: bool)
 signal grass_changed(holding: bool)
 signal gave
+signal garland_changed(shape: Mesh)
+signal strokes
 
-const WALK_SPEED := 1.60
-const RUN_SPEED := 3.95
+const WALK_SPEED := 1.40
+const RUN_SPEED := 3.60
 ## How quickly one pace becomes the other (m/s each second).
 const PACE_CHANGE := 5.0
 ## Ground covered by one step (m): walking, running.
-const STEP := Vector2(0.72, 1.32)
+const STEP := Vector2(0.70, 1.24)
+## Going down on one knee to stroke an animal, and up again (s).
+const STROKES_FOR := 4.6
 
 var running: bool = false
 var holding_grass: bool = false
+## The garland carried to the great tree (BlockoutGarland), or null.
+var garland: Mesh
 var _pace: float = WALK_SPEED
 var _to_next_step: float = 0.2
 
@@ -37,9 +43,22 @@ func hold_grass(on: bool) -> void:
 	holding_grass = on
 	grass_changed.emit(on)
 
+func hold_garland(shape: Mesh) -> void:
+	garland = shape
+	garland_changed.emit(shape)
+
+## Both arms are taken: nothing else can be picked up.
+func hands_are_full() -> bool:
+	return holding_grass or garland != null
+
 ## Leans in and lets go of the grass (the character plays it).
 func give() -> void:
 	gave.emit()
+
+## Kneels and strokes whoever is before them (the character plays it); no steps meanwhile.
+func stroke() -> void:
+	set_movement_locked(true)
+	strokes.emit()
 
 func _physics_process(delta: float) -> void:
 	_pace = move_toward(_pace, RUN_SPEED if running else WALK_SPEED, PACE_CHANGE * delta)

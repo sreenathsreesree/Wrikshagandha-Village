@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sage_day_1"
+lines = PackedStringArray("Each of those roots was once a thread in the air. It came down slowly, touched the earth, and became a pillar.", "I have not found a better story about growing.")

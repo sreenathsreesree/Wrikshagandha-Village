@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/plant_hibiscus.res" id="1_nvtmt"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2jq56"]
+size = Vector3(0.36, 0.6, 0.36)
+
+[node name="PlantHibiscus" type="Node3D" unique_id=1526013140]
+metadata/uses = "hibiscus in a clay pot, 0.9 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=227422200]
+visibility_range_end = 60.0
+mesh = ExtResource("1_nvtmt")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=2076339380]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=527576822]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_2jq56")

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "malli_morning_2"
+lines = PackedStringArray("Kumar made these pots. New clay gives the water a taste of first rain.", "He says it is the clay. I say it is his patience.")

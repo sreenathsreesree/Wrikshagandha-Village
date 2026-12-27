@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/garland_jasmine.res" id="1_2idst"]
+
+[node name="GarlandJasmine" type="Node3D" unique_id=264929296]
+metadata/uses = "hanging jasmine garland, 0.9 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=557712645]
+visibility_range_end = 60.0
+mesh = ExtResource("1_2idst")

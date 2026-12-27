@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/garland_lap.res" id="1_oe7wk"]
+
+[node name="GarlandLap" type="Node3D" unique_id=991084890]
+metadata/uses = "a garland being tied: lies over a sitter's lap, 0.4 m wide"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=74449542]
+visibility_range_end = 60.0
+mesh = ExtResource("1_oe7wk")

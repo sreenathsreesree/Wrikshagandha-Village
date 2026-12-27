@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/shelves.res" id="1_71k1b"]
+
+[node name="Shelves" type="Node3D" unique_id=1057740198]
+metadata/uses = "two shelves on brackets, 1.55 m, for any wall"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1819723948]
+mesh = ExtResource("1_71k1b")

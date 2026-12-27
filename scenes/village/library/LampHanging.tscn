@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/lamp_hanging.res" id="1_xjo6x"]
+
+[node name="LampHanging" type="Node3D" unique_id=1103801117]
+metadata/uses = "hanging brass oil lamp, 0.62 m, hangs from y = 0"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=758380260]
+visibility_range_end = 60.0
+mesh = ExtResource("1_xjo6x")

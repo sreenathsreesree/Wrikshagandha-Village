@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/npc_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dialogues/malli_welcome.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "malli"
+display_name = "Malli"
+dialogue = ExtResource("2")
+wander_radius = 0.1
+routine = {
+"afternoon": "malli_mat",
+"dawn": "malli_mat",
+"evening": "malli_mat",
+"morning": "malli_mat",
+"night": "malli_mat"
+}

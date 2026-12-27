@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/steps_3.res" id="1_hb4y5"]
+
+[node name="Steps3" type="Node3D" unique_id=398559481]
+metadata/uses = "three steps up to 0.6 m, 2.3 m wide; their back edge at z = 0"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=553468118]
+mesh = ExtResource("1_hb4y5")

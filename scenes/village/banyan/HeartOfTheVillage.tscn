@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/village/banyan/GatheringCircle.tscn" id="1_fbqrg"]
+[ext_resource type="PackedScene" path="res://scenes/village/banyan/BanyanTree.tscn" id="2_wcbi4"]
+
+[node name="HeartOfTheVillage" type="Node3D" unique_id=888469618]
+
+[node name="GatheringCircle" type="Node3D" parent="." unique_id=103792552 instance=ExtResource("1_fbqrg")]
+metadata/radius = 15.0
+metadata/floor = 0.6
+metadata/seat = 0.45
+metadata/island = 4.5
+metadata/ledge = 0.5
+
+[node name="BanyanTree" type="Node3D" parent="." unique_id=1350764598 instance=ExtResource("2_wcbi4")]

@@ -328,7 +328,7 @@ for _p in glob.glob("**/*.tscn", recursive=True):
     for _k, _a, _b in parse_scene(_p)[1]:
         if _k == "node" and not re.search(r'^script = ', _b, re.M) and "instance" not in _a:
             BUILTIN_PROPS |= set(re.findall(r"^([\w/]+) = ", _b, re.M))
-BUILTIN_PROPS |= {"floor_snap_length", "floor_max_angle", "custom_minimum_size", "layer"}
+BUILTIN_PROPS |= {"floor_snap_length", "floor_block_on_wall", "floor_max_angle", "custom_minimum_size", "layer"}
 def instance_node_paths(scene_path):
     out = set()
     for k, a, b in parse_scene(scene_path)[1]:
@@ -864,8 +864,9 @@ if "Vector2(offset.x, offset.z).length() - reach" not in td:
 # reviewed change to this list (docs/ARCHITECTURE.md §17), never a side effect.
 # (M09.2, D-42: WorldSimulation._process — the one driver of WorldClock.)
 PER_FRAME = [('scripts/camera/follow_camera.gd', '_physics_process'), ('scripts/player/player_character.gd', '_physics_process'), ('scripts/interactables/indicator_bob.gd', '_process'), ('scripts/npc/npc.gd', '_physics_process'), ('scripts/player/player.gd', '_physics_process'), ('scripts/ui/virtual_joystick.gd', '_process'), ('scripts/world/butterfly.gd', '_process'), ('scripts/world/drifting_leaf.gd', '_process'), ('scripts/world/floating_motes.gd', '_process'), ('scripts/world_simulation/environmental_event_controller.gd', '_process'), ('scripts/world_simulation/exploration_landmark_controller.gd', '_process'), ('scripts/world_simulation/time_of_day.gd', '_process'), ('scripts/world_simulation/vegetation_controller.gd', '_process'), ('scripts/world_simulation/wildlife_actor.gd', '_process'), ('scripts/world_simulation/wildlife_butterfly.gd', '_process'), ('scripts/world_simulation/world_simulation.gd', '_process')]
-# The village slice (D-73): its light and houses giving way, its people's clips, the hens, the words, its sound.
-PER_FRAME += [('scripts/village/village_area.gd', '_process'), ('scripts/village/village_character.gd', '_physics_process'), ('scripts/village/village_hen.gd', '_process'), ('scripts/village/village_hud.gd', '_process'), ('scripts/village/village_neighbour.gd', '_physics_process'), ('scripts/village/village_prompts.gd', '_process'), ('scripts/village/village_sound.gd', '_process'), ('scripts/village/village_cow.gd', '_process'), ('scripts/village/village_player.gd', '_physics_process')]
+# The village slice (D-73): its light and houses giving way, its people's clips, the hens, the words, its sound, the house's
+# door and the camera that follows inside.
+PER_FRAME += [('scripts/village/village_area.gd', '_process'), ('scripts/village/village_character.gd', '_physics_process'), ('scripts/village/village_hen.gd', '_process'), ('scripts/village/village_hud.gd', '_process'), ('scripts/village/village_neighbour.gd', '_physics_process'), ('scripts/village/village_sage.gd', '_physics_process'), ('scripts/village/village_sage.gd', '_process'), ('scripts/village/village_prompts.gd', '_process'), ('scripts/village/village_sound.gd', '_process'), ('scripts/village/village_cow.gd', '_process'), ('scripts/village/village_player.gd', '_physics_process'), ('scripts/village/village_camera.gd', '_physics_process'), ('scripts/village/village_room.gd', '_process'), ('scripts/village/blockout_walker.gd', '_physics_process'), ('scripts/village/blockout_host.gd', '_physics_process'), ('scripts/village/blockout_host.gd', '_process'), ('scripts/village/village_elder.gd', '_physics_process'), ('scripts/village/village_dog.gd', '_process'), ('scripts/village/village_person.gd', '_process'), ('scripts/village/village_swing.gd', '_physics_process'), ('scripts/village/village_boat.gd', '_physics_process'), ('scripts/village/village_wheel.gd', '_physics_process'), ('scripts/village/village_pottery.gd', '_process'), ('scripts/village/blockout_shell.gd', '_process'), ('scripts/village/blockout_prompts.gd', '_process'), ('scripts/village/blockout_widgets.gd', '_process'), ('scripts/village/village_round_button.gd', '_process')]
 found = sorted((f, m) for f, s2 in scripts.items() if not f.startswith("tools/") or f.startswith("tools/fixtures/")
                for m in re.findall(r"^func (_process|_physics_process)\(", s2, re.M))
 if found != sorted(tuple(x) for x in PER_FRAME):
@@ -878,31 +879,36 @@ notes.append("tap feedback + selection contracts checked: 18; per-frame callback
 # describe the original game's own parts ("only Main does X", "exactly one Y"), so they are read without the slice's
 # scripts; the slice has its own contract, here. Everything above (scenes, exports, layers, interactables, per-frame
 # callbacks) covers both.
-SLICE_SCENE, SLICE_AREAS, SLICE_NPCS = "scenes/village/MainVillage.tscn", {"village", "village_home"}, {"neighbour"}
+SLICE_SCENE, SLICE_AREAS, SLICE_NPCS = "scenes/village/MainVillage.tscn", {"village"}, {"neighbour", "sage", "malli", "keeper"}
 def in_slice(f): return f.startswith(("scripts/village/", "tools/art/village/")) or f == "tools/fixtures/village_check.gd"
 slice_scripts = {f: s2 for f, s2 in scripts.items() if in_slice(f)}
 all_script_count = len(scripts)
 scripts = {f: s2 for f, s2 in scripts.items() if not in_slice(f)}
 subclasses = [f for f in subclasses if not in_slice(f)]
 sub_names = sorted(file_class[f] for f in subclasses if f in file_class)
-SLICE_FILE = "scripts/village/village_settings.gd"  # the player's comfort settings on this device: never the save
+# What the village keeps on this device, each in a file of its own, never in the save: who plays and the frame rate; the
+# settings board's choices; what was seen and gathered in the village (2026-12-27).
+SLICE_FILES = {"scripts/village/village_settings.gd": "user://village.cfg", "scripts/village/village_choices.gd": "user://village_screen.cfg", "scripts/village/village_notes.gd": "user://village_notes.cfg"}
+# The bag and the journal show the game's own items and records beside the village's: these questions, and no change.
+SLICE_READS = {"scripts/village/village_bag_page.gd": {"Inventory.get_view"}, "scripts/village/village_journal_page.gd": {"JournalManager.get_entries", "JournalManager.get_entry", "JournalManager.get_memories"}}
 for f, s2 in slice_scripts.items():
     if not f.startswith("scripts/"): continue
     code = code_only(s2)
-    if re.search(r"\b(SaveManager|PointsManager|Wallet|Inventory|Market|FarmManager|DiscoveryManager|DailyDiscoveryManager|CollectionManager|JournalManager|ExplorationManager|Requests)\b", code):
+    asked = re.sub(r"\b\w+\.\w+\b", lambda m: "" if m.group(0) in SLICE_READS.get(f, set()) else m.group(0), code)
+    if re.search(r"\b(SaveManager|PointsManager|Wallet|Inventory|Market|FarmManager|DiscoveryManager|DailyDiscoveryManager|CollectionManager|JournalManager|ExplorationManager|Requests)\b", asked):
         err(f"{f}: the village only looks and sounds — it never touches progress, items, money or the save")
     if set(re.findall(r"\bWorldClock\.(\w+)", code)) - {"get_fraction"}:
         err(f"{f}: the village reads the hour (WorldClock.get_fraction) and nothing else of the clock")
-    if set(re.findall(r"\bRelationships\.(\w+)", code)) - {"get_friendship"} or ("Relationships" in code and f != "scripts/village/village_neighbour.gd"):
-        err(f"{f}: only the neighbour asks whether she has met the player; nothing in the village changes or shows friendship (D-38)")
+    if set(re.findall(r"\bRelationships\.(\w+)", code)) - {"get_friendship"} or ("Relationships" in code and f not in ("scripts/village/village_neighbour.gd", "scripts/village/village_sage.gd", "scripts/village/blockout_host.gd")):
+        err(f"{f}: only the neighbour, the sage, Malli and the Banyan Keeper (blockout_host.gd) ask whether they have met the player; nothing in the village changes or shows friendship (D-38)")
     if set(re.findall(r"\bweather_controller\.(\w+)", code)) - {"get_rain_intensity"}:
         err(f"{f}: the village reads how much it rains and drives nothing of the weather (D-43)")
-    if re.search(r"FileAccess|DirAccess|\"user://|JSON\.|ConfigFile", code) and (f != SLICE_FILE or set(re.findall(r"user://[\w.]+", code)) != {"user://village.cfg"}):
-        err(f"{f}: only {SLICE_FILE} keeps a file, user://village.cfg (which newcomer, frame rate shown) — the save belongs to SaveManager")
+    if re.search(r"FileAccess|DirAccess|\"user://|JSON\.|ConfigFile", code) and set(re.findall(r"user://[\w.]+", code)) != {SLICE_FILES.get(f)}:
+        err(f"{f}: only {sorted(SLICE_FILES)} keep a file, each its own — the save belongs to SaveManager")
 if [f for f, s2 in slice_scripts.items() if re.search(r'^extends "res://scripts/main\.gd"', s2, re.M)] != ["scripts/village/village_shell.gd"]:
     err("scripts/village/village_shell.gd: the one shell of the village, and it is Main with additions (extends main.gd)")
 for path in sorted(glob.glob("scenes/**/*.tscn", recursive=True) + glob.glob("scripts/**/*.gd", recursive=True) + glob.glob("data/**/*.tres", recursive=True)):
-    if path.startswith(("scenes/village/", "scripts/village/")) or os.path.basename(path)[:-5] in SLICE_AREAS | SLICE_NPCS or os.path.basename(path).startswith("neighbour_"): continue
+    if path.startswith(("scenes/village/", "scripts/village/")) or os.path.basename(path)[:-5] in SLICE_AREAS | SLICE_NPCS or os.path.basename(path).startswith(("neighbour_", "sage_", "malli_", "keeper_")): continue
     if re.search(r"scenes/village/|scripts/village/|assets/village/", open(path, encoding="utf-8").read()):
         err(f"{path}: depends on the village slice — the original game must stand without it")
 notes.append("village slice contracts checked: %d scripts, start scene %s" % (len(slice_scripts), SLICE_SCENE))
@@ -1217,7 +1223,7 @@ for path in glob.glob("**/*.tscn", recursive=True):
         m = re.search(r'^script = ExtResource\("([^"]+)"\)', b, re.M)
         if k == "node" and m and script_for_ext(ext, m.group(1)) == CB_GD:
             bounds_nodes.setdefault(path, []).append((a.get("parent", "").strip('"'), b))
-AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn", "scenes/village/Village.tscn", "scenes/village/VillageHome.tscn"]  # M08.1: one AreaCameraBounds per area scene
+AREA_SCENES = [MEADOW_SCENE, "scenes/world/HomeInterior.tscn", "scenes/village/Village.tscn", "scenes/village/blockout/Blockout.tscn"]  # M08.1: one AreaCameraBounds per area scene
 if sorted(bounds_nodes) != sorted(AREA_SCENES) or any(len(v) != 1 for v in bounds_nodes.values()):
     err(f"camera bounds: exactly one AreaCameraBounds in each area {AREA_SCENES} (found {[(p, len(v)) for p, v in bounds_nodes.items()]}) — never in Main")
 else:
@@ -2820,7 +2826,7 @@ for aid, fields in area_defs.items():
     st = open(scene, encoding="utf-8").read()
     root_script = scene_root_script_of(scene)
     root_id = re.search(r'^\[node name="[^"]+" type="Node3D"[^\n]*\]\n(?:[^\[]*\n)?area_id = "([^"]*)"', st, re.M)
-    slice_roots = ("scripts/village/village_area.gd", "scripts/village/village_home_area.gd") if aid in SLICE_AREAS else ()
+    slice_roots = ("scripts/village/village_area.gd",) if aid in SLICE_AREAS else ()
     if root_script not in (GAME_AREA_GD, MEADOW_GD) + slice_roots or not root_id or root_id.group(1) != aid:
         err(f"{scene}: the root is a GameArea whose area_id is '{aid}' (its AreaDefinition)")
     if aid in SLICE_AREAS:  # the slice's walkable meshes are baked ahead (tools/art/village/bake_navigation.gd) and kept as resources
@@ -3568,7 +3574,7 @@ for path in sorted(glob.glob("data/npcs/*.tres")):
     txt = open(path, encoding="utf-8").read()
     rb = re.search(r"^routine = \{(.*?)\}$", txt, re.M | re.S)
     routine = dict(re.findall(r'"(\w+)": "(\w+)"', rb.group(1))) if rb else {}
-    here = spot_ids if os.path.basename(path)[:-5] not in SLICE_NPCS else re.findall(r'^spot_id = "(\w+)"', open("scenes/village/Village.tscn", encoding="utf-8").read(), re.M)
+    here = spot_ids if os.path.basename(path)[:-5] not in SLICE_NPCS else re.findall(r'^spot_id = "(\w+)"', open("scenes/village/blockout/Blockout.tscn" if path.endswith(("malli.tres", "keeper.tres")) else "scenes/village/Village.tscn", encoding="utf-8").read(), re.M)
     if sorted(routine) != sorted(PHASES) or not set(routine.values()) <= set(here):
         err(f"{path}: the routine names every time-of-day phase {PHASES} once, each with a routine spot in its own area (found {routine})")
     if os.path.basename(path) == "villager.tres" and (routine.get("morning") != routine.get("afternoon") or len({routine.get(p) for p in ("dawn", "evening", "night")}) != 1
@@ -4352,7 +4358,7 @@ if _callers(r"\bAmbientAudioManager\.(start_rest_ambience|stop_rest_ambience)\(\
    or not all(0.0 < (const_val(aam_src, k) or 0) <= 3.0 for k in ("REST_FADE_IN_SECONDS", "REST_FADE_OUT_SECONDS", "REST_MUTE_FADE_SECONDS")) \
    or re.search(r"\b(SaveManager|GameState|get_settings_data|apply_settings_data|FileAccess|ConfigFile|user://)", code_only(aam_src)) \
    or [f for f in persist_files if re.search(r"mute|rest_ambience|_rest_", code_only(scripts.get(f, "")), re.I)] \
-   or [f for f in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split() if re.search(r"\.(ogg|wav|mp3|opus|flac)$", f, re.I) and not f.startswith("assets/village/sounds/")] \
+   or [f for f in subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split() if re.search(r"\.(ogg|wav|mp3|opus|flac)$", f, re.I) and not f.startswith(("assets/village/sounds/", "assets/village/voices/"))] \
    or not mute_tscn or mute_props.get("visible") != "false" or mute_props.get("theme_type_variation") != '&"HudButton"' or mute_props.get("theme") != 'ExtResource("9")' \
    or not mute_size or min(int(mute_size.group(1)), int(mute_size.group(2))) < 120 or len(re.findall(r'name="MuteButton"', hud_tscn)) != 1 \
    or "@onready var mute_button: Button = $MuteButton" not in hud_src or "mute_button.pressed.connect(_on_mute_button_pressed)" not in hfn["_ready"] \

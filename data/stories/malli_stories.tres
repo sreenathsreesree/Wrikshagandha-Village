@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="VillageStoryBook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/village/village_story_book.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+stories = [{
+"id": "story_basket",
+"title": "The tall basket",
+"thing": "jasmine",
+"lines": ["When I was small, my mother put a basket of flowers in front of me. It was taller than I was.", "I sat down beside it and cried.", "She did not take the basket away. She put one flower in my hand. Tie this one, she said.", "I tied it. She gave me another.", "When the lamps were lit I looked up. The basket was empty, and the garland went twice round the room.", "Nobody ties a garland. You tie one flower. Then you tie one more."],
+"keep": "When something is too big, do not look at the basket. Do the next small piece, and begin it now."
+}, {
+"id": "story_pot",
+"title": "The hot pot",
+"thing": "stream_stone",
+"lines": ["Kumar once took a pot out of the fire too early. He was in a hurry to show somebody he was right.", "It burned his hand. Then he dropped it, so it broke as well.", "Now he waits. He washes his face, he walks to the lake, and he comes back when the clay is no longer red.", "Angry words are the same. They feel finished. They are only hot.", "What is true tonight will still be true in the morning. And in the morning you can hold it."],
+"keep": "When you are angry, keep the words for one night before you give them to anyone."
+}, {
+"id": "story_jars",
+"title": "Three jars",
+"thing": "rice_ear",
+"lines": ["When I opened this shop I spent each day what the day brought. Good day, a feast. Bad day, nothing.", "An old woman at the well told me to keep three jars.", "One for today. One for the day it rains. And a small one, for somebody else.", "Fill the rain jar first, she said, before you touch the others. What you save last is never saved.", "That year it rained for nineteen days. We ate every one of them."],
+"keep": "Put a little aside first, and live on the rest. Even one coin in ten is a beginning."
+}, {
+"id": "story_lamp",
+"title": "The brighter lamp",
+"thing": "marigold",
+"lines": ["Across the water there was a house with a lamp brighter than mine. Every evening I looked at it, and sighed.", "One evening I took the boat over, to ask what oil they burned.", "The woman there laughed until she had to sit down. She had been sighing at my lamp.", "From far away you see only the light. You do not see the smoke, or who is coughing.", "I came home and cleaned my own lamp. It was a good lamp all along."],
+"keep": "You see other people's light and your own smoke. Be fair to yourself."
+}, {
+"id": "story_cart",
+"title": "The cart in the mud",
+"thing": "banyan_leaf",
+"lines": ["Ravi's cart went into the mud, just there on the road. He pushed from noon until the cows came home.", "Eleven people walked past. Each one thought: he has not asked, so he must have a way.", "And he thought: they all see me, and nobody cares.", "Then little Anu stopped and said, why don't you say help? So he said it.", "It took eight hands, and less time than I need to tell you."],
+"keep": "Ask plainly, and say what you need. Most people are only waiting to be asked."
+}, {
+"id": "story_mat",
+"title": "One loose thread",
+"thing": "mango_leaf",
+"lines": ["There was one loose thread in my sleeping mat. I saw it in the month of flowers. Tomorrow, I said.", "It was as small as a grain of rice. Then it was a coin. Then my foot went through it.", "So one evening's work became a whole new mat.", "Now I keep a needle in the door post. If a thing takes less time than boiling rice, I do it when I see it."],
+"keep": "If it takes a few minutes, do it when you see it. Small things grow while you look away."
+}, {
+"id": "story_peas",
+"title": "The woman who shelled peas",
+"thing": "lotus",
+"lines": ["When my husband died, people came every day with good advice. I do not remember one word of it.", "Kumar's mother came too. She sat where you are sitting, and shelled peas.", "She did not say that it would be all right. She said, tell me about him.", "So I told her. She went on with her peas. Sometimes she laughed.", "When the bowl was full, I found that I could eat."],
+"keep": "When someone is sad, do not repair it. Sit down, and ask them to tell you."
+}, {
+"id": "story_mango",
+"title": "The late mango tree",
+"thing": "coconut",
+"lines": ["I was fifty when I planted the mango behind my house. Kind people came to look. At your age, they said.", "It will be seven years before it gives you anything. You will be fifty-seven.", "I thought about that. In seven years I would be fifty-seven with a tree, or fifty-seven without one.", "Come in the hot months, and bring a basket. I cannot eat them all."],
+"keep": "The years go by either way. Begin the thing you think it is too late for."
+}, {
+"id": "story_garland",
+"title": "The garland that faced the wall",
+"thing": "hibiscus",
+"lines": ["The first wedding garland I ever tied was wrong. Every flower faced inward. I saw it when the bride was wearing it.", "I had hidden mistakes before. They sat on my chest for months.", "This time I went to her and said, I have made a mistake. Let me put it right.", "She looked down, turned it round with one finger, and went on smiling. That was all.", "It was over before the rice was served."],
+"keep": "Say your mistake early, and in plain words. It only grows heavier."
+}, {
+"id": "story_shutter",
+"title": "Closing the shutter",
+"thing": "feather",
+"lines": ["When I was young I kept the shop open until the last traveller had passed. There is always one more traveller.", "What I tied at midnight had come undone by morning, and I had to tie it again.", "So I worked all night to make work for the day.", "Now, when the bats come out, I close the shutter. There are always flowers left. They can wait in water.", "And I found out that so can I."],
+"keep": "Choose the hour you stop, and stop. Tired work is done twice."
+}]

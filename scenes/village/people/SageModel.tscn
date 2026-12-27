@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/people/sage_mesh.res" id="1_0sera"]
+[ext_resource type="Skin" path="res://assets/village/people/sage_skin.res" id="2_2sya7"]
+
+[node name="SageModel" type="Node3D" unique_id=651561180]
+
+[node name="Skeleton3D" type="Skeleton3D" parent="." unique_id=832232668]
+bones/0/name = "root"
+bones/0/parent = -1
+bones/0/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+bones/0/enabled = true
+bones/0/position = Vector3(0, 0, 0)
+bones/0/rotation = Quaternion(0, 0, 0, 1)
+bones/0/scale = Vector3(1, 1, 1)
+bones/1/name = "spine"
+bones/1/parent = 0
+bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22199625, -0.14178571)
+bones/1/enabled = true
+bones/1/position = Vector3(0, 0.22199625, -0.14178571)
+bones/1/rotation = Quaternion(0, 0, 0, 1)
+bones/1/scale = Vector3(1, 1, 1)
+bones/2/name = "chest"
+bones/2/parent = 1
+bones/2/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0842022e-19, 0.11623424, -0.025407791)
+bones/2/enabled = true
+bones/2/position = Vector3(1.0842022e-19, 0.11623424, -0.025407791)
+bones/2/rotation = Quaternion(0, 0, 0, 1)
+bones/2/scale = Vector3(1, 1, 1)
+bones/3/name = "neck"
+bones/3/parent = 2
+bones/3/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.421011e-20, 0.33338666, 0.08413488)
+bones/3/enabled = true
+bones/3/position = Vector3(5.421011e-20, 0.33338666, 0.08413488)
+bones/3/rotation = Quaternion(0, 0, 0, 1)
+bones/3/scale = Vector3(1, 1, 1)
+bones/4/name = "head"
+bones/4/parent = 3
+bones/4/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.421011e-20, 0.08403611, 0.04442251)
+bones/4/enabled = true
+bones/4/position = Vector3(-5.421011e-20, 0.08403611, 0.04442251)
+bones/4/rotation = Quaternion(0, 0, 0, 1)
+bones/4/scale = Vector3(1, 1, 1)
+bones/5/name = "arm_l"
+bones/5/parent = 2
+bones/5/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19452292, 0.22926939, 0.07541745)
+bones/5/enabled = true
+bones/5/position = Vector3(0.19452292, 0.22926939, 0.07541745)
+bones/5/rotation = Quaternion(0, 0, 0, 1)
+bones/5/scale = Vector3(1, 1, 1)
+bones/6/name = "fore_l"
+bones/6/parent = 5
+bones/6/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.10207936, -0.20912924, 0.066213295)
+bones/6/enabled = true
+bones/6/position = Vector3(0.10207936, -0.20912924, 0.066213295)
+bones/6/rotation = Quaternion(0, 0, 0, 1)
+bones/6/scale = Vector3(1, 1, 1)
+bones/7/name = "hand_l"
+bones/7/parent = 6
+bones/7/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06827119, -0.19744627, 0.09625109)
+bones/7/enabled = true
+bones/7/position = Vector3(0.06827119, -0.19744627, 0.09625109)
+bones/7/rotation = Quaternion(0, 0, 0, 1)
+bones/7/scale = Vector3(1, 1, 1)
+bones/8/name = "arm_r"
+bones/8/parent = 2
+bones/8/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19452292, 0.22926939, 0.07541745)
+bones/8/enabled = true
+bones/8/position = Vector3(-0.19452292, 0.22926939, 0.07541745)
+bones/8/rotation = Quaternion(0, 0, 0, 1)
+bones/8/scale = Vector3(1, 1, 1)
+bones/9/name = "fore_r"
+bones/9/parent = 8
+bones/9/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10531643, -0.20837578, 0.06346193)
+bones/9/enabled = true
+bones/9/position = Vector3(-0.10531643, -0.20837578, 0.06346193)
+bones/9/rotation = Quaternion(0, 0, 0, 1)
+bones/9/scale = Vector3(1, 1, 1)
+bones/10/name = "hand_r"
+bones/10/parent = 9
+bones/10/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07144761, -0.19735393, 0.094111234)
+bones/10/enabled = true
+bones/10/position = Vector3(-0.07144761, -0.19735393, 0.094111234)
+bones/10/rotation = Quaternion(0, 0, 0, 1)
+bones/10/scale = Vector3(1, 1, 1)
+
+[node name="Body" type="MeshInstance3D" parent="Skeleton3D" unique_id=685175609]
+custom_aabb = AABB(-0.8, -0.2, -0.6, 1.6, 1.5, 1.4)
+mesh = ExtResource("1_0sera")
+skin = ExtResource("2_2sya7")
+skeleton = NodePath("..")

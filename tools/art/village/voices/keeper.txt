@@ -1,0 +1,67 @@
+[amused] The sun is standing on everybody's head. [call] Sit. [amused] No work was ever improved by a hot head.
+[low] Even the crows are quiet. [amused] When crows are quiet, it is wise to agree with them.
+[wonder] Every tree begins as something very small. [sad] Most people simply walk past it.
+[plain] I carry a few seeds here at my side. [tender] I am waiting for a place to ask me for one.
+[wonder] In the evening they come one by one, and nobody has called them. [tender] The children first. [amused] The children always know.
+[tender] Sit on the edge there. [low] I speak softly, and the wall carries it.
+[wonder] The tree is awake before us. [plain] It has already dropped forty leaves. [amused] I counted, and then I lost count.
+[tender] Come round with me if you like. [amused] We will not get anywhere. [tender] That is the good part.
+[wonder] Look up there, where the light comes through. [plain] In all these years I have not seen it do that twice in the same way.
+[amused] I look every morning, in case it repeats itself.
+[amused] You ask how long I have been here. [wonder] Long enough to see many seasons. [low] Not long enough to understand them all.
+[tender] Go and sleep. [plain] The tree will still be here. [amused] I have checked.
+[wonder] Ah. [plain] You walk as if the ground might wake. [tender] Good. [amused] Most people wake it.
+[plain] They call me the Banyan Keeper. [amused] The tree has never called me anything.
+[tender] Sit anywhere you like. [low] A tree does not ask who rests beneath it. [tender] It simply gives shade.
+[plain] If you stay sitting, I may tell you something. [tender] If you would rather be quiet, that is also something.
+[plain] A bird ate a fig, [amused] and thought no more about it.
+[wonder] The seed fell in a crack [tender] no bigger than a grain of rice. [sad] People simply walked past it.
+[plain] It did not hurry. [low] For the first years it made only roots, and nobody saw.
+[wonder] Then one summer a tired man looked up, [tender] and there was shade.
+[plain] He thanked the tree. [amused] He did not think of thanking the bird.
+[tender] I have sat under it a long time, [amused] and I still do not know whom to thank.
+[firm] Do one small thing today [tender] whose shade somebody else will sit in.
+[plain] Two brothers stopped speaking [amused] over a strip of land no wider than a bullock.
+[plain] One noon they both came here, [amused] because the sun does not care who is right.
+[plain] One sat on that side, and one on this. [tender] The tree gave them the same shade.
+[plain] Nobody told them anything. [plain] I was sweeping leaves. [amused] I swept very slowly.
+[low] After some time [tender] one of them moved over a little.
+[plain] That was all. [amused] But the next day they ploughed the strip together, badly, and laughed at it.
+[firm] When you cannot agree, [tender] begin by sitting in the same shade.
+[wonder] Do you see the roots that hang down from the branches?
+[plain] When a branch grows too long, it cannot carry itself. [tender] So it lets down a thread.
+[low] Thin as a finger. [sad] It sways for years, and touches nothing.
+[wonder] Then, one rainy season, it finds the ground. [firm] After that it is a pillar, and the branch can go on.
+[plain] People look at the branch and say, [call] how strong.
+[tender] I look at the thread. [plain] It takes a long branch some sense to ask the ground for help.
+[firm] If something has grown too heavy for you, let down a thread. [tender] Ask one person, and ask them soon.
+[plain] Every morning I sweep these leaves. [amused] Every morning there are more.
+[plain] A boy once asked me when I would finish.
+[amused] Never, I hope, I said. [plain] What would I do with a tree that has stopped dropping leaves?
+[plain] He thought about that for some time. [amused] Then he went home, and came back with a smaller broom.
+[tender] It was a good morning. [amused] We did not finish.
+[firm] Some work is not for finishing. [tender] Do today's share, and be glad that it comes again.
+[plain] A man came from far away [wonder] with a question so large that he carried it in both hands.
+[plain] He asked it. [low] I was about to answer, [wonder] and then a wind came through the leaves.
+[plain] So we waited for the wind to finish. [amused] One should not interrupt.
+[low] It took a while. [plain] When it was quiet he said, [tender] never mind, I have it now.
+[amused] I have been trying to be as wise as that wind ever since.
+[firm] Before you answer someone, wait one breath longer than is comfortable. [tender] Often that is the answer.
+[sad] I used to be sad in the month when the leaves come down.
+[plain] Then one year I noticed [wonder] that it is also the month when one can see the sky from here.
+[wonder] The sky had been there all the time. [tender] The leaves had been standing in front of it.
+[sad] I am still sad in that month, a little. [plain] One should be. [tender] They were good leaves.
+[wonder] And then I look up.
+[firm] When something ends, [tender] look for what it was standing in front of.
+[plain] A young woman planted a mango, [amused] and dug it up every week to see if it was growing.
+[plain] It was not growing. [amused] It was busy being dug up.
+[plain] I told her to give it water in the morning, [firm] and then to go and do something else all day.
+[plain] She found that very hard. [amused] The water was easy.
+[tender] She has mangoes now. [plain] She sends me two every summer, and one is always sour. [amused] She does not say which.
+[firm] Do your part each day, and then leave it alone. [amused] Growing does not like to be watched.
+[tender] There you are. [amused] The tree has been wondering who was walking.
+[tender] You have a quiet hand. [plain] Hold it out. [wonder] This is a small one. [amused] It does not know yet what it is.
+[plain] There is bare earth by the house among the fields. [tender] Put it in, and give it water once a day. [amused] Not twice.
+[firm] And do not pull at it to see if it is growing. [amused] I have tried. It does not help.
+[wonder] I walked past the house among the fields. [tender] Somebody small is standing there, [amused] and she did not look away.
+[plain] You gave it water and you went on with your day. [tender] That is the whole art. [amused] I know nothing more.

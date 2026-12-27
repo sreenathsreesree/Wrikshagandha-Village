@@ -24,6 +24,7 @@ const STAY_SECONDS := Vector2(22.0, 48.0)
 const BLEND := 0.35
 
 var _animation: AnimationPlayer
+var _panel: SpeechPanel
 var _stay := 12.0
 var _errand := -1
 var _face_at_spot := 0.0
@@ -40,13 +41,18 @@ func _ready() -> void:
 	_animation.root_node = NodePath("..")
 	_animation.add_animation_library("", clips)
 	_animation.play("idle")
-	var panel := get_tree().get_first_node_in_group(SpeechPanel.GROUP) as SpeechPanel
-	if panel != null:
-		panel.conversation_ended.connect(_on_talked)
 	_choose_words()
+
+## The game's one speech panel; it may come into being after she does.
+func _hear_the_panel() -> void:
+	_panel = get_tree().get_first_node_in_group(SpeechPanel.GROUP) as SpeechPanel
+	if _panel != null:
+		_panel.conversation_ended.connect(_on_talked)
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if _panel == null:
+		_hear_the_panel()
 	_run_errands(delta)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var walking := speed > 0.12

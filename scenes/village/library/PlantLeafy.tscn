@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/plant_leafy.res" id="1_i5i06"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_evjon"]
+size = Vector3(0.36, 0.6, 0.36)
+
+[node name="PlantLeafy" type="Node3D" unique_id=1748264489]
+metadata/uses = "leafy plant in a clay pot, 0.8 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1191437644]
+visibility_range_end = 60.0
+mesh = ExtResource("1_i5i06")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=921221351]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=1277648673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_evjon")

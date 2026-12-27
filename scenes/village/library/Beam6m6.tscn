@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/beam_6m6.res" id="1_v7dc1"]
+
+[node name="Beam6m6" type="Node3D" unique_id=340407431]
+metadata/uses = "timber beam, 6.6 m along x"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=2051087867]
+mesh = ExtResource("1_v7dc1")

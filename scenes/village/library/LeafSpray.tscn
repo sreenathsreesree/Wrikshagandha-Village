@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/leaf_spray.res" id="1_dys65"]
+
+[node name="LeafSpray" type="Node3D" unique_id=1451375103]
+metadata/uses = "spray of leaves, 0.3 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=712171047]
+visibility_range_end = 60.0
+mesh = ExtResource("1_dys65")

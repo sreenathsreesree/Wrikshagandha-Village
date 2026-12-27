@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "keeper_day_2"
+lines = PackedStringArray("Every tree begins as something very small. Most people simply walk past it.", "I carry a few seeds here at my side. I am waiting for a place to ask me for one.")

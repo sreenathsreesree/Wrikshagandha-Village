@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_water.gdshader" id="1_xqp3l"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_s7c5s"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_xqp3l")
+shader_parameter/brush = ExtResource("2_s7c5s")
+shader_parameter/deep = Color(0.13, 0.4, 0.37, 1)
+shader_parameter/shallow = Color(0.34, 0.58, 0.47, 1)
+shader_parameter/sky_low = Color(0.95, 0.86, 0.7, 1)
+shader_parameter/sky_high = Color(0.5, 0.7, 0.82, 1)
+shader_parameter/centre = Vector2(52, 36)
+shader_parameter/radii = Vector2(34, 26.5)

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/gable_frame.res" id="1_4a8bt"]
+
+[node name="GableFrame" type="Node3D" unique_id=1072141074]
+metadata/uses = "open timber gable: tie beam, king post, struts, rafters; stands in the x-y plane, 4.8 m wide"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1596819894]
+mesh = ExtResource("1_4a8bt")
