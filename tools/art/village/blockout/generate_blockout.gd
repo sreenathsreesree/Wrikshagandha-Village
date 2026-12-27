@@ -349,20 +349,27 @@ func _far() -> void:
 	g.add_child(m)
 	var shape := SurfaceTool.new()                     # one tree for all of them: a trunk and round lumps of green
 	shape.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for lump: Array in [[0.0, 1.2, 0.0, 0.3, 2.2, 0.0], [0.0, 4.1, 0.0, 2.6, 1.9, 0.1], [1.5, 3.5, 0.9, 1.9, 1.5, 0.0], [-1.4, 3.6, -1.0, 1.9, 1.5, 0.05], [0.2, 5.3, -0.3, 1.7, 1.3, 0.2]]:
-		var ball := SphereMesh.new()
+	for lump: Array in [[0.0, 1.2, 0.0, 0.3, 2.2, 0.0], [0.0, 4.2, 0.0, 2.7, 1.95, 0.1], [1.5, 3.5, 0.9, 1.9, 1.5, 0.0], [-1.4, 3.7, -1.0, 2.0, 1.6, 0.08]]:
+		var ball := SphereMesh.new()                 # few faces: nobody comes nearer than a hillside away
 		ball.radius = 1.0
 		ball.height = 2.0
-		ball.radial_segments = 7
-		ball.rings = 3
+		ball.radial_segments = 4 if float(lump[3]) < 0.5 else 7
+		ball.rings = 1 if float(lump[3]) < 0.5 else 2
 		var arrays := ball.surface_get_arrays(0)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var ups: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		for i: int in arrays[Mesh.ARRAY_INDEX]:
-			var p := points[i]
-			shape.set_normal(ups[i])
-			shape.set_color(Color("6d5238") if float(lump[3]) < 0.5 else Color("56752f").lerp(Color("a3bf5c"), clampf(p.y * 0.45 + 0.42 + float(lump[5]), 0.0, 1.0)))
-			shape.add_vertex(Vector3(lump[0], lump[1], lump[2]) + Vector3(p.x * float(lump[3]), p.y * float(lump[4]), p.z * float(lump[3])))
+		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for t in range(0, order.size(), 3):
+			var u := points[order[t]]
+			var v := points[order[t + 1]]
+			var w := points[order[t + 2]]
+			if (v - u).cross(w - u).length() < 0.001:    # nothing but a line, at the poles
+				continue
+			for k in 3:
+				var p := points[order[t + k]]
+				shape.set_normal(ups[order[t + k]])
+				shape.set_color(Color("6d5238") if float(lump[3]) < 0.5 else Color("56752f").lerp(Color("a3bf5c"), clampf(p.y * 0.45 + 0.42 + float(lump[5]), 0.0, 1.0)))
+				shape.add_vertex(Vector3(lump[0], lump[1], lump[2]) + Vector3(p.x * float(lump[3]), p.y * float(lump[4]), p.z * float(lump[3])))
 	shape.index()
 	var tree := shape.commit()
 	tree.surface_set_material(0, load(TO + "ground.tres"))
@@ -927,24 +934,17 @@ func _rocks() -> void:
 		tool.generate_normals()
 		var mesh := tool.commit()
 		mesh.surface_set_material(0, _block)
+		mesh = _lighter(mesh)
 		_keep(mesh, "boulder_%d.res" % shape)
-		var mine := []
+		var cells := {}                              # by neighbourhoods: those behind one's back are not drawn
 		for i in (_d.rocks as Array).size():
 			if i % 3 == shape:
-				mine.append(_d.rocks[i])
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
-		mm.instance_count = mine.size()
-		for i in mine.size():
-			var q: Array = mine[i]
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(q[0]) * 2.1).scaled(Vector3(1.0, 0.85 + 0.35 * fposmod(float(q[1]) * 0.37, 1.0), 1.0) * float(q[2])), Vector3(q[0], float(q[3]) + float(q[2]) * 0.30, -float(q[1]))))
-			_round_solid(q[0], q[1], float(q[2]) * 0.96, float(q[2]) * 1.4 + 1.6)
-		_keep(mm, "boulders_%d.res" % shape)
-		var node := MultiMeshInstance3D.new()
-		node.name = "Boulders%d" % shape
-		node.multimesh = mm
-		g.add_child(node)
+				var c := Vector2i(floori(float(_d.rocks[i][0]) / 22.0), floori(float(_d.rocks[i][1]) / 22.0))
+				if not cells.has(c):
+					cells[c] = []
+				(cells[c] as Array).append(_d.rocks[i])
+		for c: Vector2i in cells:
+			_boulders(g, mesh, cells[c], "boulders_%d_%d_%d" % [shape, c.x, c.y])
 	# stones in and along the stream
 	var small := MultiMesh.new()
 	small.transform_format = MultiMesh.TRANSFORM_3D
@@ -973,6 +973,83 @@ func _rocks() -> void:
 	node.multimesh = small
 	node.visibility_range_end = 45.0
 	g.add_child(node)
+
+func _boulders(g: Node, mesh: Mesh, mine: Array, called: String) -> void:
+	var origin := Vector3(mine[0][0], mine[0][3], -float(mine[0][1]))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = mine.size()
+	for i in mine.size():
+		var q: Array = mine[i]
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(q[0]) * 2.1).scaled(Vector3(1.0, 0.85 + 0.35 * fposmod(float(q[1]) * 0.37, 1.0), 1.0) * float(q[2])), Vector3(q[0], float(q[3]) + float(q[2]) * 0.30, -float(q[1])) - origin))
+		_round_solid(q[0], q[1], float(q[2]) * 0.96, float(q[2]) * 1.4 + 1.6)
+	_keep(mm, called + ".res")
+	var node := MultiMeshInstance3D.new()
+	node.name = called.to_pascal_case()
+	node.multimesh = mm
+	node.position = origin
+	g.add_child(node)
+
+## The same shape with lighter versions of itself inside, for farther off.
+func _lighter(mesh: ArrayMesh) -> ArrayMesh:
+	var work := ImporterMesh.from_mesh(mesh)
+	work.generate_lods(35.0, -1.0, [])
+	return work.get_mesh()
+
+## A leafy shape with fewer and larger leaves (one in `of`, `grown` times as large),
+## its stems as they are: for far off, and for the shadow it throws.
+func _thinned(from: ArrayMesh, of: int, grown: float) -> ArrayMesh:
+	var a := from.surface_get_arrays(0)
+	var points: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var order: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	if order.is_empty():
+		order = PackedInt32Array(range(points.size()))
+	var leaf := PackedInt32Array()                       # which leaf a corner belongs to: corners that share a face
+	leaf.resize(points.size())
+	for i in points.size():
+		leaf[i] = i
+	var root_of := func(i: int) -> int:
+		while leaf[i] != i:
+			i = leaf[i]
+		return i
+	for t in range(0, order.size(), 3):
+		var r: int = root_of.call(order[t])
+		leaf[root_of.call(order[t + 1])] = r
+		leaf[root_of.call(order[t + 2])] = r
+	var middle := {}
+	var many := {}
+	for i in points.size():
+		var r: int = root_of.call(i)
+		middle[r] = middle.get(r, Vector3.ZERO) + points[i]
+		many[r] = int(many.get(r, 0)) + 1
+	var stays := {}
+	var n := 0
+	for r: int in middle:
+		if uv[r].x <= 9.5:
+			stays[r] = 1.0                               # wood
+		else:
+			n += 1
+			if n % of == 0:
+				stays[r] = grown
+	var out := PackedInt32Array()
+	for t in range(0, order.size(), 3):
+		if stays.has(root_of.call(order[t])):
+			out.append_array([order[t], order[t + 1], order[t + 2]])
+	for i in points.size():
+		var r: int = root_of.call(i)
+		if stays.has(r) and float(stays[r]) != 1.0:
+			var m: Vector3 = middle[r] / float(many[r])
+			points[i] = m + (points[i] - m) * grown
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_INDEX] = out
+	var tool := SurfaceTool.new()                        # without the corners nobody uses any more
+	tool.create_from_arrays(a)
+	tool.deindex()
+	tool.index()
+	tool.set_material(from.surface_get_material(0))
+	return tool.commit()
 
 ## The finished trees, one by one: whole when near, light when far, as in the village.
 const NEAR_TREE := 15.0
@@ -1045,8 +1122,21 @@ func _in_flower(n: String) -> ArrayMesh:
 ## Grass, reeds, rice, bushes and the forest round the village.
 const SPREAD := {"grass": [8.0, 24.0], "reed": [8.0, 40.0], "paddy": [8.0, 34.0], "marigold": [12.0, 26.0], "neem_far": [18.0, 0.0], "shrub_green": [10.0, 27.0], "shrub_pink": [10.0, 27.0], "shrub_yellow": [10.0, 27.0], "shrub_red": [10.0, 27.0]}
 
+## Beyond this the forest's trees are drawn with fewer, larger leaves (m).
+const THIN_BEYOND := 42.0
+
 func _planted() -> void:
 	var g := _group("Planted")
+	var thin := {}
+	for n: String in _d.scatter:
+		if n.begins_with("shrub"):                   # every bush is of one shape: the flowers need no shadow
+			thin[n] = _thinned(load(MESHES + "shrub_green.res"), 5, 2.0)
+			_keep(thin[n], "shrub_thin.res")
+		elif n == "neem_far":
+			thin[n] = _thinned(load(MESHES + n + ".res"), 3, 1.65)
+			_keep(thin[n], n + "_thin.res")
+		if thin.has(n):
+			print("BLOCKOUT %s: %d, thinned %d" % [n, (load(MESHES + n + ".res") as Mesh).get_faces().size() / 3, (thin[n] as Mesh).get_faces().size() / 3])
 	for n: String in _d.scatter:
 		var size: float = SPREAD[n][0]
 		var cells := {}
@@ -1080,6 +1170,23 @@ func _planted() -> void:
 			if n in ["grass", "reed", "paddy", "marigold"] or n == "neem_far":
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			g.add_child(node)
+			if thin.has(n):
+				var light := mm.duplicate() as MultiMesh
+				light.mesh = thin[n]
+				_keep(light, "%s_%d_%d_thin.res" % [n, c.x, c.y])
+				var other := MultiMeshInstance3D.new()
+				other.name = "%sThin_%d_%d" % [n.to_pascal_case(), c.x, c.y]
+				other.multimesh = light
+				other.position = origin
+				if n == "neem_far":
+					node.visibility_range_end = THIN_BEYOND
+					other.visibility_range_begin = THIN_BEYOND
+					other.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				else:                                    # a bush throws the shadow of a simpler bush
+					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					other.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+					other.visibility_range_end = node.visibility_range_end
+				g.add_child(other)
 
 func _water() -> void:
 	var g := _group("Water")
@@ -1209,11 +1316,7 @@ func _last_garland() -> void:
 			one.add_child(m)
 	var clay := Blocks.new()
 	var flames: Array[Node3D] = []
-	var fire := Blocks.new()
-	fire.drum(Vector3.ZERO, 0.022, 0.040, 0.05, Color.WHITE, 6)
-	fire.drum(Vector3(0, 0.05, 0), 0.040, 0.0, 0.12, Color.WHITE, 6)
-	var flame := fire.mesh(load("res://assets/village/materials/village_glow.tres"))
-	_keep(flame, "small_flame.res")
+	var flame := _small_flame()
 	for i in 9:
 		var a := (i - 4) * 0.27
 		var at_ := middle + Vector3(sin(a), 0.055 if absf(a) < 0.30 else 0.005, cos(a) * 1.0) * Vector3(4.16, 1, 4.16)
@@ -1581,6 +1684,17 @@ func _edge() -> void:
 		_box_solid(Transform3D(Basis(), Vector3(q[0], 8.0, -q[1])), Vector3(q[2], 24.0, q[3]))
 
 ## The Banyan Keeper, by the great tree (VillageElder): he walks and sits by himself.
+var _flame: Mesh
+
+func _small_flame() -> Mesh:
+	if _flame == null:
+		var fire := Blocks.new()
+		fire.drum(Vector3.ZERO, 0.022, 0.040, 0.05, Color.WHITE, 6)
+		fire.drum(Vector3(0, 0.05, 0), 0.040, 0.0, 0.12, Color.WHITE, 6)
+		_flame = fire.mesh(load("res://assets/village/materials/village_glow.tres"))
+		_keep(_flame, "small_flame.res")
+	return _flame
+
 func _banyan_keeper(parent: Node) -> void:
 	var he := CharacterBody3D.new()
 	he.name = "TheBanyanKeeper"
@@ -1645,7 +1759,7 @@ func _banyan_keeper(parent: Node) -> void:
 	_put(lamp, "KeeperLampClay", clay, Transform3D())
 	var flame := MeshInstance3D.new()
 	flame.name = "Flame"
-	flame.mesh = load(TO + "small_flame.res")
+	flame.mesh = _small_flame()
 	flame.position = Vector3(0, 0.055, 0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flame.visibility_range_end = 45.0

@@ -19,6 +19,9 @@ const CLIP_SEAT_HEIGHT := 0.46
 const WALK_STRIDE_SPEED := 1.30
 const RUN_STRIDE_SPEED := 3.45
 const STRIDE_LIMITS := Vector2(0.55, 1.45)
+## The body changes to its lighter shapes a little sooner than other things do: it is
+## always near, and it is drawn three times (seen, and in two shadows).
+const LIGHTER := 0.55
 ## Carrying: which bones the bundle's hold belongs to, and where it rests.
 const ARMS := ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
 const SKELETON := "KinemIQ_Mannequin/Scene/Armature/Skeleton3D"
@@ -151,6 +154,7 @@ func set_shade(amount: float) -> void:
 	if body == null:
 		return
 	body.layers = 3                    # the room's lamps light layer 2
+	body.lod_bias = LIGHTER
 	for i in body.mesh.get_surface_count():
 		(body.mesh.surface_get_material(i) as ShaderMaterial).set_shader_parameter("shade", amount)
 
