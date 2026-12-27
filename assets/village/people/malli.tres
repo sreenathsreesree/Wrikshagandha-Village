@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_character.gdshader" id="1_l1dpm"]
+[ext_resource type="Texture2D" path="res://assets/village/people/neighbour_form.png" id="2_q4mu8"]
+[ext_resource type="Texture2D" path="res://assets/village/people/malli_paint.png" id="3_tq5hk"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_l1dpm")
+shader_parameter/paint = ExtResource("3_tq5hk")
+shader_parameter/form = ExtResource("2_q4mu8")
+shader_parameter/sharp = null
+shader_parameter/shade = null
+shader_parameter/rim_strength = null

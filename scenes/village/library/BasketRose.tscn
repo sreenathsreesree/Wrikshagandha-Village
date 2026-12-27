@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/basket_rose.res" id="1_ft4jk"]
+
+[node name="BasketRose" type="Node3D" unique_id=1625735283]
+metadata/uses = "small cane basket of roses, 0.48 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=181008795]
+visibility_range_end = 60.0
+mesh = ExtResource("1_ft4jk")

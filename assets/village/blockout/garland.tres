@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_library.gdshader" id="1_5ntom"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/village/library/library.png" id="2_iuvma"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5ntom")
+shader_parameter/stack = ExtResource("2_iuvma")
+shader_parameter/reveal_radius = 0.0
+shader_parameter/reveal_height = -20.0

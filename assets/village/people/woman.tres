@@ -9,4 +9,5 @@ render_priority = 0
 shader = ExtResource("1_ewgdh")
 shader_parameter/paint = ExtResource("3_rsbrx")
 shader_parameter/form = ExtResource("2_j32tt")
+shader_parameter/sharp = null
 shader_parameter/rim_strength = null

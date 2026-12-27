@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/banyan/tree_wood.res" id="1_r6pkg"]
+[ext_resource type="ArrayMesh" path="res://assets/village/banyan/tree_leaves.res" id="2_fcf8m"]
+[ext_resource type="ArrayMesh" path="res://assets/village/banyan/tree_shade.res" id="3_hgoqb"]
+[ext_resource type="ArrayMesh" path="res://assets/village/banyan/wood_shade.res" id="4_smqdc"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_disbc"]
+height = 4.6
+radius = 3.12
+
+[node name="BanyanTree" type="Node3D" unique_id=1350764598]
+
+[node name="Wood" type="MeshInstance3D" parent="." unique_id=1246259337]
+cast_shadow = 0
+mesh = ExtResource("1_r6pkg")
+
+[node name="Leaves" type="MeshInstance3D" parent="." unique_id=2050651578]
+cast_shadow = 0
+mesh = ExtResource("2_fcf8m")
+
+[node name="Shade" type="MeshInstance3D" parent="." unique_id=1180089933]
+cast_shadow = 3
+mesh = ExtResource("3_hgoqb")
+
+[node name="WoodShade" type="MeshInstance3D" parent="." unique_id=2076155267]
+cast_shadow = 3
+mesh = ExtResource("4_smqdc")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1286405596]
+collision_mask = 0
+
+[node name="Drum" type="CollisionShape3D" parent="Solid" unique_id=1935707383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, 0)
+shape = SubResource("CylinderShape3D_disbc")

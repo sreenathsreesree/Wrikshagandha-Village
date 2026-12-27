@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/joist_ends.res" id="1_28evf"]
+
+[node name="JoistEnds" type="Node3D" unique_id=729832867]
+metadata/uses = "row of joist ends under an eave, 6.4 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=2122711643]
+mesh = ExtResource("1_28evf")

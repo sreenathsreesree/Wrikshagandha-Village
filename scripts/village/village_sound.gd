@@ -16,6 +16,8 @@ class_name VillageSound
 @export var placed: AudioStreamPlayer3D
 
 const SILENT := -60.0
+## How much farther away the outdoors sounds from inside the house (dB).
+const INDOORS_DB := -9.0
 const EASE := 0.6
 
 var _day_player: AudioStreamPlayer
@@ -26,6 +28,8 @@ var _step_stream: AudioStreamRandomizer
 var _player: Player
 var _placed_db := 0.0
 var _loud := 1.0
+## 0 out of doors, 1 inside the house.
+var indoors := 0.0
 
 func _ready() -> void:
 	_day_player = _loop(day)
@@ -78,10 +82,11 @@ func _process(delta: float) -> void:
 	_heard = move_toward(_heard, 1.0, delta * EASE)
 	var muted := AmbientAudioManager.is_rest_ambience_muted() and _player != null and _player.get_animation_state() == Player.AnimState.SEATED
 	_loud = move_toward(_loud, 0.0 if muted else 1.0, delta * EASE)
-	_mix(_day_player, _daylight * _heard * _loud, day_db, delta)
-	_mix(_night_player, (1.0 - _daylight) * _heard * _loud, night_db, delta)
+	var farther := INDOORS_DB * indoors
+	_mix(_day_player, _daylight * _heard * _loud, day_db + farther, delta)
+	_mix(_night_player, (1.0 - _daylight) * _heard * _loud, night_db + farther, delta)
 	if placed != null:
-		_mix(placed, _loud, _placed_db, delta)
+		_mix(placed, _loud, _placed_db + farther, delta)
 
 ## p is an AudioStreamPlayer or an AudioStreamPlayer3D.
 func _mix(p: Node, amount: float, full_db: float, delta: float) -> void:

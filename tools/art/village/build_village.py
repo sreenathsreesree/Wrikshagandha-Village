@@ -31,24 +31,27 @@ def put(n, x, y, yaw=None, s=1.0, z=None): PLACE.setdefault(n, []).append([float
 # ================================================================ ground
 def ground():
     g = new("ground")
-    xs = np.arange(-30, 34.01, .42); ys = np.arange(-24, 30.01, .42); X, Y = np.meshgrid(xs, ys); Z = height(X, Y) - .035 * earth(X, Y)
+    xs = np.arange(-30, 34.01, .42); ys = np.arange(-24, 63.01, .42); X, Y = np.meshgrid(xs, ys); Z = height(X, Y) - .035 * earth(X, Y)
     e = earth(X, Y); wet = np.maximum(sstep(1.22, 1.02, pond(X, Y) + .2 * (vn(X, Y, 1.1) - .5)), field(X, Y)); far = np.zeros_like(X)
     nx = len(xs); F = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(ys) - 1) for i in range(nx - 1)]
     g.add(np.c_[X.ravel(), Y.ravel(), Z.ravel()], F, np.stack([e, wet, far], -1).reshape(-1, 3), EARTH, True)
+    # in two pieces, so the half behind the player is not drawn
+    P, N, C = g.P[0], g.N[0], g.C[0]; T = g.F[0]; north = P[T].mean(1)[:, 1] > 24.0
+    for name, t in (("ground", T[~north]), ("ground_north", T[north])): ix, inv = np.unique(t, return_inverse=True); new(name).raw(P[ix], inv.reshape(-1, 3), N[ix], C[ix], EARTH)
     M["_ground_grid"] = dict(x0=-30.0, y0=-24.0, step=.42, nx=nx, ny=len(ys), z=Z)
     # far land, coarser, out to the hills; its inner edge meets the grid
-    o = new("ground_far"); R = [0, 3, 8, 16, 28, 45, 70, 105]; seg = 96; cx, cy = 2.0, 3.0; v = []; c = []
+    o = new("ground_far"); R = [0, 3, 8, 16, 28, 45, 70, 105]; seg = 96; cx, cy = 2.0, 19.5; v = []; c = []
     for k, r in enumerate(R):
         for i in range(seg):
-            t = 2 * math.pi * i / seg; dx, dy = math.cos(t), math.sin(t); lim = min((32.0 if dx > 0 else 32.0) / max(abs(dx), 1e-6), 27.0 / max(abs(dy), 1e-6)); q = lim + r - (.4 if k == 0 else 0)
-            x, y = cx + dx * q, cy + dy * q; x = np.clip(x, -30, 34) if k == 0 else x; y = np.clip(y, -24, 30) if k == 0 else y
+            t = 2 * math.pi * i / seg; dx, dy = math.cos(t), math.sin(t); lim = min((32.0 if dx > 0 else 32.0) / max(abs(dx), 1e-6), 43.5 / max(abs(dy), 1e-6)); q = lim + r - (.4 if k == 0 else 0)
+            x, y = cx + dx * q, cy + dy * q; x = np.clip(x, -30, 34) if k == 0 else x; y = np.clip(y, -24, 63) if k == 0 else y
             v.append((x, y, float(height(x, y)) - (.03 if k == 0 else 0))); c.append((0, 0, sstep(0, 30, r)))
     o.add(v, [(k * seg + i, (k + 1) * seg + i, (k + 1) * seg + (i + 1) % seg, k * seg + (i + 1) % seg) for k in range(len(R) - 1) for i in range(seg)], np.array(c, float), EARTH, True)
     # painted hills, three soft layers all the way round
     h = new("hills"); seg = 180
     for rad, hh, col, sd in ((112, 11, "8ea089", 3.0), (150, 21, "a3b3a4", 7.0), (200, 32, "b9c4ba", 11.0)):
         a = np.linspace(0, 2 * np.pi, seg, endpoint=False); top = hh * (.30 + .95 * vn(np.cos(a) * 3 + sd, np.sin(a) * 3 + sd, 1.0, 4)); v = []
-        for lev in (-8.0, None): v += [(2 + rad * math.cos(t), 3 + rad * math.sin(t), (top[i] if lev is None else lev)) for i, t in enumerate(a)]
+        for lev in (-8.0, None): v += [(2 + rad * math.cos(t), 12 + rad * math.sin(t), (top[i] if lev is None else lev)) for i, t in enumerate(a)]
         h.add(v, [(i, seg + i, seg + (i + 1) % seg, (i + 1) % seg) for i in range(seg)], srgb(col), PAINT, True)
 
 
@@ -63,6 +66,38 @@ def ochre(P): return OCH * (.88 + .26 * vn(P[:, 0] + P[:, 1], P[:, 2], .5))[:, N
 def oxide(P): return srgb("8d4d3a") * (.86 + .26 * vn(P[:, 0], P[:, 1], .9))[:, None] * (1 + .16 * sstep(1.4, .2, np.abs(P[:, 0]))[:, None])
 
 
+def kept(state, inc, has=0, spare=0):
+    """The dice as the first house left them, so that everything planted after it stays where it was."""
+    rng.bit_generator.state = dict(bit_generator="PCG64", state=dict(state=state, inc=inc), has_uint32=has, uinteger=spare)
+
+
+DOOR = (.68, 2.62)                                       # half its width; its top
+WIN = [(-2.25, 1.15, 1.43, 2.47), (2.25, 1.15, 1.43, 2.47)]      # front: middle, width, foot, head
+WIN_W = (2.95, .90, 1.45, 2.42)                          # in the west wall, over the trunk
+WIN_N = (-1.35, 1.10, 1.62, 2.58)                        # in the back wall
+
+
+def pierced(m, along, at, thick, lo, hi, z0, z1, holes, col, skip=()):
+    """A wall with real openings: whole columns between them, pieces above and below. along: 'x' or 'y'."""
+    def piece(a, b, c, d):
+        if b - a < 1e-6 or d - c < 1e-6: return
+        cen, size = ((a + b) / 2, at, (c + d) / 2), (b - a, thick, d - c)
+        if along == "y": cen, size = (at, (a + b) / 2, (c + d) / 2), (thick, b - a, d - c)
+        m.box(cen, size, col, WALL, cell=.27, skip=skip)
+    x = lo
+    for a, b, c, d in sorted(holes): piece(x, a, z0, z1); piece(a, b, z0, c); piece(a, b, d, z1); x = b
+    piece(x, hi, z0, z1)
+
+
+def barred(m, along, at, mid, wide, z0, z1, out=0.0):
+    """A teak frame with upright bars, standing in the wall; out: how far the sill reaches on each side."""
+    def b(u, z, du, dz, th, col, off=0.0): m.box((u, at + off, z) if along == "x" else (at + off, u, z), (du, th, dz) if along == "x" else (th, du, dz), col, WOOD)
+    b(mid, z1 + .02, wide + .12, .09, .22, TEAK); b(mid, z0 - .03, wide + .16, .07, .30 + out, TEAK)
+    for sg in (-1, 1): b(mid + sg * (wide / 2 + .015), (z0 + z1) / 2, .08, z1 - z0, .22, TEAK)
+    b(mid, (z0 + z1) / 2, wide, .035, .04, TEAKD)
+    for d in np.linspace(-wide / 2 + .13, wide / 2 - .13, 6): b(mid + d, (z0 + z1) / 2, .036, z1 - z0, .036, srgb("8a5530"))
+
+
 def house():
     h = new("house"); r = new("house_roof")
     for x in np.arange(-4.05, 4.0, .62):
@@ -73,31 +108,28 @@ def house():
     h.box((0, 3.0, .24), (7.9, 6.3, .46), STONEC, STONE, cell=1.0, skip=("bottom",))
     h.box((0, .69, .5), (8.12, 2.06, .075), oxide, PAINT, cell=.26, skip=("bottom",))
     for k, (yy, zz, w) in enumerate(((-.94, .09, 2.5), (-.66, .27, 2.3), (-.40, .43, 2.1))): h.box((0, yy + .05 * k, zz - .01), (w, .36, .19), jit(srgb("a89a88"), .06), STONE, wob=.014, cell=.30, skip=("bottom",))
-    for (c, d) in (((0, 1.68, 1.75), (7.24, .16, 2.55)), ((-3.54, 3.85, 1.75), (.16, 4.5, 2.55)), ((3.54, 3.85, 1.75), (.16, 4.5, 2.55)), ((0, 6.02, 1.75), (7.24, .16, 2.55))): h.box(c, d, lime, WALL, cell=.27, skip=("top", "bottom"))
+    pierced(h, "x", 1.68, .16, -3.62, 3.62, .475, 3.025, [(-DOOR[0], DOOR[0], .475, DOOR[1])] + [(m - w / 2, m + w / 2, z0, z1) for m, w, z0, z1 in WIN], lime, skip=("bottom",))
+    pierced(h, "x", 6.02, .16, -3.62, 3.62, .475, 3.025, [(WIN_N[0] - WIN_N[1] / 2, WIN_N[0] + WIN_N[1] / 2, WIN_N[2], WIN_N[3])], lime, skip=("bottom",))
+    pierced(h, "y", -3.54, .16, 1.60, 6.10, .475, 3.025, [(WIN_W[0] - WIN_W[1] / 2, WIN_W[0] + WIN_W[1] / 2, WIN_W[2], WIN_W[3])], lime, skip=("bottom",))
+    h.box((3.54, 3.85, 1.75), (.16, 4.5, 2.55), lime, WALL, cell=.27, skip=("top", "bottom"))
     for sx in (-1, 1): h.add([(sx * 3.61, 1.62, 3.0), (sx * 3.61, 6.08, 3.0), (sx * 3.61, 3.9, 4.75)], [(0, 1, 2) if sx > 0 else (0, 2, 1)], LIME * .92, WALL)
-    h.box((0, 1.585, .82), (7.27, .03, .62), ochre, PAINT, cell=.3, skip=("bottom", "back"))
+    for sx in (-1, 1): h.box((sx * 2.2075, 1.585, .82), (2.855, .03, .62), ochre, PAINT, cell=.3, skip=("bottom", "back"))
     for sx in (-1, 1): h.box((sx * 3.61, 3.85, .82), (.05, 4.5, .62), ochre, PAINT, cell=.4, skip=("bottom",))
     h.box((0, 6.115, .82), (7.27, .03, .62), ochre, PAINT, cell=.5, skip=("bottom",))
-    for z in (1.15, .56): h.box((0, 1.567, z), (7.24, .012, .034), WHITE, PAINT, cell=.6, skip=("back",))
+    for z in (1.15, .56):
+        for sx in (-1, 1): h.box((sx * 2.2, 1.567, z), (2.84, .012, .034), WHITE, PAINT, cell=.6, skip=("back",))
     for x in np.arange(-3.4, 3.5, .45):
         if -1.0 < x < .95: continue
         for dx, dz in ((0, .12), (0, -.12), (.12, 0), (-.12, 0)): h.ribbon([(x + dx * .3, 1.5665, .86 + dz * .3), (x + dx * .8 + dz * .35, 1.5665, .86 + dz * .8 + dx * .35), (x + dx * 1.25, 1.5665, .86 + dz * 1.25), (x + dx * .8 - dz * .35, 1.5665, .86 + dz * .8 - dx * .35), (x + dx * .3, 1.5665, .86 + dz * .3)], .024, WHITE, (0, -1, 0), PAINT)
     # door, frame, garland of mango leaves, windows
-    h.box((0, 1.56, 1.55), (1.5, .12, 2.12), TEAKD, WOOD, cell=.5)
-    for sx in (-1, 1):
-        h.box((sx * .31, 1.49, 1.5), (.6, .06, 1.9), jit(srgb("8a5530"), .05), WOOD, cell=.3)
-        for zz in (.95, 1.5, 2.05): h.box((sx * .31, 1.45, zz), (.42, .03, .4), srgb("6b3f22"), WOOD); h.box((sx * .31, 1.432, zz), (.26, .02, .24), srgb("8a5530"), WOOD)
-        h.lathe((sx * .07, 1.42, 1.5), [(0, -.02), (.03, 0), (0, .02)], srgb("c79a3a"), BRASS, 8)
-    h.box((0, 1.45, 2.66), (1.75, .14, .16), TEAK, WOOD); h.box((0, 1.42, .58), (1.5, .16, .09), srgb("e0a92e"), PAINT)
-    for x in np.linspace(-.6, .6, 7): h.box((x, 1.335, .59), (.05, .01, .05), srgb("b3202a"), PAINT)
+    for sx in (-1, 1): h.box((sx * (DOOR[0] + .045), 1.66, 1.56), (.13, .28, 2.14), TEAKD, WOOD, cell=.5)
+    h.box((0, 1.66, DOOR[1] + .04), (1.62, .28, .12), TEAKD, WOOD, cell=.5); h.box((0, 1.50, DOOR[1] + .13), (1.85, .16, .13), TEAK, WOOD); h.box((0, 1.62, .555), (1.36, .24, .05), srgb("e0a92e"), PAINT)
+    for x in np.linspace(-.6, .6, 7): h.box((x, 1.497, .557), (.04, .01, .035), srgb("b3202a"), PAINT)
     for i, x in enumerate(np.linspace(-.82, .82, 15)):
-        zc = 2.6 - .12 * math.sin(math.pi * (i / 14)); h.add([(x - .045, 1.36, zc), (x - .05, 1.34, zc - .13), (x, 1.33, zc - .27), (x + .05, 1.34, zc - .13), (x + .045, 1.36, zc)], [(0, 1, 2, 3, 4)], jit(srgb("4c7a2e"), .2), PAINT)
+        zc = 2.74 - .10 * math.sin(math.pi * (i / 14)); h.add([(x - .045, 1.36, zc), (x - .05, 1.34, zc - .13), (x, 1.33, zc - .27), (x + .05, 1.34, zc - .13), (x + .045, 1.36, zc)], [(0, 1, 2, 3, 4)], jit(srgb("4c7a2e"), .2), PAINT)
         if i % 2 == 0: h.lathe((x, 1.33, zc - .03), [(0, -.045), (.045, 0), (0, .045)], srgb("ef8f1c"), PAINT, 7)
-    for sx in (-1, 1):
-        x = sx * 2.25; h.box((x, 1.575, 1.95), (1.15, .06, 1.05), srgb("2c1a10"), WOOD)
-        for (c, d) in (((x, 1.545, 2.47), (1.25, .12, .09)), ((x - .575, 1.545, 1.95), (.08, .12, 1.05)), ((x + .575, 1.545, 1.95), (.08, .12, 1.05))): h.box(c, d, TEAK, WOOD)
-        for dx in np.linspace(-.42, .42, 6): h.box((x + dx, 1.52, 1.95), (.045, .05, .98), srgb("8a5530"), WOOD)
-        h.box((x, 1.47, 1.38), (1.3, .22, .07), TEAK, WOOD)
+    for m, w, z0, z1 in WIN: barred(h, "x", 1.66, m, w, z0, z1, .06)
+    barred(h, "y", -3.54, *WIN_W, .04); barred(h, "x", 6.02, *WIN_N, .04)
     for x in (-3.55, -1.25, 1.25, 3.55):
         h.box((x, .05, .66), (.42, .42, .28), jit(srgb("8d8173"), .06), STONE, taper=.85, wob=.008, cell=.2, skip=("bottom",))
         h.lathe((x, .05, .8), [(.13, 0), (.17, .08), (.12, .16), (.125, .9), (.15, 1.0), (.115, 1.08), (.11, 1.65), (.17, 1.75), (.17, 1.82)], jit(srgb("6d3f22"), .08), WOOD, 12)
@@ -126,7 +158,8 @@ def house():
         for (a, b) in (((3.9, 4.98), (1.5, 3.55)), ((1.5, 3.52), (-.8, 2.75)), ((3.9, 4.98), (6.9, 3.0))): r.tube([(sx * 4.37, a[0], a[1] - .05), (sx * 4.37, b[0], b[1] - .05)], .07, TEAKD, WOOD, 6)
     # solids: the raised floor, a gentle ramp over the steps, the walls
     box_solid((0, 2.92, .20), (8.12, 6.56, .67), tag="floor"); box_solid((0, -.84, .125), (2.3, 1.24, .30), rx=math.atan2(.535, 1.06), tag="ramp")
-    box_solid((0, 3.85, 1.9), (7.3, 4.56, 2.9), tag="wall")
+    # the opening is a hand wider for the walkable mesh than for the eye, or its coarse cells would close it
+    for c, d in (((-2.245, 1.68, 1.9), (2.83, .20, 2.9)), ((2.245, 1.68, 1.9), (2.83, .20, 2.9)), ((0, 1.68, 3.0), (1.7, .20, .7)), ((0, 6.02, 1.9), (7.3, .24, 2.9)), ((-3.54, 3.85, 1.9), (.24, 4.56, 2.9)), ((3.54, 3.85, 1.9), (.24, 4.56, 2.9))): box_solid(c, d, tag="wall")
     # everyday things on the arugu
     for (x, y, z, s) in ((-3.0, .95, .535, 1.0), (-2.45, 1.12, .535, .75), (-2.72, .62, .535, .72)): pot(h, x, y, z, s, jit(srgb("a65632"), .12)); cyl_solid((x, y, z + .3), .27 * s, .6)
     brass(h, 2.95, .95, .535); cyl_solid((2.95, .95, .75), .2, .45)
@@ -138,6 +171,12 @@ def house():
         c, s_ = math.cos(rz), math.sin(rz); o = [(.045 * math.sin(a) * (1 + .2 * math.cos(a)), .125 * math.cos(a)) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]; z0 = gz(x, y) - .02
         h.add([(x + c * u - s_ * w, y + s_ * u + c * w, z0 + zq) for zq in (0, .024) for u, w in o], [(i, (i + 1) % 12, 12 + (i + 1) % 12, 12 + i) for i in range(12)] + [tuple(range(12, 24))], jit(srgb("6b4630"), .15), WOOD)
         h.tube([(x + c * u - s_ * w, y + s_ * u + c * w, z0 + zq) for u, w, zq in ((-.035, .01, .02), (0, .06, .05), (.035, .01, .02))], .009, srgb("3f281a"), WOOD, 5)
+    leaf = new("door_leaf")                                      # hinge at the origin, reaching along x
+    leaf.box((.335, 0, 1.03), (.66, .045, 2.05), srgb("8a5530"), WOOD, cell=.3)
+    for zz in (.42, 1.03, 1.64):
+        for sy in (-1, 1): leaf.box((.335, sy * .030, zz), (.46, .02, .44), srgb("6b3f22"), WOOD); leaf.box((.335, sy * .044, zz), (.28, .016, .26), srgb("8a5530"), WOOD)
+    for sy in (-1, 1): leaf.lathe((.585, sy * .05, 1.05), [(0, -.022), (.032, 0), (0, .022)], srgb("c79a3a"), BRASS, 8)
+    kept(301730611478445392866789537549055141581, 7937318808080196428804369945471644491, 0, 0)
 
 
 def tray(m, x, y, z, tilt):
@@ -335,15 +374,17 @@ def land():
     def fence(ax, ay, bx, by):
         L = math.hypot(bx - ax, by - ay); n = int(L / 1.7); P = [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n + 1)]; tops = []
         for k, (x, y) in enumerate(P):
+            gap = ay == by == y1 and OPENING[0] < x < OPENING[1]; f = Mesh() if gap else M["fence"]
             x += rng.normal(0, .05); y += rng.normal(0, .05); z = gz(x, y); hh = .95 + rng.uniform(-.06, .08); f.tube([(x, y, z - .1), (x + rng.normal(0, .03), y, z + hh)], .045, jit(srgb("7d6246"), .16), WOOD, 5, cap=True); tops.append((x, y, z))
         for h_ in (.38, .72):
-            for (a, b) in zip(tops[:-1], tops[1:]): f.tube([(a[0], a[1], a[2] + h_ + rng.normal(0, .03)), (b[0], b[1], b[2] + h_ + rng.normal(0, .03))], .024, jit(srgb("8e7150"), .16), WOOD, 4)
+            for (a, b) in zip(tops[:-1], tops[1:]): f = Mesh() if ay == by == y1 and (OPENING[0] < a[0] < OPENING[1] or OPENING[0] < b[0] < OPENING[1]) else M["fence"]; f.tube([(a[0], a[1], a[2] + h_ + rng.normal(0, .03)), (b[0], b[1], b[2] + h_ + rng.normal(0, .03))], .024, jit(srgb("8e7150"), .16), WOOD, 4)
     fence(x1, y0, x1, y1); fence(x1, y1, x0 + .3, y1); fence(x0 + .3, y1, x0 + .3, 12.9)
     fence(2.0, y0, x1, y0); fence(-7.0, y0, -4.6, y0)
     cyl_solid((-3.55, y0 + .1, .7), .22, 1.8); cyl_solid((1.05, y0 + .1, .7), .22, 1.8)
     g = new("gate")                                                                                               # two old stone posts; the same pair marks the way back from the Meadow
     for gx in (-2.3, 2.3): g.box((gx, 0, .62), (.34, .34, 1.5), (lambda P: srgb("a3978a") * (.82 + .3 * vn(P[:, 0] + P[:, 1], P[:, 2], .4))[:, None]), STONE, taper=.84, cell=.25, wob=.012, skip=("bottom",)); g.lathe((gx, 0, 1.36), [(.15, 0), (.17, .04), (.10, .13), (0, .17)], srgb("a3978a"), STONE, 10)
-    T = 1.0
+    T = 1.0; s1 = y1; y1 = NORTH
+    for lo, hi in ((x0 - 1, OPENING[0] - .1), (OPENING[1] + .1, x1 + 1)): box_solid(((lo + hi) / 2, s1 + .55, 1), (hi - lo, 1.5, 4), tag="hedge")
     for (cx, cy, dx, dy) in (((x0 + x1) / 2, y0 - T / 2, x1 - x0 + 2, T), ((x0 + x1) / 2, y1 + T / 2, x1 - x0 + 2, T), (x0 - T / 2, (y0 + y1) / 2, T, y1 - y0 + 2), (x1 + T / 2, (y0 + y1) / 2, T, y1 - y0 + 2)): box_solid((cx, cy, 2), (dx, dy, 8), tag="edge")
     # the pond is not for walking into: a ring of low walls at the water, open to the top steps
     for t in np.linspace(0, 2 * np.pi, 26, endpoint=False):
@@ -443,35 +484,60 @@ def planting():
 
 
 # ================================================================ inside the player's house
-HOME_SOLIDS = []
+ROOM = (0.0, 3.85, .5385)                                # the middle of its floor, in the village
+def room_solid(c, d, rz=0): box_solid((c[0] + ROOM[0], c[1] + ROOM[1], c[2] + ROOM[2]), d, rz=rz, tag="room")
 
 
 def home():
-    """One room, seen from the front like a stage: the near wall is only a low sill. Origin at the middle of the floor."""
-    h = new("home"); X, Y0, Y1, H = 3.5, -2.3, 2.5, 2.7
-    solid = lambda c, d, rz=0: HOME_SOLIDS.append(dict(kind="box", c=list(map(float, c)), d=list(map(float, d)), rz=float(rz), rx=0.0))
-    h.box((0, .1, -.06), (2 * X + .3, Y1 - Y0 + .3, .12), (lambda P: srgb("8d4d3a") * (.84 + .28 * vn(P[:, 0], P[:, 1], 1.1))[:, None]), PAINT, cell=.22, skip=("bottom",)); solid((0, .1, -.25), (2 * X + 1, Y1 - Y0 + 1, .5))
+    """The room behind the door: its own skin just inside the house's walls, open rafters under the tiles.
+    Every face looks inwards, so from outside there is nothing of it to see. Origin at the middle of the floor."""
+    out = new("home"); h = Mesh(); X, Y0, Y1 = 3.455, -2.085, 2.085; solid = room_solid; oz = ROOM[2]; oy = ROOM[1]
+    EAVE_F, EAVE_B, RIDGE, RY = 3.02, 2.96, 4.27, .05
+    h.box((0, 0, -.06), (2 * X + .1, Y1 - Y0 + .1, .12), (lambda P: srgb("8d4d3a") * (.84 + .28 * vn(P[:, 0], P[:, 1], 1.1))[:, None]), PAINT, cell=.2, skip=("bottom", "front", "back", "left", "right"))
     wallc = lambda P: lime(P + [0, 0, .35])
-    h.box((0, Y1 + .1, H / 2), (2 * X + .4, .2, H), wallc, WALL, cell=.22, skip=("bottom", "back")); solid((0, Y1 + .1, 1.5), (2 * X + 1, .3, 3))
-    for sx in (-1, 1): h.box((sx * (X + .1), .1, H / 2), (.2, Y1 - Y0 + .2, H), wallc, WALL, cell=.22, skip=("bottom",)); solid((sx * (X + .1), .1, 1.5), (.3, Y1 - Y0 + 1, 3))
-    for sx in (-1, 1): h.box((sx * 2.2, Y0 - .1, .16), (2.8, .2, .32), wallc, WALL, cell=.25, skip=("bottom",)); solid((sx * 2.2, Y0 - .1, .6), (2.8, .24, 1.4))
-    solid((0, Y0 - .45, .6), (2.0, .2, 1.4))
-    h.box((0, Y1 + .1, H + .05), (2 * X + .5, .26, .12), TEAKD, WOOD, cell=.6)
-    for sx in (-1, 1): h.box((sx * (X + .1), .1, H + .05), (.26, Y1 - Y0 + .3, .12), TEAKD, WOOD, cell=.6)
-    h.box((0, Y1 - .008, .42), (2 * X, .016, .84), ochre, PAINT, cell=.25, skip=("back", "bottom"))
-    for sx in (-1, 1): h.box((sx * (X - .008), .1, .42), (.016, Y1 - Y0, .84), ochre, PAINT, cell=.25, skip=("bottom",))
-    h.box((0, Y1 - .02, .855), (2 * X, .012, .03), WHITE, PAINT, cell=.5)
-    for sx in (-1, 1): h.box((sx * (X - .02), .1, .855), (.012, Y1 - Y0, .03), WHITE, PAINT, cell=.5)
+    def skin(p0, u, w, height, holes, c):
+        """an inward-looking wall from p0 along u; height(t): its top; holes: (t0, t1, z0, z1)"""
+        ts = sorted({0.0, w, *[q for g in holes for q in g[:2]]}); zs0 = sorted({0.0, *[q for g in holes for q in g[2:]]})
+        T_ = np.unique(np.round(np.concatenate([np.linspace(a_, b_, max(2, int((b_ - a_) / .24) + 1)) for a_, b_ in zip(ts[:-1], ts[1:])]), 5))
+        for t0, t1 in zip(T_[:-1], T_[1:]):
+            top0, top1 = height(t0), height(t1); zz = np.unique(np.round(np.concatenate([np.linspace(a_, b_, max(2, int((b_ - a_) / .24) + 1)) for a_, b_ in zip(zs0, zs0[1:] + [2.6])]), 5))
+            z_ = [q for q in zz if q < min(top0, top1) - .05]; rows = [(q, q) for q in z_] + [(top0, top1)]
+            for (a0, a1), (b0, b1) in zip(rows[:-1], rows[1:]):
+                mt, mz = (t0 + t1) / 2, (a0 + b0) / 2
+                if any(g[0] < mt < g[1] and g[2] < mz < g[3] for g in holes): continue
+                q = np.array([[*(np.array(p0) + np.array(u) * t0), a0], [*(np.array(p0) + np.array(u) * t1), a1], [*(np.array(p0) + np.array(u) * t1), b1], [*(np.array(p0) + np.array(u) * t0), b0]]); n_ = np.array([-u[1], u[0], 0.0]); h.raw(q, np.array([[0, 2, 1], [0, 3, 2]]), np.tile(n_, (4, 1)), c(q), WALL)
+    lift = lambda z0, z1: (z0 - oz, z1 - oz); slope = lambda y: RIDGE + (EAVE_F - RIDGE) * (RY - y) / (RY - Y0) if y < RY else RIDGE + (EAVE_B - RIDGE) * (y - RY) / (Y1 - RY)
+    # south (door, two windows), east, north (one window), west (one window): each runs so that its left hand is the room
+    skin((-X, Y0), (1, 0), 2 * X, lambda t: EAVE_F, [(X - DOOR[0], X + DOOR[0], 0, DOOR[1] - oz)] + [(X + m - w / 2, X + m + w / 2, *lift(a_, b_)) for m, w, a_, b_ in WIN], wallc)
+    skin((X, Y0), (0, 1), Y1 - Y0, lambda t: slope(Y0 + t), [], wallc)
+    skin((X, Y1), (-1, 0), 2 * X, lambda t: EAVE_B, [(X - WIN_N[0] - WIN_N[1] / 2, X - WIN_N[0] + WIN_N[1] / 2, *lift(*WIN_N[2:]))], wallc)
+    wy = Y1 - (WIN_W[0] - oy); skin((-X, Y1), (0, -1), Y1 - Y0, lambda t: slope(Y1 - t), [(wy - WIN_W[1] / 2, wy + WIN_W[1] / 2, *lift(*WIN_W[2:]))], wallc)
+    # the red-earth dado and its white line, stopping at the door
+    for sx in (-1, 1):
+        h.box((sx * (X + DOOR[0] + .06) / 2, Y0 + .008, .42), (X - DOOR[0] - .06, .016, .84), ochre, PAINT, cell=.25, skip=("front", "bottom")); h.box((sx * (X + DOOR[0] + .06) / 2, Y0 + .02, .855), (X - DOOR[0] - .06, .012, .03), WHITE, PAINT, cell=.5)
+        h.box((sx * (X - .008), 0, .42), (.016, Y1 - Y0, .84), ochre, PAINT, cell=.25, skip=("bottom",)); h.box((sx * (X - .02), 0, .855), (.012, Y1 - Y0, .03), WHITE, PAINT, cell=.5)
+        h.box((sx * (DOOR[0] + .05), Y0 + .02, 1.04), (.12, .05, 2.10), TEAKD, WOOD, cell=.4)
+    h.box((0, Y0 + .02, 2.13), (1.60, .06, .12), TEAKD, WOOD)
+    h.box((0, Y1 - .008, .42), (2 * X, .016, .84), ochre, PAINT, cell=.25, skip=("back", "bottom")); h.box((0, Y1 - .02, .855), (2 * X, .012, .03), WHITE, PAINT, cell=.5)
+    for x in np.arange(-3.2, 3.3, .32):                    # a row of small rice-flour lamps along the line
+        h.ribbon([(x, Y1 - .029, .60), (x + .05, Y1 - .029, .67), (x, Y1 - .029, .76), (x - .05, Y1 - .029, .67), (x, Y1 - .029, .60)], .012, WHITE, (0, -1, 0), PAINT)
+    # overhead: the tiles from below on their battens and rafters, a ridge pole, two tie beams with king posts
+    under = lambda P: srgb("8a5236") * (.72 + .46 * vn(P[:, 0] * 2.2, P[:, 1] * 2.2, .35))[:, None]
+    for ya, za, yb, zb in ((Y0 - .02, EAVE_F, RY, RIDGE), (RY, RIDGE, Y1 + .02, EAVE_B)):
+        L_ = math.hypot(yb - ya, zb - za); d_ = np.array([0, (yb - ya) / L_, (zb - za) / L_]); n_ = np.array([0, d_[2], -d_[1]]); nx, ns = 26, 10
+        gx, gs = np.meshgrid(np.linspace(-X - .02, X + .02, nx + 1), np.linspace(0, L_, ns + 1)); P = np.c_[gx.ravel(), ya + d_[1] * gs.ravel(), za + d_[2] * gs.ravel()]; F = np.array([t for j in range(ns) for i in range(nx) for t in ((j * (nx + 1) + i, (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1), (j * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1, j * (nx + 1) + i + 1))]); h.raw(P, F, np.tile(n_, (len(P), 1)), under(P), TILE)
+        tilt = math.atan2(d_[2], d_[1])
+        for s_ in np.arange(.12, L_, .29): h.box((0, ya + d_[1] * s_ + n_[1] * .015, za + d_[2] * s_ + n_[2] * .015), (2 * X, .055, .03), srgb("6b4228"), WOOD, rx=tilt, skip=("top", "left", "right"))
+        for x in np.arange(-3.2, 3.3, .53): h.box((x, (ya + yb) / 2 + n_[1] * .065, (za + zb) / 2 + n_[2] * .065), (.075, L_, .10), TEAKD, WOOD, rx=tilt, cell=.5, skip=("top", "front", "back"))
+    h.tube([(-X, RY, RIDGE - .17), (X, RY, RIDGE - .17)], .085, TEAKD, WOOD, 8)
+    for x in (-1.15, 1.15): h.box((x, 0, 2.80), (.15, Y1 - Y0, .17), TEAK, WOOD, cell=.5, skip=("front", "back")); h.box((x, RY, 3.46), (.11, .11, 1.18), TEAK, WOOD)
     # rice-flour lines along the floor's edge, a small muggu inside the threshold
     e = .22; h.ribbon([(-X + e, Y0 + e, .004), (X - e, Y0 + e, .004), (X - e, Y1 - e, .004), (-X + e, Y1 - e, .004), (-X + e, Y0 + e, .004)], .022, WHITE, (0, 0, 1), PAINT)
     for k in range(8):
         a = k * math.pi / 4; pts = []
-        for t in np.linspace(.015, .985, 20): q = .44 * (.28 + .72 * math.sin(math.pi * t) ** .85); w = (t - .5) * .78; pts.append((q * math.cos(a + w), -1.55 + q * math.sin(a + w), .005))
+        for t in np.linspace(.015, .985, 20): q = .44 * (.28 + .72 * math.sin(math.pi * t) ** .85); w = (t - .5) * .78; pts.append((q * math.cos(a + w), -1.25 + q * math.sin(a + w), .005))
         h.ribbon(pts, .022, WHITE, (0, 0, 1), PAINT)
-    # window with bars, high on the back wall; the lamp's niche; a shelf of brass
-    wx = -1.35; h.box((wx, Y1 - .01, 1.65), (1.15, .03, 1.0), srgb("fff0cf"), PAINT)
-    for (c, d) in (((wx, Y1 - .05, 2.19), (1.3, .12, .09)), ((wx, Y1 - .05, 1.11), (1.36, .16, .08)), ((wx - .60, Y1 - .05, 1.65), (.08, .12, 1.0)), ((wx + .60, Y1 - .05, 1.65), (.08, .12, 1.0))): h.box(c, d, TEAK, WOOD)
-    for dx in np.linspace(-.44, .44, 6): h.box((wx + dx, Y1 - .04, 1.65), (.045, .05, 1.0), srgb("8a5530"), WOOD)
+    # the lamp's niche; a shelf of brass
     h.box((.15, Y1 - .012, 1.35), (.34, .02, .44), srgb("5a3a28"), PAINT); h.lathe((.15, Y1 - .02, 1.57), [(.17, 0), (.12, .10), (0, .16)], srgb("5a3a28"), PAINT, 12, squash=(1, .06)); h.box((.15, Y1 - .07, 1.12), (.42, .14, .04), LIME, PAINT)
     h.lathe((.15, Y1 - .08, 1.145), [(0, 0), (.045, .01), (.062, .03), (.05, .026), (0, .016)], srgb("c79a3a"), BRASS, 10)
     h.box((1.72, Y1 - .15, 1.62), (1.7, .28, .05), TEAK, WOOD)
@@ -490,25 +556,27 @@ def home():
     for dx in (-.28, .28): h.box((tx + dx, ty, .25), (.05, .52, .47), srgb("b08a4a"), BRASS)
     h.box((tx, ty - .262, .40), (.09, .02, .10), srgb("c79a3a"), BRASS); h.box((tx + .1, ty, .535), (.42, .30, .05), srgb("34506f"), CLOTH, wob=.012); solid((tx, ty, .3), (.95, .6, .6))
     # kitchen corner on the right: a mud stove, clay and brass, a grinding stone
-    kx, ky = 2.75, 1.65; h.box((kx, ky, .15), (1.3, 1.05, .30), ochre, PAINT, cell=.2, skip=("bottom",))
+    kx, ky = 2.75, 1.50; h.box((kx, ky, .15), (1.3, 1.05, .30), ochre, PAINT, cell=.2, skip=("bottom",))
     for dx in (-.32, .30):
         for a in (.5, 2.1, 3.7, 5.3): h.box((kx + dx + .15 * math.cos(a), ky + .15 * math.sin(a), .37), (.11, .10, .15), srgb("6d4431"), WALL, rz=a)
     pot(h, kx - .32, ky, .43, .62, srgb("41332a")); brass(h, kx + .30, ky, .43, .72, 14); solid((kx, ky, .4), (1.35, 1.1, .8))
     for x, y, z, s in ((3.1, .72, 0, .95), (3.08, .30, 0, .72), (3.1, .72, .50, .55)): pot(h, x, y, z, s, jit(srgb("a65632"), .1))
-    solid((3.1, .52, .4), (.65, .95, .8)); h.lathe((2.35, -.95, 0), [(.23, 0), (.25, .06), (.24, .22), (.20, .24), (.13, .15), (0, .12)], STONEC * .85, STONE, 16); h.tube([(2.35, -.95, .16), (2.42, -.93, .52)], [.055, .035], STONEC * .75, STONE, 8, cap=True); cyl = dict(kind="cyl", c=[2.35, -.95, .2], r=.27, h=.5); HOME_SOLIDS.append(cyl)
-    ux, uy = 2.05, 2.1                                                                                              # a hanging net with a pot (utti)
-    for a in (0, 2.1, 4.2): h.tube([(ux, uy, 2.72), (ux + .16 * math.cos(a), uy + .16 * math.sin(a), 2.18), (ux, uy, 1.98)], .008, srgb("c9ad78"), CLOTH, 4)
+    solid((3.1, .52, .4), (.65, .95, .8)); h.lathe((2.35, -.95, 0), [(.23, 0), (.25, .06), (.24, .22), (.20, .24), (.13, .15), (0, .12)], STONEC * .85, STONE, 16); h.tube([(2.35, -.95, .16), (2.42, -.93, .52)], [.055, .035], STONEC * .75, STONE, 8, cap=True); cyl_solid((2.35 + ROOM[0], -.95 + ROOM[1], .2 + ROOM[2]), .27, .5, tag="room")
+    ux, uy = 2.05, 1.72                                                                                              # a hanging net with a pot (utti)
+    for a in (0, 2.1, 4.2): h.tube([(ux, uy, 3.05), (ux + .16 * math.cos(a), uy + .16 * math.sin(a), 2.18), (ux, uy, 1.98)], .008, srgb("c9ad78"), CLOTH, 4)
     pot(h, ux, uy, 2.0, .52, srgb("a65632"))
     # a palm mat on the floor, one rolled by the wall, a low stool, cloths on a peg rail
     h.box((.35, .55, .012), (1.75, 1.15, .012), (lambda P: srgb("c9b07a") * (.84 + .20 * ((np.floor(P[:, 0] * 14) + np.floor(P[:, 1] * 14)) % 2))[:, None]), THATCH, rz=.05, cell=.072)
     h.tube([(3.28, -.25, .02), (3.34, -.32, 1.25)], .085, srgb("c2a56c"), THATCH, 10, cap=True); h.box((1.55, .15, .10), (.46, .32, .05), TEAK, WOOD, rz=.3)
     for dx in (-.15, .15): h.box((1.55 + dx * math.cos(.3), .15 + dx * math.sin(.3), .04), (.05, .28, .08), TEAKD, WOOD, rz=.3)
-    h.tube([(-3.44, -.35, 1.75), (-3.44, -1.55, 1.75)], .022, TEAKD, WOOD, 6)
-    for y, c, brd, L in ((-.62, "b98a3e", "9a4630", .82), (-1.02, "55703f", "9a4630", 1.0), (-1.36, "e4d8bd", "34506f", .7)):
+    h.tube([(3.40, -.55, 1.75), (3.40, -1.75, 1.75)], .022, TEAKD, WOOD, 6)
+    for y, c, brd, L in ((-.82, "b98a3e", "9a4630", .82), (-1.22, "55703f", "9a4630", 1.0), (-1.56, "e4d8bd", "34506f", .7)):
         v, cc = [], []
         for j in range(8):
-            for i in range(9): u = i / 8; q = j / 7; v.append((-3.40 + .025 * math.sin(u * 14 + j * .4) + .02 * q, y - .15 + .30 * u * (1 - .12 * q), 1.77 - L * q)); cc.append(srgb(brd) if q > .84 else srgb(c) * (.9 + .16 * math.sin(u * 14)))
+            for i in range(9): u = i / 8; q = j / 7; v.append((3.36 + .025 * math.sin(u * 14 + j * .4) - .02 * q, y - .15 + .30 * u * (1 - .12 * q), 1.77 - L * q)); cc.append(srgb(brd) if q > .84 else srgb(c) * (.9 + .16 * math.sin(u * 14)))
         F = [(j * 9 + i, (j + 1) * 9 + i, (j + 1) * 9 + i + 1, j * 9 + i + 1) for j in range(7) for i in range(8)]; h.add(v, [f[::-1] for f in F], np.array(cc), CLOTH, True); h.add(v, F, np.array(cc), CLOTH, True)
+    M_ = np.eye(4); M_[:3, 3] = ROOM; out.merge(h, M_)
+    kept(176022827560376743486874994720185545555, 7937318808080196428804369945471644491, 0, 3596919693)
 
 
 def carried():
@@ -606,6 +674,7 @@ def shades():
 
 
 for f in (ground, house, hut, yard, well, land, lotus, plants, planting, home, carried, goshala, shades): f()
+import square; square.build(sys.modules[__name__])
 grid = M.pop("_ground_grid")
 
 
@@ -619,16 +688,15 @@ def bake():
         me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.normals_split_custom_set_from_vertices(a["n"].tolist())
         if attr: at = me.color_attributes.new("AO", "FLOAT_COLOR", "POINT"); me.color_attributes.active_color = at
         o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
-    names = ["ground", "house", "house_roof", "hut", "hut_roof", "goshala", "goshala_roof", "yard", "well", "seats", "field", "straw", "fence", "tulasi_plant"]; objs = {n: obj(n, ARR[n]) for n in names}
+    names = ["ground", "ground_north", *square.SHADED, "house", "house_roof", "home", "hut", "hut_roof", "goshala", "goshala_roof", "yard", "well", "seats", "field", "straw", "fence", "tulasi_plant"]; objs = {n: obj(n, ARR[n]) for n in names}
     mat = bpy.data.materials.new("m")
     for o in objs.values(): o.data.materials.append(mat)
     for n in ("neem_a", "neem_b", "coconut", "banana", "shrub_red", "shrub_pink", "shrub_yellow", "shrub_green"):       # they shade the ground beneath them
         a = ARR[n]; base = obj("_" + n, a, False)
         for x, y, z, yaw, s in PLACE.get(n, []):
-            if not (-24 < x < 28 and -22 < y < 27): continue
+            if not (-24 < x < 28 and -22 < y < 62): continue
             o = bpy.data.objects.new("i", base.data); o.location = (x, y, z); o.rotation_euler = (0, 0, yaw); o.scale = (s, s, s); sc.collection.objects.link(o)
         bpy.data.objects.remove(base)
-    inside = obj("home", ARR["home"]); inside.data.materials.append(mat); inside.location = (0, 0, 500); objs["home"] = inside
     for n, o in objs.items():
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
         bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); at = o.data.color_attributes["AO"]; q = np.empty(len(at.data) * 4, np.float32); at.data.foreach_get("color", q); raw = np.clip(q.reshape(-1, 4)[:, 0], 0, 1); ARR[n]["ao"] = 1 - (1 - raw) * .62; print("AO", n, len(at.data), round(float(ARR[n]["ao"].mean()), 3), flush=True)
@@ -640,8 +708,8 @@ if "--fast" not in sys.argv: bake()
 for n, a in ARR.items():
     if "ao" not in a:
         a["ao"] = np.ones(len(a["p"]))
-        if n.startswith(("neem", "shrub", "marigold")): z = a["p"][:, 2]; a["ao"] = np.where(a["m"] == LEAF, .62 + .38 * sstep(z.min() + (z.max() - z.min()) * (.45 if n.startswith("neem") else .05), z.max(), z), 1.0)
-blob_ = bytearray(); meta = dict(meshes={}, place={}, solids=COL, home_solids=HOME_SOLIDS, layout=dict(bounds=BOUNDS, pond=POND, hut=HUT, well=WELL, tulasi=TULASI, cot=COT, water_z=WATER_Z, seats=[dict(id=i, x=x, y=y, z=gz(x, y), face=f, height=h) for i, x, y, f, h in SEATS]))
+        if n.startswith(("neem", "shrub", "marigold", "banyan", "tree_mid")): z = a["p"][:, 2]; a["ao"] = np.where(a["m"] == LEAF, .62 + .38 * sstep(z.min() + (z.max() - z.min()) * (.45 if n.startswith(("neem", "banyan", "tree_mid")) else .05), z.max(), z), 1.0)
+blob_ = bytearray(); meta = dict(meshes={}, place={}, solids=COL, layout=dict(bounds=(*BOUNDS[:3], NORTH), houses=HOUSES, sheet_z=gz(*HOUSES['sheet'][:2]) - .035, tree=TREE, pond=POND, hut=HUT, well=WELL, tulasi=TULASI, cot=COT, water_z=WATER_Z, seats=[dict(id=i, x=x, y=y, z=gz(x, y), face=f, height=h) for i, x, y, f, h in SEATS]))
 
 
 def dump(arr, t): o = len(blob_); blob_.extend(np.ascontiguousarray(arr, t).tobytes()); return o

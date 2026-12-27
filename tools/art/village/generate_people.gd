@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Stage 2 of the village's people (stage 1 is build_people.py). Run:
+## Stage 2 of the village's people (stage 1 is build_people.py; for the hero, hero/export.py). Run:
 ##   godot --headless --path <project> -s res://tools/art/village/generate_people.gd -- in=<OUT_DIR>
 ## For each villager found there, writes to assets/village/people/:
 ##   <name>_mesh.res, <name>_skin.res, <name>.tres (material) and
@@ -22,7 +22,7 @@ func _initialize() -> void:
 			from = a.trim_prefix("in=")
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	DirAccess.make_dir_recursive_absolute("res://scenes/village/people")
-	for n in ["woman", "man", "neighbour"]:
+	for n in ["woman", "neighbour", "hero"]:
 		if FileAccess.file_exists(from.path_join(n + ".json")):
 			_make(from, n)
 			_make_clips(n)
@@ -31,7 +31,6 @@ func _initialize() -> void:
 func _make(from: String, n: String) -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(from.path_join(n + ".json")))
 	var bin := FileAccess.get_file_as_bytes(from.path_join(n + ".bin"))
-	var count := int(d.v)
 	var skeleton := Skeleton3D.new()
 	skeleton.name = "Skeleton3D"
 	var skin := Skin.new()
@@ -49,26 +48,38 @@ func _make(from: String, n: String) -> void:
 		skeleton.set_bone_rest(i, rest)
 		skeleton.set_bone_pose(i, rest)
 		skin.add_named_bind(b.name, pose.affine_inverse())
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = bin.slice(int(d.p), int(d.p) + count * 12).to_vector3_array()
-	arrays[Mesh.ARRAY_NORMAL] = bin.slice(int(d.n), int(d.n) + count * 12).to_vector3_array()
-	arrays[Mesh.ARRAY_TEX_UV] = bin.slice(int(d.uv), int(d.uv) + count * 8).to_vector2_array()
-	arrays[Mesh.ARRAY_BONES] = bin.slice(int(d.j), int(d.j) + count * 16).to_int32_array()
-	arrays[Mesh.ARRAY_WEIGHTS] = bin.slice(int(d.w), int(d.w) + count * 16).to_float32_array()
-	arrays[Mesh.ARRAY_INDEX] = bin.slice(int(d.i), int(d.i) + int(d.t) * 12).to_int32_array()
-	var tool := SurfaceTool.new()
-	tool.create_from_arrays(arrays)
-	tool.generate_tangents()
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tool.commit_to_arrays())
-	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/village/village_character.gdshader")
-	material.set_shader_parameter("paint", load(ROOT + n + "_paint.png"))
-	material.set_shader_parameter("form", load(ROOT + n + "_form.png"))
-	ResourceSaver.save(material, ROOT + n + ".tres")
-	material.take_over_path(ROOT + n + ".tres")
-	mesh.surface_set_material(0, material)
+	# one painted surface for most; the hero (tools/art/village/hero) has two, skin and cloth
+	var parts: Array = d.get("surfaces", [d.merged({"name": ""}, true)])
+	var light := ImporterMesh.new()
+	var triangles := 0
+	for part: Dictionary in parts:
+		var count := int(part.v)
+		triangles += int(part.t)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = bin.slice(int(part.p), int(part.p) + count * 12).to_vector3_array()
+		arrays[Mesh.ARRAY_NORMAL] = bin.slice(int(part.n), int(part.n) + count * 12).to_vector3_array()
+		arrays[Mesh.ARRAY_TEX_UV] = bin.slice(int(part.uv), int(part.uv) + count * 8).to_vector2_array()
+		arrays[Mesh.ARRAY_BONES] = bin.slice(int(part.j), int(part.j) + count * 16).to_int32_array()
+		arrays[Mesh.ARRAY_WEIGHTS] = bin.slice(int(part.w), int(part.w) + count * 16).to_float32_array()
+		arrays[Mesh.ARRAY_INDEX] = bin.slice(int(part.i), int(part.i) + int(part.t) * 12).to_int32_array()
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(arrays)
+		tool.generate_tangents()
+		var called: String = n if part.name == "" else "%s_%s" % [n, part.name]
+		var material := ShaderMaterial.new()
+		material.shader = load("res://shaders/village/village_character.gdshader")
+		material.set_shader_parameter("paint", load(ROOT + called + "_paint.png"))
+		material.set_shader_parameter("form", load(ROOT + called + "_form.png"))
+		ResourceSaver.save(material, ROOT + called + ".tres")
+		material.take_over_path(ROOT + called + ".tres")
+		light.add_surface(Mesh.PRIMITIVE_TRIANGLES, tool.commit_to_arrays(), [], {}, material, called)
+	if parts.size() > 1:
+		light.generate_lods(25.0, 60.0, [])       # lighter versions for farther away, chosen by the engine
+		for i in light.get_surface_count():
+			for l in light.get_surface_lod_count(i):
+				print("VILLAGE   %s, lighter version %d: %d triangles" % [light.get_surface_name(i), l + 1, light.get_surface_lod_indices(i, l).size() / 3])
+	var mesh := light.get_mesh()
 	ResourceSaver.save(mesh, ROOT + n + "_mesh.res", ResourceSaver.FLAG_COMPRESS)
 	mesh.take_over_path(ROOT + n + "_mesh.res")
 	ResourceSaver.save(skin, ROOT + n + "_skin.res", ResourceSaver.FLAG_COMPRESS)
@@ -95,7 +106,7 @@ func _make(from: String, n: String) -> void:
 	var scene := PackedScene.new()
 	scene.pack(top)
 	ResourceSaver.save(scene, "res://scenes/village/people/%sModel.tscn" % n.to_pascal_case())
-	print("VILLAGE person %s: %d vertices, %d triangles, scale %.3f" % [n, count, int(d.t), float(d.scale)])
+	print("VILLAGE person %s: %d triangles, scale %.3f" % [n, triangles, float(d.scale)])
 	top.free()
 
 ## Each villager's own copy of the game's clips, with the walk, the run, the
@@ -112,6 +123,7 @@ func _make_clips(n: String) -> void:
 	var model := (load("res://scenes/village/people/%sModel.tscn" % n.to_pascal_case()) as PackedScene).instantiate()
 	var skeleton := model.get_node(SKELETON_PATH) as Skeleton3D
 	var gaits := Gaits.new(skeleton, SKELETON_PATH)
+	gaits.own_hands = n == "hero"
 	var moves := gaits.make(n, source.get_animation("idle"))
 	moves["jog"] = moves["run"]       # the name the game's blend tree knows
 	moves.erase("run")
@@ -128,6 +140,7 @@ func _make_clips(n: String) -> void:
 				track = animation.add_track(Animation.TYPE_ROTATION_3D)
 				animation.track_set_path(track, NodePath("%s:%s" % [SKELETON_PATH, bone]))
 				animation.rotation_track_insert_key(track, 0.0, parent.inverse() * _aimed(skeleton, i, CARRY_ALONG[bone], CARRY_PALM[bone]))
+		gaits.drape(animation, {&"walk": Gaits.WALK.speed, &"jog": Gaits.RUN.speed}.get(clip, 0.0), String(clip) in ["sit_down", "sitting", "stand_up"])
 		library.add_animation(clip, animation)
 	ResourceSaver.save(library, ROOT + n + "_animations.res", ResourceSaver.FLAG_COMPRESS)
 	if n == "neighbour":

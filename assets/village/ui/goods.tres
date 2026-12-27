@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="VillageGoodsTable" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/village/village_goods_table.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+all = {
+"jasmine": [0, "Jasmine", "flower", "Small and white. It opens in the evening and is strung before dawn.", "Smell", "Sweet and cool, like the first hour of the day."],
+"marigold": [1, "Marigold", "flower", "Gold for doorways and garlands. It keeps its colour for days.", "Smell", "Green and warm, like sun on a garden."],
+"rose": [2, "Village rose", "flower", "Pink, and heavy for its size. The bushes stand all along the red road.", "Smell", "Soft and deep. It stays on the fingers."],
+"lotus": [3, "Lotus", "flower", "It rises clean out of still water and closes at night.", "Smell", "Very light. You have to be quiet to find it."],
+"hibiscus": [4, "Hibiscus", "flower", "Red as a new cloth. It opens for one day only.", "Look closer", "Five petals, and gold dust at the very tip."],
+"mango_leaf": [5, "Mango leaves", "found", "Tied in a row over a door, they say: you are welcome here.", "Smell", "Crushed a little, they smell of green mango."],
+"banyan_leaf": [6, "Banyan leaf", "found", "Fallen from the great tree. It is older than every house here.", "Touch", "Thick and smooth, with a strong straight vein."],
+"feather": [7, "Peacock feather", "found", "Nobody saw the bird. It left this in the open ground.", "Look closer", "Blue inside green inside gold. It changes as you turn it."],
+"stream_stone": [8, "Stream stone", "found", "Turned over by the stream for longer than anyone remembers.", "Hold", "Cool, then slowly as warm as your hand."],
+"rice_ear": [9, "Ear of rice", "harvest", "Heavy, so it bows. The threshing floor is covered with them.", "Touch", "Dry and rough. The grains rattle when you shake it."],
+"coconut": [10, "Green coconut", "harvest", "Dropped by itself. There is sweet water inside.", "Shake", "You can hear the water move."],
+"wild_carrot_seed": [11, "Wild carrot seeds", "seed", "A small packet from the Meadow, ready for soft soil.", "Shake", "They whisper in the packet."],
+"meadow_herb_seed": [12, "Meadow herb seeds", "seed", "Green seeds from the Meadow. They like morning water.", "Shake", "They whisper in the packet."],
+"golden_sunflower_seed": [13, "Golden sunflower seeds", "seed", "Striped seeds that remember the sun.", "Shake", "They rattle like little drums."],
+"elderbloom_seed": [14, "Elderbloom seeds", "seed", "Violet seeds, light as dust.", "Shake", "You can hardly hear them."],
+"keeper_seed": [15, "The Keeper's seed", "seed", "No bigger than a grain of rice. It wants bare earth, by the house among the fields.", "Hold", "It weighs nothing. Still, you hold your hand quite flat."],
+"ancient_seed": [15, "Ancient seeds", "seed", "Nobody knows what will grow from them.", "Hold", "Heavier than they look."],
+"wild_carrot": [16, "Wild carrot", "harvest", "Pulled from the Meadow's soil.", "Smell", "Earth, and something sweet."],
+"meadow_herb": [17, "Meadow herb", "harvest", "Cut in the Meadow, still fresh.", "Smell", "Green and sharp."],
+"golden_sunflower": [18, "Golden sunflower", "harvest", "It faced the east every morning.", "Look closer", "The seeds sit in turning rings."],
+"elderbloom": [19, "Elderbloom", "harvest", "A cloud of tiny violet flowers.", "Smell", "Like honey a long way off."],
+"blue_mushroom": [20, "Blue mushroom", "found", "From the Meadow's shade. To look at, not to eat.", "Look closer", "White dots, each one a little raised."],
+"golden_leaf": [21, "Golden leaf", "found", "One leaf in the Meadow that turned before the others.", "Touch", "Thin as paper."],
+"healing_herb": [22, "Meadow whiteflower", "found", "White flowers on a green stem, from the Meadow.", "Smell", "Clean and green."],
+"hidden_herb": [23, "Hidden herb", "found", "It grew where few people look.", "Smell", "Dark and green, like deep shade."],
+"meadow_flower": [24, "Meadow flower", "flower", "Pink, and common, and lovely.", "Smell", "Faint and sweet."],
+"small_mushroom": [25, "Small mushroom", "found", "Three in a row, under the grass.", "Touch", "Cool and soft."],
+"wild_mint": [26, "Wild mint", "found", "It grows where the ground is wet.", "Smell", "Cold and bright. It wakes you up."],
+"river_stone": [8, "River stone", "found", "Smooth and grey, from the Meadow.", "Hold", "Cool, then slowly warm."]
+}

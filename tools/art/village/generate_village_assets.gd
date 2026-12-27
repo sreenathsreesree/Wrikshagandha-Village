@@ -17,16 +17,23 @@ const PLANTS := {
 	"shrub_red": [22.0, 60.0, true], "shrub_pink": [22.0, 60.0, true], "shrub_yellow": [22.0, 60.0, true], "shrub_green": [22.0, 60.0, true],
 }
 const MATERIAL_OF := {
-	"ground": "ground", "ground_far": "ground", "house": "house", "house_roof": "house_roof", "hut": "hut", "hut_roof": "hut_roof", "goshala_roof": "goshala_roof", "grass_bundle": "leaf_far", "hills": "hills", "cloth": "leaf_far", "lotus": "leaf_far", "tulasi_plant": "leaf_far",
+	"ground_north": "ground", "midde": "midde", "midde_roof": "midde_roof", "weaver": "weaver", "weaver_roof": "weaver_roof", "potter": "potter", "potter_roof": "potter_roof", "banyan": "leaf", "tree_mid": "leaf", "banyan_wood": "bark",
+	"ground": "ground", "ground_far": "ground", "house": "house", "house_roof": "house_roof", "hut": "hut", "hut_roof": "hut_roof", "goshala_roof": "goshala_roof", "grass_bundle": "leaf_far", "hills": "hills", "home": "room", "door_leaf": "room", "cloth": "leaf_far", "lotus": "leaf_far", "tulasi_plant": "leaf_far",
 	"neem_a": "leaf", "neem_b": "leaf", "coconut": "leaf", "banana": "leaf", "neem_far": "leaf_far", "palmyra": "leaf_far", "marigold": "leaf_far",
 	"shrub_red": "leaf_far", "shrub_pink": "leaf_far", "shrub_yellow": "leaf_far", "shrub_green": "leaf_far", "grass": "grass", "reed": "reed", "paddy": "paddy",
 }
-const NO_SHADOW := ["ground", "ground_far", "hills", "lotus", "field", "house_roof", "hut_roof", "goshala_roof"]
+const NO_SHADOW := ["ground_north", "sheet_yard", "weaver_roof", "potter_roof", "banyan", "ground", "ground_far", "hills", "lotus", "field", "house_roof", "hut_roof", "goshala_roof"]
 ## Seen only as shadows: the roofs' plain shapes, and for each neem the light
 ## far-off tree in the same place.
-const SHADE_ONLY := ["roof_shade"]
-const SHADE_FOR := {"neem_a": "neem_far", "neem_b": "neem_far"}
-const SEPARATE := ["well_wheel", "well_pot", "hen", "home", "flower_tray", "gate", "grass_bundle"]
+const SHADE_ONLY := ["roof_shade", "square_shade", "banyan_shade"]
+const SHADE_FOR := {"neem_a": "neem_far", "neem_b": "neem_far", "tree_mid": "neem_far"}
+## Farther off than this (m) the near trees are drawn as the light ones.
+const FULL_TREE := 30.0
+## Things of the first yards nobody can make out from the square.
+const DRAWN_WITHIN := {"yard": 45.0, "straw": 60.0, "well": 45.0, "seats": 40.0, "tulasi_plant": 40.0, "cloth": 45.0, "lotus": 50.0, "goshala": 52.0, "sheet_yard": 45.0, "square_things": 55.0, "platform": 55.0}
+const SEPARATE := ["well_wheel", "well_pot", "hen", "home", "door_leaf", "flower_tray", "gate", "grass_bundle"]
+
+const SHEET_NEAR := 24.0
 
 var _meta: Dictionary
 var _bin: PackedByteArray
@@ -47,12 +54,12 @@ func _initialize() -> void:
 		_meshes[n] = _make_mesh(n)
 	_make_water()
 	_make_world()
-	_make_home()
 	quit()
 
 func _make_materials() -> void:
 	var brush: Texture2D = load(ROOT + "textures/brush.png")
-	for spec: Array in [["surface", "village_surface", {}], ["house", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["house_roof", "village_roof", {"reveal_radius": 1.4}], ["hut", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["hut_roof", "village_roof", {"reveal_radius": 1.4}], ["goshala_roof", "village_roof", {"reveal_radius": 1.6}], ["ground", "village_ground", {}], ["water", "village_water", {}],
+	for spec: Array in [["surface", "village_surface", {}], ["house", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["house_roof", "village_roof", {"reveal_radius": 1.4}], ["hut", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["hut_roof", "village_roof", {"reveal_radius": 1.4}], ["room", "village_room", {}], ["goshala_roof", "village_roof", {"reveal_radius": 1.6}], ["bark", "village_roof", {"reveal_radius": 1.1, "reveal_height": 0.2}], ["midde", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["midde_roof", "village_roof", {"reveal_radius": 1.4}], ["weaver", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["weaver_roof", "village_roof", {"reveal_radius": 1.4}],
+			["potter", "village_roof", {"reveal_radius": 1.2, "reveal_height": 0.5}], ["potter_roof", "village_roof", {"reveal_radius": 1.4}], ["ground", "village_ground", {}], ["water", "village_water", {}],
 			["leaf", "village_leaf", {}], ["leaf_far", "village_leaf_far", {}], ["grass", "village_grass", {}],
 			["reed", "village_grass", {"fade_begin": 30.0, "fade_end": 40.0}], ["paddy", "village_grass", {"fade_begin": 32.0, "fade_end": 42.0}]]:
 		var m := ShaderMaterial.new()
@@ -131,8 +138,11 @@ func _make_world() -> void:
 		if _meta.place.has(n) or n in SEPARATE or n.begins_with("shrub_"):
 			continue
 		var model := _model(statics, n.to_pascal_case(), _meshes[n], Transform3D(), n in NO_SHADOW or n == "pond_water")
+		if DRAWN_WITHIN.has(n):
+			model.visibility_range_end = DRAWN_WITHIN[n] + model.mesh.get_aabb().size.length() * 0.5
 		if n in SHADE_ONLY:
 			model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_sheet_house(statics)
 	var trees := _group(world, "Trees")
 	var planting := _group(world, "Planting")
 	for n: String in _meta.place:
@@ -143,8 +153,10 @@ func _make_world() -> void:
 			continue
 		for i in int(spec.count):
 			var at := _placed(data, i, Vector3.ZERO)
-			_model(trees, "%s%d" % [n.to_pascal_case(), i + 1], _meshes[n], at, SHADE_FOR.has(n))
+			var tree := _model(trees, "%s%d" % [n.to_pascal_case(), i + 1], _meshes[n], at, SHADE_FOR.has(n))
 			if SHADE_FOR.has(n):
+				tree.visibility_range_end = FULL_TREE
+				_model(trees, "%sFar%d" % [n.to_pascal_case(), i + 1], _meshes[SHADE_FOR[n]], at, true).visibility_range_begin = FULL_TREE
 				var shade := _model(trees, "%sShade%d" % [n.to_pascal_case(), i + 1], _meshes[SHADE_FOR[n]], at, false)
 				shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_solids(world)
@@ -156,23 +168,18 @@ func _make_world() -> void:
 	print("VILLAGE saved: %d meshes, %d nodes" % [_meshes.size(), world.find_children("*", "", true, false).size()])
 	world.free()
 
-## The inside of the player's house: its model and solid shapes.
-func _make_home() -> void:
-	var home := Node3D.new()
-	home.name = "VillageHomeModel"
-	_model(home, "Room", _meshes["home"], Transform3D(), false)
-	var body := StaticBody3D.new()
-	body.name = "SolidBody"
-	body.collision_layer = PhysicsLayers.WORLD
-	body.add_to_group(NAV_GROUP, true)
-	home.add_child(body)
-	_add_shapes(body, _meta.home_solids)
-	for node in home.find_children("*", "", true, false):
-		node.owner = home
-	var scene := PackedScene.new()
-	scene.pack(home)
-	ResourceSaver.save(scene, "res://scenes/village/VillageHomeModel.tscn")
-	home.free()
+## The house of the founder's own sheet, made by sheet_house/ (generate_sheet_house.gd):
+## the full model nearby, a light one far off, and that light one alone casts the shadow.
+func _sheet_house(parent: Node) -> void:
+	var h: Array = _meta.layout.houses.sheet
+	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(h[2]))), Vector3(float(h[0]), float(_meta.layout.sheet_z), -float(h[1])))
+	var near := _model(parent, "Sheet", load(ROOT + "meshes/sheet_near.res"), at, true)
+	near.visibility_range_end = SHEET_NEAR
+	var far := _model(parent, "SheetFar", load(ROOT + "meshes/sheet_far.res"), at, true)
+	far.visibility_range_begin = SHEET_NEAR
+	var shade := _model(parent, "SheetShade", load(ROOT + "meshes/sheet_far.res"), at, false)
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
 
 func _group(parent: Node, n: String) -> Node3D:
 	var g := Node3D.new()

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/water_pot.res" id="1_a4ljw"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1g841"]
+size = Vector3(0.56, 0.7, 0.56)
+
+[node name="WaterPot" type="Node3D" unique_id=2030101771]
+metadata/uses = "clay water pot with a damp cloth and a lid, 0.70 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=726941554]
+visibility_range_end = 60.0
+mesh = ExtResource("1_a4ljw")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1999874934]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=850059416]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("BoxShape3D_1g841")

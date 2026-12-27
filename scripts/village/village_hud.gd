@@ -18,7 +18,8 @@ const QUIET_IN_VILLAGE := ["TopArea/TopColumn/TopBar/PointsPill", "TopArea/TopCo
 	"TopArea/TopColumn/TopBar/MenuButtons/CollectionButton", "TopArea/TopColumn/TopBar/MenuButtons/DailyButton", "TopArea/TopColumn/TopBar/MenuButtons/MovementButton"]
 ## Sharpness steps (share of the screen's own resolution) and when to change.
 const SHARPNESS := [1.0, 0.85, 0.72, 0.6]
-const SLOW_FPS := 40.0
+## Slow is under two thirds of what was asked for.
+const SLOW := 0.667
 const WATCH_SECONDS := 4.0
 
 var prompts: VillagePrompts
@@ -27,6 +28,9 @@ var _hud: GameHUD
 var _view: Viewport
 var _rate: Label
 var _greeting: Label
+## The settings' own sharpness (1 is the screen's), and whether the watch may lower it.
+var sharpest := 1.0
+var watching := true
 var _greeted := false
 var _sharpness := 0
 var _slow_for := 0.0
@@ -53,7 +57,7 @@ func setup(hud: GameHUD, player: Player, view: Viewport) -> void:
 	_greeting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_greeting.modulate.a = 0.0
 	_rate = _label(30, Color(1, 1, 1, 0.85))
-	_rate.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_rate.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_rate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_rate.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_rate.offset_right = -260.0
@@ -101,12 +105,18 @@ func _process(delta: float) -> void:
 	_rate_wait -= delta
 	if _rate.visible and _rate_wait <= 0.0:
 		_rate_wait = 0.5
-		_rate.text = "%d fps · %d draws · %d%%" % [fps, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), int(SHARPNESS[_sharpness] * 100.0)]
-	_slow_for = _slow_for + delta if fps > 0.0 and fps < SLOW_FPS and Engine.get_process_frames() > 240 else 0.0
+		_rate.text = "%d fps · %d draws · %d%%" % [fps, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), int(_view.scaling_3d_scale * 100.0)]
+	_slow_for = _slow_for + delta if watching and fps > 0.0 and fps < SLOW * (Engine.max_fps if Engine.max_fps > 0 else 60) and Engine.get_process_frames() > 240 else 0.0
 	if _slow_for > WATCH_SECONDS and _sharpness < SHARPNESS.size() - 1 and OS.has_feature("mobile"):
 		_slow_for = 0.0
 		_sharpness += 1
-		_view.scaling_3d_scale = SHARPNESS[_sharpness]
+		sharpen()
+
+## Shows the picture as sharp as it may be now.
+func sharpen() -> void:
+	if not watching:
+		_sharpness = 0
+	_view.scaling_3d_scale = clampf(sharpest * SHARPNESS[_sharpness], 0.5, 1.0)
 
 ## Two rows in the game's own Options sheet, in its own style, made here so its
 ## scene stays as it is.

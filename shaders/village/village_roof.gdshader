@@ -33,6 +33,8 @@ void fragment() {
 	}
 	int id = clamp(v_id, 0, 10);
 	ALBEDO = v_paint(v_col, v_world, v_nrm, id) * mix(0.80, 1.0, v_ao);
+	// opened up, the rooms nobody was meant to see are an earthen shade, not black
+	ALBEDO = max(ALBEDO, vec3(0.115, 0.070, 0.045) * cut);
 	AO = v_ao;
 	ROUGHNESS = V_ROUGH[id];
 	SPECULAR = V_SPEC[id];

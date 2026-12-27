@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/cup_brass.res" id="1_iikth"]
+
+[node name="CupBrass" type="Node3D" unique_id=374917457]
+metadata/uses = "brass drinking cup, 0.14 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1067555141]
+visibility_range_end = 60.0
+mesh = ExtResource("1_iikth")

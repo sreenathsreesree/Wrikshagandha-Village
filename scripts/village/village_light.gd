@@ -44,6 +44,22 @@ const RAIN_GREY := Color(0.44, 0.47, 0.49)
 ## Outside this height the sun or moon casts no shadow (long smears at dusk).
 const SHADOW_MIN_HEIGHT := 0.05
 
+## What is left of the sky's light where the player is (1 in the open); set by
+## the area as they go indoors.
+var sky_share := 1.0:
+	set(value):
+		sky_share = value
+		_apply_ambient()
+
+## Whether anything casts a shadow (the settings).
+var shadows := true:
+	set(on):
+		shadows = on
+		if sun != null:
+			sun.shadow_enabled = on and _high_enough
+var _high_enough := true
+
+var _ambient := 1.0
 var _hour := -1.0
 var _rain := -1.0
 
@@ -70,7 +86,8 @@ func _paint(a: Array, b: Array, t: float, rain: float) -> void:
 		sun.look_at_from_position(Vector3.ZERO, -direction, Vector3.UP if absf(direction.y) < 0.98 else Vector3.FORWARD)
 		sun.light_color = (a[2] as Color).lerp(b[2], t)
 		sun.light_energy = energy
-		sun.shadow_enabled = direction.y > SHADOW_MIN_HEIGHT
+		_high_enough = direction.y > SHADOW_MIN_HEIGHT
+		sun.shadow_enabled = shadows and _high_enough
 	var high: Color = grey.call((a[4] as Color).lerp(b[4], t))
 	var low: Color = grey.call((a[6] as Color).lerp(b[6], t))
 	var env: Environment = world_environment.environment if world_environment != null else null
@@ -84,7 +101,8 @@ func _paint(a: Array, b: Array, t: float, rain: float) -> void:
 		sky.set_shader_parameter("glow_strength", lerpf(a[11], b[11], t) * (1.0 - rain))
 		sky.set_shader_parameter("stars", lerpf(a[13], b[13], t) * (1.0 - rain))
 		sky.set_shader_parameter("cloud_light", low.lerp(Color(1, 1, 1), 0.35) * clampf(high.get_luminance() * 2.4, 0.12, 1.0))
-		env.ambient_light_energy = lerpf(a[8], b[8], t) * lerpf(1.0, 0.85, rain)
+		_ambient = lerpf(a[8], b[8], t) * lerpf(1.0, 0.85, rain)
+		_apply_ambient()
 		env.fog_light_color = grey.call((a[9] as Color).lerp(b[9], t))
 		env.fog_density = clampf(HAZE * lerpf(a[10], b[10], t) * lerpf(1.0, 1.3, rain), 0.0, 0.94)
 	if water != null:
@@ -100,3 +118,7 @@ func _paint(a: Array, b: Array, t: float, rain: float) -> void:
 		var light := lamp as Light3D
 		if light != null:
 			light.light_energy = float(light.get_meta(&"full", 1.0)) * lit
+
+func _apply_ambient() -> void:
+	if world_environment != null and world_environment.environment != null:
+		world_environment.environment.ambient_light_energy = _ambient * sky_share

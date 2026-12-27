@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "keeper_evening_1"
+lines = PackedStringArray("In the evening they come one by one, and nobody has called them. The children first. The children always know.", "Sit on the edge there. I speak softly, and the wall carries it.")

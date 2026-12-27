@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "malli_tying"
+lines = PackedStringArray("Not yet. A garland that is hurried comes undone on the road.", "Sit. I will tell you something while my hands are busy.")

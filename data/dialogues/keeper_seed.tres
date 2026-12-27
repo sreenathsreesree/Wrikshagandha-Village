@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "keeper_seed"
+lines = PackedStringArray("You have a quiet hand. Hold it out. This is a small one. It does not know yet what it is.", "There is bare earth by the house among the fields. Put it in, and give it water once a day. Not twice.", "And do not pull at it to see if it is growing. I have tried. It does not help.")

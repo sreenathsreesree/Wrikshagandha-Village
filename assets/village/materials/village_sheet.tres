@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_sheet_house.gdshader" id="1_lenno"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/sheet_house_form.png" id="2_mge22"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/sheet_house_paint.png" id="3_5shwl"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_lenno")
+shader_parameter/paint = ExtResource("3_5shwl")
+shader_parameter/form = ExtResource("2_mge22")
+shader_parameter/reveal_radius = 1.4
+shader_parameter/reveal_height = 0.6
+shader_parameter/cut = 0.0
+shader_parameter/cut_height = 1.35

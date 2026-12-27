@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/door.res" id="1_30wjf"]
+
+[node name="Door" type="Node3D" unique_id=849394838]
+metadata/uses = "plank door in its frame, 0.78 x 1.78 m; its back against a wall"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1569336502]
+mesh = ExtResource("1_30wjf")

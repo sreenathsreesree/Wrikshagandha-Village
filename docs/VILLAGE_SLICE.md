@@ -8,7 +8,7 @@ This is a playable first version for the founder's review. Names, look and custo
 
 - `scenes/village/MainVillage.tscn` is the start scene. Its script `scripts/village/village_shell.gd` extends `scripts/main.gd`.
   `scenes/Main.tscn` still starts the Meadow alone (set `run/main_scene` back to it to return to the earlier game).
-- The village and the house are ordinary areas (`data/areas/village.tres`, `village_home.tres`), reached through AreaRouter.
+- The village is an ordinary area (`data/areas/village.tres`), reached through AreaRouter. The player's house is part of it.
 - No original scene or script was edited. The Meadow gets its way back to the village at run time (`MeadowGate.tscn`).
 - The village never touches points, items, money or the save. `user://village.cfg` keeps two comfort settings
   (which newcomer, frame rate shown).
@@ -22,8 +22,50 @@ This is a playable first version for the founder's review. Names, look and custo
 - **Walk and run**: one round button (`village_gait_button.gd`); `village_player.gd` extends the Player with the two speeds.
   The walk, run, idle and giving are original clips from `tools/art/village/gaits.gd`: a foot on the ground moves back at
   exactly the body's speed.
-- **People**: the man is after the founder's concept pictures (curls, beard, cream kurta, maroon shawl, brass pot) and is
-  now the first choice; the woman has jasmine, bangles and maroon trousers.
+- **People**: the woman has jasmine, bangles and maroon trousers.
+
+## The hero (2026-12-26, for the founder's review)
+
+- **The man is now the hero of the founder's character sheet** (`scenes/village/people/HeroModel.tscn`, built by
+  `tools/art/village/hero/`): ivory kurta, cream dhoti with red borders, terracotta shoulder cloth, sandals; 33,486
+  triangles, two 2048 paintings, lighter versions chosen by the engine. The first man's files are gone (they are in git).
+- **Walk, run and idle were made again** (`gaits.gd`), because the first ones looked like marching: shorter, lower steps,
+  hips and shoulders turning against each other, arms that lag, four strides to a loop with no two alike. The paces are
+  1.40 m/s and 3.60 m/s (they were 1.60 and 3.95).
+- **The shoulder cloth has six bones** (`cloth_f1..3`, `cloth_b1..3`). `gaits.drape()` works out how it falls and swings
+  when the clips are made, so the phone only plays it back.
+- **The pond seat turns the camera** to look over the sitter's shoulder (`over_the_shoulder` on VillageSeat); before,
+  the camera ended up inside the goshala.
+
+## Into the house without a break (2026-12-26, the founder's request)
+
+- The room (`scenes/village/VillageRoom.tscn`, `village_room.gd`) stands inside the house itself: real openings for the
+  door and four barred windows, rafters under the tiles. It replaced the separate `village_home` area, its black
+  surroundings and the "Go in" and "Go out" words. The double door opens for whoever comes near and shuts behind them.
+- Everything indoors follows one number, `VillageRoom.depth` (0 in the yard, 1 past the threshold). `VillageCamera` comes in
+  close with it (2.7 m, a wider lens), never leaves through a wall, and comes round when a wall is close behind;
+  while the view turns by itself, the thumb's direction keeps its meaning until it lets go. The sky's light, the outdoor
+  sounds and the rain follow the same number.
+- The solid opening of the door is a hand wider than it looks, so that the walkable mesh passes through it.
+
+## The square under the banyan (2026-12-26, the founder's request)
+
+- **One walk, no loading.** The village's own ground goes on north (`layout.py`: NORTH, OPENING). The old hedge stands open past
+  the well, and a lane of about twenty-five metres leads to the square. The road beyond it is barred for now.
+- **The banyan** (`square.py`, `banyan()`): fifteen stems grown into one, roots let down from the boughs and taken hold, a wide
+  crown, on a round stone platform with steps, two benches and a muggu. Threads round the trunk and marigold strings;
+  no shrine. The founder's picture of the great tree was the guide.
+- **Tatayya, the old man under it** (`VillageSage.tscn`, `village_sage.gd`, `data/npcs/sage.tres`): sits, breathes, looks at whoever
+  comes, lifts a hand to them once, speaks with his hands. Seven small conversations by the time of day. No task, no reward, no
+  claim about health. **Provisional**: he is not one of the Five Rishis (R-01 to R-07 are undecided); his name, look and words
+  are the founder's to change.
+- **Four different houses**: the tiled house of the founder's own sheet (`sheet_house/`); a white and indigo terrace house whose
+  outside stair can be climbed, with chillies drying on the roof; a potter's oval mud house under straw, with his wheel, kiln and
+  pots; a weaver's sky-blue tiled house with a loom and dyed yarn. They cannot be entered yet. A bullock cart stands behind the tree.
+- **They give way like the first houses** (`village_area.gd`, TURNED). On the stair and terrace the white house stays whole.
+- **During a talk with him the camera comes round** (`VillageCamera.look_past_to`), so he is not hidden behind the player.
+- **For the phone**: near trees, cows and small things are drawn light, or not at all, past a distance where nobody can tell.
+- Put right at the same time: Peddamma never heard a talk end, so she repeated her welcome all day.
 
 ## Rebuilding the art
 
@@ -34,7 +76,9 @@ walkable meshes. `build_cow.py` and `generate_cow.gd` do the same for the cow. T
 ## Origin of the assets
 
 Everything in `assets/village/` was made for this project by the scripts above: models, textures, people and sounds. No
-downloaded or third-party model, picture or recording is in it. The people move with the KinemIQ animation clips and
+downloaded or third-party model, picture or recording is in it, with one exception: the hero's bare body starts from the
+MakeHuman base mesh, shape targets, bone places and weights, released as CC0 (public domain) by the MakeHuman community
+(`makehumancommunity/mpfb2`, 30c159e; none of its program code is used). The sage's body starts from the same data (`sage/`). The people move with the KinemIQ animation clips and
 skeleton that were already in the repository (`assets/organic/character/`, supplied by the founder); the clips in
 `assets/village/people/*_animations.res` are adapted from them and carry whatever terms KinemIQ has.
 The older well and bench (`SM_VillageWell`, `SM_VillageBench`) are not used here; their origin is still unknown.

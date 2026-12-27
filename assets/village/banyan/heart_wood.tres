@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_heart_wood.gdshader" id="1_ogh1s"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_em414"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/village/banyan/bumps.png" id="3_bmdiu"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/village/banyan/stone.png" id="4_8sfac"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ogh1s")
+shader_parameter/brush = ExtResource("2_em414")
+shader_parameter/stack = ExtResource("4_8sfac")
+shader_parameter/bumps = ExtResource("3_bmdiu")
+shader_parameter/bump = 0.62
+shader_parameter/reveal_radius = null
+shader_parameter/reveal_height = null

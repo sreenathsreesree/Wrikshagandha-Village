@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_roof.gdshader" id="1_jkcfi"]
+[ext_resource type="Texture2D" path="res://assets/village/textures/brush.png" id="2_x35iq"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_jkcfi")
+shader_parameter/brush = ExtResource("2_x35iq")
+shader_parameter/reveal_radius = 1.2
+shader_parameter/reveal_height = 0.5
+shader_parameter/cut = 0.0
+shader_parameter/cut_height = 0.95

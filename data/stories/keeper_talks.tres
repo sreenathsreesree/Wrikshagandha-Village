@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="VillageStoryBook" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/village/village_story_book.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+teller = "The Banyan Keeper"
+stories = [{
+"id": "talk_seed",
+"title": "The bird and the fig",
+"thing": "feather",
+"lines": ["A bird ate a fig, and thought no more about it.", "The seed fell in a crack no bigger than a grain of rice. People simply walked past it.", "It did not hurry. For the first years it made only roots, and nobody saw.", "Then one summer a tired man looked up, and there was shade.", "He thanked the tree. He did not think of thanking the bird.", "I have sat under it a long time, and I still do not know whom to thank."],
+"keep": "Do one small thing today whose shade somebody else will sit in."
+}, {
+"id": "talk_brothers",
+"title": "Two brothers at noon",
+"thing": "rice_ear",
+"lines": ["Two brothers stopped speaking over a strip of land no wider than a bullock.", "One noon they both came here, because the sun does not care who is right.", "One sat on that side, and one on this. The tree gave them the same shade.", "Nobody told them anything. I was sweeping leaves. I swept very slowly.", "After some time one of them moved over a little.", "That was all. But the next day they ploughed the strip together, badly, and laughed at it."],
+"keep": "When you cannot agree, begin by sitting in the same shade."
+}, {
+"id": "talk_thread",
+"title": "The hanging root",
+"thing": "banyan_leaf",
+"lines": ["Do you see the roots that hang down from the branches?", "When a branch grows too long, it cannot carry itself. So it lets down a thread.", "Thin as a finger. It sways for years, and touches nothing.", "Then, one rainy season, it finds the ground. After that it is a pillar, and the branch can go on.", "People look at the branch and say, how strong.", "I look at the thread. It takes a long branch some sense to ask the ground for help."],
+"keep": "If something has grown too heavy for you, let down a thread. Ask one person, and ask them soon."
+}, {
+"id": "talk_broom",
+"title": "A smaller broom",
+"thing": "mango_leaf",
+"lines": ["Every morning I sweep these leaves. Every morning there are more.", "A boy once asked me when I would finish.", "Never, I hope, I said. What would I do with a tree that has stopped dropping leaves?", "He thought about that for some time. Then he went home, and came back with a smaller broom.", "It was a good morning. We did not finish."],
+"keep": "Some work is not for finishing. Do today's share, and be glad that it comes again."
+}, {
+"id": "talk_wind",
+"title": "The man with the large question",
+"thing": "stream_stone",
+"lines": ["A man came from far away with a question so large that he carried it in both hands.", "He asked it. I was about to answer, and then a wind came through the leaves.", "So we waited for the wind to finish. One should not interrupt.", "It took a while. When it was quiet he said, never mind, I have it now.", "I have been trying to be as wise as that wind ever since."],
+"keep": "Before you answer someone, wait one breath longer than is comfortable. Often that is the answer."
+}, {
+"id": "talk_season",
+"title": "The month of falling leaves",
+"thing": "banyan_leaf",
+"lines": ["I used to be sad in the month when the leaves come down.", "Then one year I noticed that it is also the month when one can see the sky from here.", "The sky had been there all the time. The leaves had been standing in front of it.", "I am still sad in that month, a little. One should be. They were good leaves.", "And then I look up."],
+"keep": "When something ends, look for what it was standing in front of."
+}, {
+"id": "talk_water",
+"title": "How to water a tree",
+"thing": "mango_leaf",
+"lines": ["A young woman planted a mango, and dug it up every week to see if it was growing.", "It was not growing. It was busy being dug up.", "I told her to give it water in the morning, and then to go and do something else all day.", "She found that very hard. The water was easy.", "She has mangoes now. She sends me two every summer, and one is always sour. She does not say which."],
+"keep": "Do your part each day, and then leave it alone. Growing does not like to be watched."
+}]

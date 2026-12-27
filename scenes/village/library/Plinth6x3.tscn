@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/plinth_6x3.res" id="1_bb33m"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_rf4b1"]
+size = Vector3(6.08, 0.6, 3.58)
+
+[node name="Plinth6x3" type="Node3D" unique_id=71745112]
+metadata/uses = "platform for a 6 x 3.5 m building"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=423218269]
+mesh = ExtResource("1_bb33m")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=892531149]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=147005026]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_rf4b1")

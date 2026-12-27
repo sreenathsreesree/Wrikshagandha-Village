@@ -1,0 +1,30 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://depvno3nfutnv"
+path.bptc="res://.godot/imported/stone.png-ac18c66d7d4e10676f22a14dcdffaa76.bptc.ctexarray"
+path.astc="res://.godot/imported/stone.png-ac18c66d7d4e10676f22a14dcdffaa76.astc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/village/banyan/stone.png"
+dest_files=["res://.godot/imported/stone.png-ac18c66d7d4e10676f22a14dcdffaa76.bptc.ctexarray", "res://.godot/imported/stone.png-ac18c66d7d4e10676f22a14dcdffaa76.astc.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=1
+slices/vertical=8

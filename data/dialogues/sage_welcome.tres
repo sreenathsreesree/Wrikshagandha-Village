@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sage_welcome"
+lines = PackedStringArray("Come, come. There is shade enough for everyone.", "The children call me Tatayya, so now the whole village does.", "Sit wherever you like. This tree has never asked anyone to hurry.")

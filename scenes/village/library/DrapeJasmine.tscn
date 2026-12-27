@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/drape_jasmine.res" id="1_mt77d"]
+
+[node name="DrapeJasmine" type="Node3D" unique_id=2115280634]
+metadata/uses = "jasmine loop laid over an edge"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=477473991]
+visibility_range_end = 60.0
+mesh = ExtResource("1_mt77d")

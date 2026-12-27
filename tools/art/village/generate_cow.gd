@@ -59,6 +59,7 @@ func _initialize() -> void:
 	top.add_child(skeleton)
 	var body := MeshInstance3D.new()
 	body.name = "Body"
+	body.visibility_range_end = 44.0       # not seen from the village square
 	body.mesh = mesh
 	body.skin = skin
 	body.skeleton = NodePath("..")

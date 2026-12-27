@@ -1,0 +1,326 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/village/library/Plinth6x3.tscn" id="1_2en2e"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Steps3.tscn" id="2_1qi8s"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Steps3Narrow.tscn" id="3_hugce"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/StoolLow.tscn" id="4_x7ryv"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/PotStand.tscn" id="5_bni5f"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Wall5m8.tscn" id="6_dktbp"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Wall2m3.tscn" id="7_icwcp"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Door.tscn" id="8_0gno8"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Shutter.tscn" id="9_jbwck"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/PostCarved.tscn" id="10_i1hbc"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Beam6m6.tscn" id="11_86cq7"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/JoistEnds.tscn" id="12_u4awl"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/RoofTiled7x5.tscn" id="13_tglgm"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/GableFrame.tscn" id="14_3n3id"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/LedgeStone.tscn" id="15_earbw"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Counter.tscn" id="16_fwd5b"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/Shelves.tscn" id="17_lkujc"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/MatWoven.tscn" id="18_820a8"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/BasketRose.tscn" id="19_qjk06"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/BasketMarigold.tscn" id="20_hk5qo"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/BasketJasmine.tscn" id="21_6qlni"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/BasketLotus.tscn" id="22_g824v"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/LeafBanana.tscn" id="23_kdg3r"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/LotusOpen.tscn" id="24_qamhr"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/DrapeJasmine.tscn" id="25_ltshs"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/DrapeMarigold.tscn" id="26_qr4s0"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/BowlBrass.tscn" id="27_ofjup"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/BowlClay.tscn" id="28_rug62"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/LeafSpray.tscn" id="29_6l5y4"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/GarlandMixed.tscn" id="30_s35pj"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/GarlandJasmine.tscn" id="31_qmgxm"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/GarlandMarigold.tscn" id="32_6hf1c"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/ToranMango.tscn" id="33_pk0by"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/LampHanging.tscn" id="34_mesjp"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/WaterPot.tscn" id="35_pr4x1"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/JasmineClimber.tscn" id="36_eecot"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/PlantHibiscus.tscn" id="37_5t0wf"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/PlantLeafy.tscn" id="38_kx3sy"]
+[ext_resource type="PackedScene" path="res://scenes/village/library/GrassFoot.tscn" id="39_hgp81"]
+
+[node name="FlowerShopParts" type="Node3D" unique_id=468419919]
+
+[node name="Plinth6x3" type="Node3D" parent="." unique_id=71745112 instance=ExtResource("1_2en2e")]
+metadata/uses = "platform for a 6 x 3.5 m building"
+
+[node name="Steps3" type="Node3D" parent="." unique_id=398559481 instance=ExtResource("2_1qi8s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0, 1.75)
+metadata/uses = "three steps up to 0.6 m, 2.3 m wide; their back edge at z = 0"
+
+[node name="Steps3Narrow" type="Node3D" parent="." unique_id=530740969 instance=ExtResource("3_hugce")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.85, 0, -1.75)
+metadata/uses = "three narrow steps up to 0.6 m, 1.2 m wide, for a back door; their back edge at z = 0"
+
+[node name="StoolLow" type="Node3D" parent="." unique_id=1306997060 instance=ExtResource("4_x7ryv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.6, -0.06)
+metadata/uses = "low wooden stool, seat at 0.36 m"
+
+[node name="PotStand" type="Node3D" parent="." unique_id=1533986228 instance=ExtResource("5_bni5f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.31, 0, -0.35)
+metadata/uses = "stone stand for water pots, 2.3 m along z"
+
+[node name="Wall5m8" type="Node3D" parent="." unique_id=1150937193 instance=ExtResource("6_dktbp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -1.62)
+metadata/uses = "mud wall, 5.8 m"
+
+[node name="Wall2m3" type="Node3D" parent="." unique_id=210511893 instance=ExtResource("7_icwcp")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.86, 0.6, -0.55)
+metadata/uses = "mud wall, 2.3 m"
+
+[node name="Wall2m4" type="Node3D" parent="." unique_id=1899519899 instance=ExtResource("7_icwcp")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.86, 0.6, -0.55)
+metadata/uses = "mud wall, 2.3 m"
+
+[node name="Door" type="Node3D" parent="." unique_id=849394838 instance=ExtResource("8_0gno8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 0.6, -1.54)
+metadata/uses = "plank door in its frame, 0.78 x 1.78 m; its back against a wall"
+
+[node name="Door2" type="Node3D" parent="." unique_id=1146884897 instance=ExtResource("8_0gno8")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -0.85, 0.6, -1.7)
+metadata/uses = "plank door in its frame, 0.78 x 1.78 m; its back against a wall"
+
+[node name="Shutter" type="Node3D" parent="." unique_id=723075887 instance=ExtResource("9_jbwck")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.42, -1.54)
+metadata/uses = "closed wooden shutter, 0.62 x 0.86 m, for any wall"
+
+[node name="PostCarved" type="Node3D" parent="." unique_id=529958185 instance=ExtResource("10_i1hbc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.6, 1.52)
+metadata/uses = "carved timber post, 2.06 m"
+
+[node name="PostCarved2" type="Node3D" parent="." unique_id=1520081490 instance=ExtResource("10_i1hbc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.56, 0.6, 1.52)
+metadata/uses = "carved timber post, 2.06 m"
+
+[node name="PostCarved3" type="Node3D" parent="." unique_id=1762359101 instance=ExtResource("10_i1hbc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.6, 1.52)
+metadata/uses = "carved timber post, 2.06 m"
+
+[node name="Beam6m6" type="Node3D" parent="." unique_id=340407431 instance=ExtResource("11_86cq7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, 1.52)
+metadata/uses = "timber beam, 6.6 m along x"
+
+[node name="Beam6m7" type="Node3D" parent="." unique_id=283178737 instance=ExtResource("11_86cq7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, -1.62)
+metadata/uses = "timber beam, 6.6 m along x"
+
+[node name="JoistEnds" type="Node3D" parent="." unique_id=729832867 instance=ExtResource("12_u4awl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.62, 1.86)
+metadata/uses = "row of joist ends under an eave, 6.4 m"
+
+[node name="JoistEnds2" type="Node3D" parent="." unique_id=1264804603 instance=ExtResource("12_u4awl")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 2.62, -1.95)
+metadata/uses = "row of joist ends under an eave, 6.4 m"
+
+[node name="RoofTiled7x5" type="Node3D" parent="." unique_id=1606387395 instance=ExtResource("13_tglgm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+metadata/uses = "tiled roof for a 6 x 3.5 m building, 7.2 x 4.84 m: one flat face to a slope, tiles only painted; stands at eave height"
+
+[node name="GableFrame" type="Node3D" parent="." unique_id=1072141074 instance=ExtResource("14_3n3id")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.36, 2.7, 0)
+metadata/uses = "open timber gable: tie beam, king post, struts, rafters; stands in the x-y plane, 4.8 m wide"
+
+[node name="GableFrame2" type="Node3D" parent="." unique_id=703379378 instance=ExtResource("14_3n3id")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -3.36, 2.7, 0)
+metadata/uses = "open timber gable: tie beam, king post, struts, rafters; stands in the x-y plane, 4.8 m wide"
+
+[node name="LedgeStone" type="Node3D" parent="." unique_id=86111122 instance=ExtResource("15_earbw")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2.53, 0.6, -0.5)
+metadata/uses = "stone ledge to sit on, 1.9 m along x, seat at 0.435 m"
+
+[node name="Counter" type="Node3D" parent="." unique_id=23638998 instance=ExtResource("16_fwd5b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.6, -0.62)
+metadata/uses = "low wooden counter, 1.7 x 0.6 m"
+
+[node name="Shelves" type="Node3D" parent="." unique_id=1057740198 instance=ExtResource("17_lkujc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.52, -1.54)
+metadata/uses = "two shelves on brackets, 1.55 m, for any wall"
+
+[node name="MatWoven" type="Node3D" parent="." unique_id=1131487485 instance=ExtResource("18_820a8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.6, 0.62)
+metadata/uses = "woven mat, 1.7 x 1.1 m"
+
+[node name="BasketRose" type="Node3D" parent="." unique_id=1625735283 instance=ExtResource("19_qjk06")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.74, 0.6, 0.52)
+metadata/uses = "small cane basket of roses, 0.48 m"
+
+[node name="BasketMarigold" type="Node3D" parent="." unique_id=209388639 instance=ExtResource("20_hk5qo")]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, 1.24, 0.6, 0.12)
+metadata/uses = "cane basket of marigolds, 0.72 m"
+
+[node name="BasketJasmine" type="Node3D" parent="." unique_id=538872308 instance=ExtResource("21_6qlni")]
+transform = Transform3D(0.9848077, 0, 0.17364818, 0, 1, 0, -0.17364818, 0, 0.9848077, 1.62, 0.6, 0.8)
+metadata/uses = "cane basket of jasmine, 0.6 m"
+
+[node name="BasketLotus" type="Node3D" parent="." unique_id=150448869 instance=ExtResource("22_g824v")]
+transform = Transform3D(0.64278764, 0, 0.76604444, 0, 1, 0, -0.76604444, 0, 0.64278764, 2.32, 0.6, 0.55)
+metadata/uses = "cane basket of lotus, 0.74 m"
+
+[node name="LeafBanana" type="Node3D" parent="." unique_id=1252751225 instance=ExtResource("23_kdg3r")]
+transform = Transform3D(0.95105654, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.95105654, 1, 0.612, 0.96)
+metadata/uses = "banana leaf laid flat, 0.8 m"
+
+[node name="LotusOpen" type="Node3D" parent="." unique_id=299852765 instance=ExtResource("24_qamhr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.62, 1)
+metadata/uses = "open lotus, 0.3 m"
+
+[node name="LotusOpen2" type="Node3D" parent="." unique_id=346597046 instance=ExtResource("24_qamhr")]
+transform = Transform3D(0.65254164, 0, 0.30428517, 0, 0.72, 0, -0.30428517, 0, 0.65254164, 1.19, 0.62, 0.92)
+metadata/uses = "open lotus, 0.3 m"
+
+[node name="LotusOpen3" type="Node3D" parent="." unique_id=590398869 instance=ExtResource("24_qamhr")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 1.98, 0.6, 1.18)
+metadata/uses = "open lotus, 0.3 m"
+
+[node name="DrapeJasmine" type="Node3D" parent="." unique_id=2115280634 instance=ExtResource("25_ltshs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, 1.255, -0.33)
+metadata/uses = "jasmine loop laid over an edge"
+
+[node name="DrapeJasmine2" type="Node3D" parent="." unique_id=183487490 instance=ExtResource("25_ltshs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 1.255, -0.33)
+metadata/uses = "jasmine loop laid over an edge"
+
+[node name="DrapeJasmine3" type="Node3D" parent="." unique_id=254706528 instance=ExtResource("25_ltshs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.12, 1.255, -0.33)
+metadata/uses = "jasmine loop laid over an edge"
+
+[node name="DrapeMarigold" type="Node3D" parent="." unique_id=276436206 instance=ExtResource("26_qr4s0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.255, -0.33)
+metadata/uses = "marigold loop laid over an edge"
+
+[node name="BowlBrass" type="Node3D" parent="." unique_id=1062261858 instance=ExtResource("27_ofjup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, 1.25, -0.52)
+metadata/uses = "brass bowl, 0.2 m"
+
+[node name="LotusOpen4" type="Node3D" parent="." unique_id=1486394580 instance=ExtResource("24_qamhr")]
+transform = Transform3D(0.6, 0, 0, 0, 0.6, 0, 0, 0, 0.6, 1.05, 1.25, -0.62)
+metadata/uses = "open lotus, 0.3 m"
+
+[node name="BowlClay" type="Node3D" parent="." unique_id=103261678 instance=ExtResource("28_rug62")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 2.062, -1.4)
+metadata/uses = "clay bowl, 0.24 m"
+
+[node name="BowlClay2" type="Node3D" parent="." unique_id=106930534 instance=ExtResource("28_rug62")]
+transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 0.22, 2.062, -1.4)
+metadata/uses = "clay bowl, 0.24 m"
+
+[node name="BowlClay3" type="Node3D" parent="." unique_id=890424935 instance=ExtResource("28_rug62")]
+transform = Transform3D(0.19969545, 0, 1.1325289, 0, 1.15, 0, -1.1325289, 0, 0.19969545, 0.58, 2.062, -1.4)
+metadata/uses = "clay bowl, 0.24 m"
+
+[node name="BowlBrass2" type="Node3D" parent="." unique_id=1882453853 instance=ExtResource("27_ofjup")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0.98, 2.062, -1.4)
+metadata/uses = "brass bowl, 0.2 m"
+
+[node name="BowlBrass3" type="Node3D" parent="." unique_id=564453784 instance=ExtResource("27_ofjup")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, -0.02, 1.642, -1.4)
+metadata/uses = "brass bowl, 0.2 m"
+
+[node name="LeafSpray" type="Node3D" parent="." unique_id=1451375103 instance=ExtResource("29_6l5y4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.642, -1.4)
+metadata/uses = "spray of leaves, 0.3 m"
+
+[node name="BowlBrass4" type="Node3D" parent="." unique_id=880536372 instance=ExtResource("27_ofjup")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0.82, 1.642, -1.4)
+metadata/uses = "brass bowl, 0.2 m"
+
+[node name="GarlandMixed" type="Node3D" parent="." unique_id=1160650527 instance=ExtResource("30_s35pj")]
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, -2.5, 2.66, 1.5)
+metadata/uses = "hanging garland of jasmine and red roses, 0.9 m"
+
+[node name="GarlandJasmine" type="Node3D" parent="." unique_id=264929296 instance=ExtResource("31_qmgxm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.28, 2.66, 1.58)
+metadata/uses = "hanging jasmine garland, 0.9 m"
+
+[node name="GarlandJasmine2" type="Node3D" parent="." unique_id=1402362024 instance=ExtResource("31_qmgxm")]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -2.1, 2.66, 1.58)
+metadata/uses = "hanging jasmine garland, 0.9 m"
+
+[node name="GarlandMarigold" type="Node3D" parent="." unique_id=1994554310 instance=ExtResource("32_6hf1c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.86, 2.66, 1.58)
+metadata/uses = "hanging marigold garland, doubled, 0.9 m"
+
+[node name="ToranMango" type="Node3D" parent="." unique_id=11905393 instance=ExtResource("33_pk0by")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 2.7, 1.625)
+metadata/uses = "mango leaves on a cord, 2.1 m, hangs from y = 0"
+
+[node name="LampHanging" type="Node3D" parent="." unique_id=1103801117 instance=ExtResource("34_mesjp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.18, 2.66, 1.5)
+metadata/uses = "hanging brass oil lamp, 0.62 m, hangs from y = 0"
+
+[node name="GarlandJasmine3" type="Node3D" parent="." unique_id=1395140668 instance=ExtResource("31_qmgxm")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 2.66, 1.58)
+metadata/uses = "hanging jasmine garland, 0.9 m"
+
+[node name="GarlandJasmine4" type="Node3D" parent="." unique_id=1914076888 instance=ExtResource("31_qmgxm")]
+transform = Transform3D(0.64278764, 0, 0.76604444, 0, 1, 0, -0.76604444, 0, 0.64278764, 1.75, 2.66, 1.58)
+metadata/uses = "hanging jasmine garland, 0.9 m"
+
+[node name="GarlandMarigold2" type="Node3D" parent="." unique_id=1705947907 instance=ExtResource("32_6hf1c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.06, 2.66, 1.58)
+metadata/uses = "hanging marigold garland, doubled, 0.9 m"
+
+[node name="GarlandMixed2" type="Node3D" parent="." unique_id=1182032935 instance=ExtResource("30_s35pj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.38, 2.66, 1.58)
+metadata/uses = "hanging garland of jasmine and red roses, 0.9 m"
+
+[node name="WaterPot" type="Node3D" parent="." unique_id=2030101771 instance=ExtResource("35_pr4x1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.29, 0.72, 0.3)
+metadata/uses = "clay water pot with a damp cloth and a lid, 0.70 m"
+
+[node name="WaterPot2" type="Node3D" parent="." unique_id=1673594827 instance=ExtResource("35_pr4x1")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 3.29, 0.72, -0.38)
+metadata/uses = "clay water pot with a damp cloth and a lid, 0.70 m"
+
+[node name="WaterPot3" type="Node3D" parent="." unique_id=765698067 instance=ExtResource("35_pr4x1")]
+transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 3.29, 0.72, -1.06)
+metadata/uses = "clay water pot with a damp cloth and a lid, 0.70 m"
+
+[node name="JasmineClimber" type="Node3D" parent="." unique_id=2115102379 instance=ExtResource("36_eecot")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.6, 1.56)
+metadata/uses = "jasmine climbing a 2 m post and along the beam to the right"
+
+[node name="PlantHibiscus" type="Node3D" parent="." unique_id=1526013140 instance=ExtResource("37_5t0wf")]
+transform = Transform3D(1.12, 0, 0, 0, 1.12, 0, 0, 0, 1.12, -3.05, 0, 2.18)
+metadata/uses = "hibiscus in a clay pot, 0.9 m"
+
+[node name="PlantLeafy" type="Node3D" parent="." unique_id=1748264489 instance=ExtResource("38_kx3sy")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, -2.38, 0, 2.2)
+metadata/uses = "leafy plant in a clay pot, 0.8 m"
+
+[node name="PlantLeafy2" type="Node3D" parent="." unique_id=1335612400 instance=ExtResource("38_kx3sy")]
+transform = Transform3D(0.32491913, 0, 0.892708, 0, 0.95, 0, -0.892708, 0, 0.32491913, 1.72, 0, 2.14)
+metadata/uses = "leafy plant in a clay pot, 0.8 m"
+
+[node name="PlantHibiscus2" type="Node3D" parent="." unique_id=1652013484 instance=ExtResource("37_5t0wf")]
+transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, 2.42, 0, 2.16)
+metadata/uses = "hibiscus in a clay pot, 0.9 m"
+
+[node name="PlantHibiscus3" type="Node3D" parent="." unique_id=1715737666 instance=ExtResource("37_5t0wf")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.34, 0, -1.2)
+metadata/uses = "hibiscus in a clay pot, 0.9 m"
+
+[node name="GrassFoot" type="Node3D" parent="." unique_id=1837569519 instance=ExtResource("39_hgp81")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 1.86)
+metadata/uses = "grass at the foot of a wall, 1.6 m"
+
+[node name="GrassFoot2" type="Node3D" parent="." unique_id=864492639 instance=ExtResource("39_hgp81")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 1.86)
+metadata/uses = "grass at the foot of a wall, 1.6 m"
+
+[node name="GrassFoot3" type="Node3D" parent="." unique_id=1107056812 instance=ExtResource("39_hgp81")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.66, 0, -0.4)
+metadata/uses = "grass at the foot of a wall, 1.6 m"
+
+[node name="GrassFoot4" type="Node3D" parent="." unique_id=1275083943 instance=ExtResource("39_hgp81")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -3.06, 0, 0.3)
+metadata/uses = "grass at the foot of a wall, 1.6 m"
+
+[node name="GrassFoot5" type="Node3D" parent="." unique_id=1215364754 instance=ExtResource("39_hgp81")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.35, 0, -1.8)
+metadata/uses = "grass at the foot of a wall, 1.6 m"
+
+[node name="GrassFoot6" type="Node3D" parent="." unique_id=1565854968 instance=ExtResource("39_hgp81")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.4, 0, -1.8)
+metadata/uses = "grass at the foot of a wall, 1.6 m"

@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/village/library/wall_2m3.res" id="1_1rf4j"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c2ca3"]
+size = Vector3(2.3, 2.32, 0.16)
+
+[node name="Wall2m3" type="Node3D" unique_id=210511893]
+metadata/uses = "mud wall, 2.3 m"
+
+[node name="Shape" type="MeshInstance3D" parent="." unique_id=1453238136]
+mesh = ExtResource("1_1rf4j")
+
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1004797214]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Solid" unique_id=2081177239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.16, 0)
+shape = SubResource("BoxShape3D_c2ca3")

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "keeper_welcome"
+lines = PackedStringArray("Ah. You walk as if the ground might wake. Good. Most people wake it.", "They call me the Banyan Keeper. The tree has never called me anything.", "Sit anywhere you like. A tree does not ask who rests beneath it. It simply gives shade.", "If you stay sitting, I may tell you something. If you would rather be quiet, that is also something.")

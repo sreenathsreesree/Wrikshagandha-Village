@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/npc/dialogue_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "malli_morning_1"
+lines = PackedStringArray("Jasmine opens in the dark. If you come before the sun, the whole road smells of it.", "People think I sell flowers. Mostly I sell the smell of early morning.")

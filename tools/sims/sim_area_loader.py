@@ -309,7 +309,7 @@ KEEP = {}
 for f in sorted(os.listdir(os.path.join(REPO, "data", "areas"))):
     t = _src("data", "areas", f)
     KEEP[re.search(r'^id = "([^"]+)"', t, re.M).group(1)] = "keep_alive_when_left = true" in t
-assert KEEP == {"home": False, "meadow": True, "village": True, "village_home": True}, KEEP  # the last two: the village slice (D-73)
+assert KEEP == {"home": False, "meadow": True, "village": True}, KEEP  # the last: the village slice (D-73)
 TRAVEL = _body(ROUTER, "travel")
 assert TRAVEL.find("if _travelling:") < TRAVEL.find("_travelling = true") < TRAVEL.find("travel_requested.emit")
 assert "_travelling = false" in _body(ROUTER, "notify_arrived") and "AreaRouter.is_travelling()" in _body(DOOR, "_get_interaction_verbs")
