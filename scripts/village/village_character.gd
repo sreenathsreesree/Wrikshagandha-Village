@@ -47,6 +47,7 @@ var _body_scale := 1.0
 var _bundle: MeshInstance3D
 var _hold := 0.0
 var _giving := false
+var _lamp := false
 var _shade := 0.0
 var _carried := 0.0
 ## What is in the arms: the grass, or a garland held open in both hands.
@@ -61,17 +62,25 @@ func _ready() -> void:
 		player.grass_changed.connect(_on_grass_changed)
 		player.gave.connect(_on_gave)
 		player.strokes.connect(func() -> void: _playback.travel("pet"))
+		player.acted.connect(func(act: StringName) -> void: _playback.travel(act))
 		player.garland_changed.connect(_on_garland_changed)
+		player.lamp_changed.connect(_on_lamp_changed)
+		player.posed.connect(_on_posed)
 		player.animation_state_changed.connect(_on_sat_or_stood)
 		_on_garland_changed(player.garland)
 
-## The three seated states play the clips for a seat, or those for the ground.
+## The three seated states play the clips for a seat, or those for the ground, or
+## those that belong to a way of being of its own (kneeling, standing in a field).
+const WAYS := {"draw": ["kneel_down", "draw", "kneel_up"], "wade": ["wade_in", "wade", "wade_in"], "serve_wait": ["serve_in", "serve_wait", "serve_in"], "fly": ["fly_in", "fly", "fly_in"], "dance": ["dance_in", "dance", "dance_in"], "hide": ["hide_in", "hide", "hide_in"]}
+
 func _choose_how_to_sit(ground: bool, clip: String) -> void:
 	var machine := _tree.tree_root as AnimationNodeStateMachine if _tree != null else null
 	if machine == null:
 		return
-	for pair: Array in [["sit_down", "ground_down"], ["sitting", "ground"], ["stand_up", "ground_up"]]:
-		(machine.get_node(pair[0]) as AnimationNodeAnimation).animation = clip if pair[0] == "sitting" and clip != "" else pair[1] if ground else pair[0]
+	var three: Array = WAYS.get(clip, ["ground_down" if ground else "sit_down", clip if clip != "" else "ground" if ground else "sitting", "ground_up" if ground else "stand_up"])
+	var states := ["sit_down", "sitting", "stand_up"]
+	for i in 3:
+		(machine.get_node(states[i]) as AnimationNodeAnimation).animation = three[i]
 
 ## The game's own tree, with the arms free to hold something while the rest
 ## walks, and one clip more: giving.
@@ -100,7 +109,50 @@ func _build_tree() -> AnimationNodeStateMachine:
 	machine.add_node("pet", pet)
 	machine.add_transition("move", "pet", _transition(0.2, false))
 	machine.add_transition("pet", "move", _transition(0.3, true))
+	# things done once, standing or in the middle of something
+	for act: String in ["offer", "greet", "cheer"]:
+		_add_act(machine, act, "move")
+	_add_act(machine, "plant", "sitting")
+	# bending down with something to give, as long as one gives, and up
+	for clip: String in ["serve_down", "serve", "serve_up"]:
+		var bends := AnimationNodeAnimation.new()
+		bends.animation = clip
+		machine.add_node(clip, bends)
+		machine.add_transition(clip, "stand_up", _transition(0.2, false))
+	machine.add_transition("sitting", "serve_down", _transition(0.12, false))
+	machine.add_transition("serve_down", "serve", _transition(0.10, true))
+	machine.add_transition("serve", "serve_up", _transition(0.10, false))
+	machine.add_transition("serve_down", "serve_up", _transition(0.15, false))
+	machine.add_transition("serve_up", "sitting", _transition(0.12, true))
+	# a way of standing one stays in
+	var stays := AnimationNodeAnimation.new()
+	stays.animation = "count"
+	machine.add_node("stays", stays)
+	machine.add_transition("move", "stays", _transition(0.3, false))
+	machine.add_transition("stays", "move", _transition(0.3, false))
 	return machine
+
+func _add_act(machine: AnimationNodeStateMachine, act: String, from: String) -> void:
+	var node := AnimationNodeAnimation.new()
+	node.animation = act
+	machine.add_node(act, node)
+	machine.add_transition(from, act, _transition(0.15, false))
+	machine.add_transition(act, from, _transition(0.22, true))
+	if from == "sitting":                                # stood up in the middle of it
+		machine.add_transition(act, "stand_up", _transition(0.2, false))
+
+func _on_posed(clip: StringName) -> void:
+	if clip == &"":
+		_playback.travel("move")
+		return
+	((_tree.tree_root as AnimationNodeStateMachine).get_node("stays") as AnimationNodeAnimation).animation = clip
+	_playback.travel("stays")
+
+## Both palms under a small lamp while the legs do as they like.
+func _on_lamp_changed(holding: bool) -> void:
+	_lamp = holding
+	var move := (_tree.tree_root as AnimationNodeStateMachine).get_node("move") as AnimationNodeBlendTree
+	(move.get_node("carry") as AnimationNodeAnimation).animation = "lamp" if holding else "carry"
 
 func _on_garland_changed(shape: Mesh) -> void:
 	if shape == null and _armful == GRASS:
@@ -194,7 +246,7 @@ func _physics_process(delta: float) -> void:
 	_tree.set("parameters/move/jog_rate/scale", clampf(speed / RUN_STRIDE_SPEED, STRIDE_LIMITS.x, STRIDE_LIMITS.y))
 	if _giving and speed > MOVING_FULL_AT:
 		_playback.travel("move")
-	var holding := _bundle.visible and not _giving
+	var holding := _bundle.visible and not _giving or _lamp
 	_hold = move_toward(_hold, 1.0 if holding else 0.0, delta * 4.0)
 	_tree.set("parameters/move/hold/blend_amount", _hold)
 

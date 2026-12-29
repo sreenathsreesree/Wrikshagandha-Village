@@ -1,0 +1,59 @@
+[call] Sit here, sit here! [wonder] He is going to tell one!
+[wonder] Everyone is going to the water! [call] Come on!
+[tender] Put yours next to mine. [amused] Then they will not be lonely.
+[wonder] One more! [call] On the other side! [wonder] Who put that one?
+[low] Somebody does.
+[call] Come and eat! [wonder] Everybody is under the great tree!
+[call] When you are finished we play! [amused] You have to look for us!
+[wonder] Will you play with us? [call] You count to ten, and we hide!
+[call] Close your eyes! No looking! [amused] No looking with one eye!
+[call] Cold! [amused] You are very cold!
+[wonder] Warm! [call] You are very warm!
+[call] You looked with one eye! [amused] I saw it!
+[call] We won! We won! [amused] You walked past me two times!
+[call] Again tomorrow! [amused] I know a better place now. I will not tell you.
+[wonder] Look! It is yours, from this morning! [call] I made it bigger. Much bigger.
+[call] It is getting dark! Come to the tree, [wonder] they are all waiting for the first lamp!
+[call] There is a place next to me! Come in, [amused] nobody counts the steps!
+[call] I can run to the lake and back before you count to a hundred!
+[wonder] The dog likes you. [amused] He told me.
+[call] I am here! I was not doing anything!
+[amused] Quickly? I only know quickly. And I know a short way! Catch me!
+[amused] Nobody ever keeps up with me. Do not tell the boy.
+[call] Keeper! Keeper! Look what has come!
+[wonder] What is it? Why does nobody say anything?
+[low] And then?
+[call] Then we do it again! Lamp Night! All of us!
+[sad] But why do they all go?
+[low] Ask Malli first! She cries when she thinks that nobody looks.
+[amused] There you are! Mother asks where you sleep tonight. I said: nowhere. She said that is no place.
+[call] There is a house in the rice. Nobody lives in it. Come, I show you!
+[amused] Here! The bed stands outside. That is better. You can count the stars until you lose.
+[call] Tomorrow I show you who else says no!
+[call] Mind the cow! She does not mind you!
+[call] This is still the short way!
+[call] Later, Mother! It is important!
+[call] Nowhere! Somewhere! We do not know yet!
+[call] Granny's sister lived there. She went over the water to marry. On a boat full of flowers!
+[tender] Granny never talks about it. So I talk about it.
+[tender] I was so small on the last Lamp Night. I remember something warm. And lights. Many.
+[tender] Mother says a house gets sad when nobody snores in it. Do you snore?
+[call] Here! Over here!
+[call] Granny is faster, and she is sitting down!
+[call] You run like a cow cart!
+[call] Are you coming? The frogs are faster!
+[call] Mother! Can I make one too? And one at Granny's door? And at everybody's?
+[amused] If you find all three of us, we tell you a secret. A real one!
+[low] So we made a lamp. Alone. Out of a leaf. It sank.
+[call] We want to carry one. All three of us. And they cannot say no to three!
+[plain] boy
+[low] And if nobody answers?
+[call] Wake up! It is today! It is today!
+[amused] The moon is not up yet, but everybody else is!
+[low] Nobody says anything.
+[call] There! There! There!
+[call] What is it? What is it? Did they answer?
+[wonder] They found it! They found it! Then they know where we are!
+[wonder] That is ours! That is our thread! They have touched it!
+[call] Next time we send two!
+[wonder] Look! It is yours, the one from our door! I made it bigger. Much bigger.

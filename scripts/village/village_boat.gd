@@ -41,6 +41,7 @@ const RING_LASTS := 2.6
 const CHARACTER := ^"Visual/Character"
 
 signal set_off
+signal came_round
 
 var doing := Doing.TIED
 var _player: VillagePlayer
@@ -166,6 +167,7 @@ func _glide(delta: float) -> void:
 		_speed = 0.0
 		doing = Doing.RESTS
 		_wait = RESTS_FOR
+		came_round.emit()
 	var at := _curve.sample_baked(_along, true)
 	var ahead := _curve.sample_baked(minf(_along + 0.8, _curve.get_baked_length()), true) - _curve.sample_baked(maxf(_along - 0.4, 0.0), true)
 	var course := atan2(-ahead.x, -ahead.z)

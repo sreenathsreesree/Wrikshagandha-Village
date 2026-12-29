@@ -6,7 +6,7 @@ class_name BlockoutTalk
 
 func _get_interaction_verbs() -> Array[Verb]:
 	var host := get_parent() as BlockoutHost
-	if host != null and not host.has_something_to_say():
+	if VillageStory.on or host != null and not host.has_something_to_say():
 		return [] as Array[Verb]
 	return super()
 

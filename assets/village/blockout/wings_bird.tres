@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/village/village_wings.gdshader" id="1_w1hmc"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_w1hmc")
+shader_parameter/reach = 0.4
+shader_parameter/beats = 5.2
+shader_parameter/lifts = 0.75

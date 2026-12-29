@@ -8,6 +8,8 @@ class_name VillagePottery
 ## stands before one's own house (VillagePotShelf).
 
 signal made
+## Taken off the wheel as it is, wet (VillageStory).
+signal taken_wet
 
 enum Step { AWAY, COMES, SHAPES, PAINTS, FIRES, DONE }
 
@@ -24,6 +26,9 @@ var player: VillagePlayer
 var hud: GameHUD
 var _step := Step.AWAY
 var _pot := {}
+var wet := {}
+## No fire today: it leaves the wheel wet.
+var kiln_is_cold := false
 var _owed := 0.0
 var _taller := 0.0
 var _at := 0.5
@@ -143,7 +148,7 @@ func _go_to(next: int) -> void:
 		Step.PAINTS:
 			for i in VillagePot.PATTERNS.size():
 				_button(VillagePot.PATTERN_NAMES[i], _paint_it.bind(VillagePot.PATTERNS[i]), VillagePot.PATTERNS[i] == _pot.pattern)
-			_button("Into the kiln", _fire)
+			_button("Take it off the wheel" if kiln_is_cold else "Into the kiln", _take_it if kiln_is_cold else _fire)
 		Step.DONE:
 			_button("Make another", _another, true)
 			_button("Get up", player.stand)
@@ -173,6 +178,11 @@ func _paint_it(pattern: String) -> void:
 	_pot.pattern = pattern
 	_show()
 	_go_to(Step.PAINTS)
+
+func _take_it() -> void:
+	wet = _pot.duplicate(true)
+	taken_wet.emit()
+	player.stand()
 
 ## The wheel comes to rest; the clay takes the kiln's red light, then its own colour.
 func _fire() -> void:

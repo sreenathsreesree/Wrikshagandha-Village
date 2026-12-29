@@ -48,7 +48,10 @@ func hour() -> float:
 ## Something took place: its page is written as soon as there is room.
 func happened(id: String) -> void:
 	if not VillageNotes.has_seen(id) and not _waiting.has(id):
-		_waiting.push_front(id)
+		if id.begins_with("k_"):
+			_waiting.push_back(id)                       # what was given comes after what took place
+		else:
+			_waiting.push_front(id)
 
 func _on_talked(speaker: Node, _completed: bool) -> void:
 	var host := area.get_node_or_null(^"Welcome/Malli") as BlockoutHost

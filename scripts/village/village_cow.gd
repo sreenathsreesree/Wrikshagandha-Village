@@ -22,6 +22,8 @@ const ENJOYS_FOR := 4.0
 ## Joint angles (degrees) that bring the muzzle down into the manger.
 const DOWN := {"neck_1": 56.0, "neck_2": 8.0, "head": -30.0}
 
+## She stands there to be dressed (VillageMomentCows): that comes before stroking her.
+var is_waiting_for_finery := false
 var _skeleton: Skeleton3D
 var _bones := {}
 var _rng := RandomNumberGenerator.new()

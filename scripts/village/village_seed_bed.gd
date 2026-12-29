@@ -9,6 +9,7 @@ class_name VillageSeedBed
 
 signal planted
 signal sprouted
+signal watered
 signal grown
 signal said(words: String)
 
@@ -62,7 +63,7 @@ func waterings() -> int:
 	return maxi(_waters, 0)
 
 func can_be_watered() -> bool:
-	return is_planted() and _day != VillageNotes.today()
+	return is_planted() and _day != VillageDay.today
 
 func _get_interaction_verbs() -> Array[Verb]:
 	var verbs: Array[Verb] = []
@@ -113,7 +114,7 @@ func _water() -> void:
 		Input.vibrate_handheld(20)
 	await get_tree().create_timer(POURS_FOR).timeout
 	drops.emitting = false
-	_day = VillageNotes.today()
+	_day = VillageDay.today
 	_waters += 1
 	_store()
 	_player.hold_garland(null)
@@ -121,10 +122,16 @@ func _water() -> void:
 	_player.set_movement_locked(false)
 	_grow()
 	said.emit(AFTER[_waters - 1] if _waters <= AFTER.size() else LATER)
+	watered.emit()
 	if _waters == 1:
 		sprouted.emit()
 	elif _waters == stages.size() - 1:
 		grown.emit()
+
+## A new morning: the earth is dry again.
+func new_day(_number: int) -> void:
+	wet.visible = false
+	_offer()
 
 func _grow() -> void:
 	if _waters >= stages.size():
@@ -139,7 +146,7 @@ func _show() -> void:
 	plant.visible = is_planted()
 	if is_planted():
 		plant.mesh = stages[mini(_waters, stages.size() - 1)]
-	wet.visible = is_planted() and _day == VillageNotes.today()
+	wet.visible = is_planted() and _day == VillageDay.today
 
 func _store() -> void:
 	VillageNotes.keep(NOTES, {"waters": _waters, "day": _day, "told": _told})
@@ -147,7 +154,7 @@ func _store() -> void:
 func _offer() -> void:
 	set_meta(VillagePrompts.WORDS, "Water the little tree" if is_planted() else "Plant the seed")
 	if not _busy:
-		wet.visible = is_planted() and _day == VillageNotes.today()
+		wet.visible = is_planted() and _day == VillageDay.today
 
 # ------------------------------------------------------------------ what the Keeper has to do with it
 ## Which of his words belong to it now, or "".

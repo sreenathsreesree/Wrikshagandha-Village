@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 	if away <= sees_within and not _greeted and _is_free():
 		_greeted = true
 		_play(_named(&"greet"))
-		if not _offered:
+		if not _offered and not VillageStory.on:
 			_offered = true
 			said.emit(greeting)
 			voice.say(greeting)
@@ -118,6 +118,8 @@ func _process(delta: float) -> void:
 
 ## Someone has drunk from her pots.
 func water_was_taken() -> void:
+	if VillageStory.on:
+		return
 	said.emit(after_water)
 	_talks_for = maxf(3.4, voice.say(after_water))
 

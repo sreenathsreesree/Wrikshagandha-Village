@@ -30,6 +30,10 @@ var player: VillagePlayer
 var host: BlockoutHost
 var garland: BlockoutGarland
 var camera: FollowCamera
+## Many are listening: the view stays where all of them are seen (VillageToday).
+var stays_wide := false
+## The one that belongs to this evening, before any other; or none.
+var tonight := ""
 var _book: VillageStoryBook
 var _title: Label
 var _line: Label
@@ -135,8 +139,10 @@ func _on_waited() -> void:
 
 ## The first she has not told, else the one told longest ago.
 func _choose() -> Dictionary:
+	if tonight != "" and not _book.find(tonight).is_empty():
+		return _book.find(tonight)
 	for s in _book.stories:
-		if not VillageNotes.has_seen(s.id):
+		if not VillageNotes.has_seen(s.id) and not s.get("feast", false):
 			return s
 	var turn := VillageNotes.turn(_whose())
 	return _book.stories[turn % _book.stories.size()]
@@ -207,6 +213,10 @@ func _end() -> void:
 	if _sitting:
 		_waits.start(BETWEEN)                            # still here? then another, after a while
 
+## Nothing more tonight, unless one sits down anew.
+func that_was_all() -> void:
+	_waits.stop()
+
 func _stop() -> void:
 	if _at >= 0:
 		_end()
@@ -229,7 +239,7 @@ func _sound_to(db: float, seconds: float) -> void:
 
 ## The view comes slowly closer to the two of them.
 func _come_nearer() -> void:
-	if VillageChoices.of("calm"):
+	if VillageChoices.of("calm") or stays_wide:
 		return
 	var far := camera.get_zoom_distance()
 	if far <= NEAR:

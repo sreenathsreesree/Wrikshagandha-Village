@@ -8,6 +8,8 @@ class_name BlockoutPrompts
 
 const ANCHOR := &"prompt_anchor"
 ## What lets others go first (metadata, m): the dog, when one is really with somebody.
+## From how far off it is offered, for those who stand before one (m); else NEAR.
+const REACHES := &"reaches"
 const STANDS_BACK := &"stands_back"
 const TALL := 58.0
 const HAND := 78.0
@@ -52,7 +54,7 @@ func _ready() -> void:
 
 ## What the hand button would use, or null.
 func get_target() -> Interactable:
-	return _told
+	return _told if is_instance_valid(_told) else null
 
 func get_words() -> String:
 	return _word.text if _tag.visible else ""
@@ -121,7 +123,7 @@ func _nearest() -> Interactable:
 		var gap := thing.global_position - player.global_position
 		var d := Vector2(gap.x, gap.z).length() - (0.35 if thing == _target else 0.0)
 		var turn := d + float(thing.get_meta(STANDS_BACK, 0.0))      # whose turn it is; within reach all the same
-		if d < NEAR and turn < near:
+		if d < float(thing.get_meta(REACHES, NEAR)) and turn < near:
 			near = turn
 			best = thing
 	return best

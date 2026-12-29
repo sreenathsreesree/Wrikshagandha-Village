@@ -20,6 +20,7 @@ void vertex() {
 	vec3 world = vec3(VERTEX.x, mix(root.y, VERTEX.y, shrink), VERTEX.z);
 	float tip = UV.y;
 	world += v_wind(world, tip * 0.75, TIME);
+	v_col *= 1.0 + 0.55 * v_gust(root) * (0.35 + 0.65 * tip);     // blades laid over by the gust show their light side
 	vec2 away = world.xz - wg_player_position.xz;
 	float push = (1.0 - smoothstep(0.15, 0.75, length(away))) * tip * step(abs(root.y - wg_player_position.y), 1.0);
 	world.xz += normalize(away + vec2(0.001)) * push * 0.22;

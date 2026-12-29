@@ -15,7 +15,7 @@ const PLACES := {"round": Rect2(0, 0, 224, 224), "lit": Rect2(232, 0, 264, 264),
 	"map": Rect2(556, 428, 152, 152), "person": Rect2(712, 428, 152, 152), "close": Rect2(868, 428, 152, 152), "pouch": Rect2(0, 668, 200, 200), "arrow": Rect2(210, 668, 96, 96)}
 ## Smaller signs, a brass bowl and a ribbon (draw_pages.py): eight to a row.
 const SIGNS := preload("res://assets/village/ui/signs.png")
-const SIGN_ORDER := ["star", "picture", "sound", "stick", "eye", "lotus", "pin", "leaf", "paw", "sprout", "seed", "basket", "grid", "scent", "back"]
+const SIGN_ORDER := ["star", "picture", "sound", "stick", "eye", "lotus", "pin", "leaf", "paw", "sprout", "seed", "basket", "grid", "scent", "back", "about"]
 const BOWL := Rect2(0, 256, 232, 232)
 const RIBBON := Rect2(244, 256, 112, 132)
 const INK := Color("4a2a15")

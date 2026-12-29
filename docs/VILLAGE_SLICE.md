@@ -67,6 +67,21 @@ This is a playable first version for the founder's review. Names, look and custo
 - **For the phone**: near trees, cows and small things are drawn light, or not at all, past a distance where nobody can tell.
 - Put right at the same time: Peddamma never heard a talk end, so she repeated her welcome all day.
 
+## The block-built village, its days and its story (2026-12-29, the founder's request)
+
+- **Where it starts**: `scenes/village/blockout/BlockoutMain.tscn` (`blockout_shell.gd`): a title over the lotus pond, a tale told
+  with shadow puppets (`village_shadow_tale.gd`), then Part One, "The Night of Lamps": nineteen missions in four chapters.
+- **One mission at a time** (`village_story.gd`, the table `MISSIONS`; `village_chapter_*.gd`, one file a chapter). The story moves the
+  clock, opens each thing to do when its mission comes, and is saved in VillageNotes; nothing is timed and nothing can be failed.
+  Talks are played like film (`village_film.gd`), with answers to choose. The "i" shows the mission now and the journey so far.
+- **Afterwards, and in tests** (`VillageStory.free_life = true` before the scene is made): the village's own days, with a festival,
+  small moments, tasks of the day (`village_tasks.gd`) and Lamp Night by the calendar (`village_calendar.gd`).
+- **The way is shown by moving air** (`village_way.gd`, `village_air.gdshader`); the grass bends with it (`wg_gust`).
+- **Made here from code**: music and sounds (`make_story_music.py`, `make_festival_sounds.py`, `make_gust.py`, `make_notes.py`), the puppets
+  (`tale/draw_puppets.py`), the level (`blockout/`). Spoken lines are Kokoro-82M (Apache 2.0): `voices/from_story.py` collects
+  them from the chapters, `voices/make_voices.py` records them; the file's name comes from the exact words.
+- Checked by a program that plays the whole story, and by some 560 single checks, on a computer only. Not checked: a phone.
+
 ## Rebuilding the art
 
 `tools/art/village/`: `build_village.py` and `build_people.py` (Python, numpy and Blender's `bpy`) write plain data;

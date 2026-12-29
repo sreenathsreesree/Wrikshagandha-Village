@@ -33,6 +33,11 @@ var _options: VillageRoundButton
 var settings: VillageSettingsPage
 var journal: VillageJournalPage
 var bag: VillageBagPage
+## Everything that opens over the whole screen; others may add theirs.
+var pages: Array[VillagePage] = []
+## Asked where the current task is, in the area (VillageTasks); INF: nowhere.
+var task_at: Callable
+var _task_pin: Node2D
 var _share := 1.0
 var _sign: Control
 var _signs: Array[String] = []
@@ -42,6 +47,8 @@ var _later := ""
 var _little: TextureRect
 var _look: ShaderMaterial
 var _arrow: Control
+## Where something is going on: a small flower each, at the rim when it is farther off.
+var _going_on: Array[Node2D] = []
 var _rest: Tween
 
 func setup(of_hud: GameHUD, of_player: VillagePlayer, of_map: BlockoutMap, of_prompts: BlockoutPrompts) -> void:
@@ -55,7 +62,8 @@ func setup(of_hud: GameHUD, of_player: VillagePlayer, of_map: BlockoutMap, of_pr
 	settings = VillageSettingsPage.new()
 	journal = VillageJournalPage.new()
 	bag = VillageBagPage.new()
-	for page: VillagePage in [settings, journal, bag]:
+	pages = [settings, journal, bag]
+	for page in pages:
 		add_child(page)
 	journal.wants_the_map.connect(_on_place_wanted)
 	_journal = _add("book", MENU, 0.60, "", journal.open)
@@ -90,7 +98,11 @@ func _on_player_state_changed(state: int, _previous: int) -> void:
 
 ## A sheet is open over the buttons, or they are still fading in.
 func _is_covered() -> bool:
-	if map.is_open() or settings.is_open() or journal.is_open() or bag.is_open() or modulate.a < 0.5:
+	return modulate.a < 0.5 or is_page_open()
+
+## Is something open over the whole screen?
+func is_page_open() -> bool:
+	if map.is_open() or pages.any(func(page: VillagePage) -> bool: return page.is_open()):
 		return true
 	for sheet: Control in [hud.journal_screen, hud.options_screen, hud.inventory_screen, hud.basket_screen, hud.collection_screen, hud.daily_screen]:
 		if sheet.visible:
@@ -143,6 +155,20 @@ func _make_little_map() -> void:
 	rim.position = _little.size * 0.5
 	rim.draw.connect(func() -> void: VillageSkin.draw(rim, "frame", Vector2.ZERO, ROUND_MAP))
 	_little.add_child(rim)
+	for i in 3:
+		var flower := Node2D.new()                       # it moves with every step, and is drawn once
+		flower.visible = false
+		flower.draw.connect(func() -> void:
+			VillageSkin.draw(flower, "round", Vector2.ZERO, 44.0)
+			VillageSkin.sign(flower, "lotus", Vector2.ZERO, 34.0, Color("ffb84a")))
+		_little.add_child(flower)
+		_going_on.append(flower)
+	_task_pin = Node2D.new()
+	_task_pin.visible = false
+	_task_pin.draw.connect(func() -> void:
+		for o: Array in [[Vector2(1.5, 2.5), 50.0, Color(0.1, 0.05, 0.02, 0.5)], [Vector2.ZERO, 53.0, Color("5a1a10")], [Vector2.ZERO, 45.0, Color("ffb43c")]]:
+			VillageSkin.sign(_task_pin, "pin", (o[0] as Vector2) - Vector2(0, 18), o[1], o[2]))
+	_little.add_child(_task_pin)
 
 ## The buttons that belong to resting and talking wear the same dress.
 func _dress_the_rest() -> void:
@@ -229,7 +255,7 @@ func close_what_is_open() -> bool:
 	if map.is_open():
 		map.close()
 		return true
-	for page: VillagePage in [settings, journal, bag]:
+	for page in pages:
 		if page.is_open():
 			page.close()
 			return true
@@ -268,7 +294,7 @@ func _draw_sign() -> void:
 
 func note_written(id: String) -> void:
 	journal.is_new(id)
-	if not visible or modulate.a < 0.5:
+	if not visible or modulate.a < 0.5 or not (get_parent() as CanvasLayer).visible:
 		_later = id
 		return
 	if not VillageChoices.of("notes"):
@@ -325,3 +351,15 @@ func _process(_delta: float) -> void:
 	var at := map.area.to_local(player.global_position)
 	_look.set_shader_parameter("centre", Vector2(at.x / map.half.x, at.z / map.half.y) * 0.5 + Vector2(0.5, 0.5))
 	_arrow.rotation = -player.visual.global_rotation.y
+	var task: Vector3 = task_at.call() if task_at.is_valid() else Vector3.INF
+	_task_pin.visible = task.is_finite()
+	if task.is_finite():
+		_task_pin.position = _on_the_little_map(task, at)
+	var on := map.what_is_on()
+	for i in _going_on.size():
+		_going_on[i].visible = i < on.size() and (not task.is_finite() or VillageFestival.flat(on[i][1], task) > BlockoutMap.SAME_PLACE)
+		if _going_on[i].visible:
+			_going_on[i].position = _on_the_little_map(on[i][1], at)
+
+func _on_the_little_map(there: Vector3, at: Vector3) -> Vector2:
+	return _little.size * 0.5 + (Vector2(there.x - at.x, there.z - at.z) / SEES).limit_length(0.86) * _little.size.x * 0.5

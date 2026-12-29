@@ -59,6 +59,13 @@ var shadows := true:
 			sun.shadow_enabled = on and _high_enough
 var _high_enough := true
 
+## The full moon of a festival night (0 or 1), and where it stands.
+var moon := 0.0:
+	set(value):
+		moon = value
+		_hour = -1.0
+const MOON_WAY := Vector3(0.80, 0.42, 0.50)
+
 var _ambient := 1.0
 var _hour := -1.0
 var _rain := -1.0
@@ -81,11 +88,16 @@ func apply_time(fraction: float, rain: float = 0.0) -> void:
 func _paint(a: Array, b: Array, t: float, rain: float) -> void:
 	var direction: Vector3 = (a[1] as Vector3).normalized().slerp((b[1] as Vector3).normalized(), t).normalized()
 	var energy := lerpf(a[3], b[3], t) * lerpf(1.0, 0.35, rain)
+	var high_up := moon * (smoothstep(19.0, 20.0, _hour) if _hour > 12.0 else 1.0 - smoothstep(4.5, 5.6, _hour))
+	if high_up > 0.0:
+		direction = direction.slerp(MOON_WAY.normalized(), high_up).normalized()
+		energy *= 1.0 + 0.75 * high_up
 	var grey := func(c: Color) -> Color: return c.lerp(RAIN_GREY * c.get_luminance() * 1.6, rain * 0.75)
 	if sun != null:
 		sun.look_at_from_position(Vector3.ZERO, -direction, Vector3.UP if absf(direction.y) < 0.98 else Vector3.FORWARD)
 		sun.light_color = (a[2] as Color).lerp(b[2], t)
 		sun.light_energy = energy
+		sun.light_specular = 1.0 - 0.5 * high_up         # moonlight lies on the water, it does not flash
 		_high_enough = direction.y > SHADOW_MIN_HEIGHT
 		sun.shadow_enabled = shadows and _high_enough
 	var high: Color = grey.call((a[4] as Color).lerp(b[4], t))
@@ -100,8 +112,10 @@ func _paint(a: Array, b: Array, t: float, rain: float) -> void:
 		sky.set_shader_parameter("sun_glow", (a[2] as Color).lerp(b[2], t))
 		sky.set_shader_parameter("glow_strength", lerpf(a[11], b[11], t) * (1.0 - rain))
 		sky.set_shader_parameter("stars", lerpf(a[13], b[13], t) * (1.0 - rain))
+		sky.set_shader_parameter("moon", high_up * (1.0 - rain))
+		sky.set_shader_parameter("moon_way", MOON_WAY)
 		sky.set_shader_parameter("cloud_light", low.lerp(Color(1, 1, 1), 0.35) * clampf(high.get_luminance() * 2.4, 0.12, 1.0))
-		_ambient = lerpf(a[8], b[8], t) * lerpf(1.0, 0.85, rain)
+		_ambient = lerpf(a[8], b[8], t) * lerpf(1.0, 0.85, rain) * (1.0 + 0.35 * high_up)
 		_apply_ambient()
 		env.fog_light_color = grey.call((a[9] as Color).lerp(b[9], t))
 		env.fog_density = clampf(HAZE * lerpf(a[10], b[10], t) * lerpf(1.0, 1.3, rain), 0.0, 0.94)

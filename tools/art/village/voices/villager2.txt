@@ -1,0 +1,11 @@
+[plain] That is plenty. [tender] Bless your hand.
+[plain] This field was my father's. Now it is mine. [amused] Really it belongs to the frogs.
+[wonder] The wind has turned. [plain] Tomorrow will be a soft day.
+[amused] I have one for you! [plain] It has a bed and never sleeps. It runs and has no feet. [wonder] What is it?
+[amused] I have one for you! [plain] One mother, a thousand children, and in the evening they all sit in her arms. [wonder] Who is it?
+[amused] I have one for you! [plain] The more you take from it, the larger it gets. [wonder] What is it?
+[amused] I have one for you! [plain] It goes round the whole village every day and never leaves its corner. [wonder] What is it?
+[call] Yes! Who told you? [amused] Nobody ever gets that one.
+[plain] No. [amused] But I like your answer better than mine.
+[amused] girl
+[amused] Is that a pot or a hat?

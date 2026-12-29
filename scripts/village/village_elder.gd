@@ -44,6 +44,10 @@ enum Doing { WALKS, STANDS, GOES_TO_SIT, SITS_DOWN, SITS, GETS_UP }
 
 ## The bare earth by the player's house: he has a seed for it (VillageSeedBed).
 @export var bed: VillageSeedBed
+## He keeps to his stone (VillageStory).
+var stays := false
+## What the village does together (VillageToday).
+var festival: VillageFestival
 var _of_the_seed := ""
 var tree := Vector3.ZERO
 var _doing := Doing.STANDS
@@ -85,6 +89,11 @@ func can_tell() -> bool:
 
 func is_walking() -> bool:
 	return _doing in [Doing.WALKS, Doing.GOES_TO_SIT] and not _held
+
+## Says something to everybody, from where he sits; how long it takes (s).
+func says_to_all(words: String) -> float:
+	said.emit(words)
+	return tells(words)
 
 # ------------------------------------------------------------------ the seed
 func _is_wanted() -> bool:
@@ -182,7 +191,7 @@ func _begin_to_sit() -> void:
 
 func _wants_to_sit(player: Player, delta: float) -> bool:
 	var hour := TimePreview.presented(WorldClock.get_fraction()) * 24.0
-	if (hour > NOON.x and hour < NOON.y) or hour > EVENING.x or hour < EVENING.y - 24.0:
+	if stays or (hour > NOON.x and hour < NOON.y) or hour > EVENING.x or hour < EVENING.y - 24.0:
 		return true
 	var sat := player != null and player.get_animation_state() == Player.AnimState.SEATED and Vector2(player.global_position.x - tree.x, player.global_position.z - tree.z).length() < 16.0
 	_listener_gone = 0.0 if sat else _listener_gone + delta
@@ -251,6 +260,8 @@ func _place_talk() -> void:
 
 # ------------------------------------------------------------------ his body
 func _is_free() -> bool:
+	if festival != null and festival.is_busy():
+		return false                                     # everybody has their hands full: he looks on
 	return _held or _doing == Doing.SITS
 
 func _named(what: StringName) -> StringName:
