@@ -24,14 +24,18 @@ const STEP_MINUTES := 15
 
 static var fixed: bool = true
 static var minutes: int = DEFAULT_MINUTES
+## Between one minute and the next (0 to 1), for whoever lets the chosen time pass by
+## itself (VillageDay); nothing here changes it.
+static var between: float = 0.0
 
 ## The chosen time as a day fraction. Midnight (1440) is presented just before
 ## the day's end, so it stays in the night phase (0.0 would read as dawn).
 static func get_fraction() -> float:
-	return minf(float(minutes) / 1440.0, 0.9999)
+	return minf((float(minutes) + between) / 1440.0, 0.9999)
 
 static func set_minutes(value: int) -> void:
 	minutes = clampi(value, MIN_MINUTES, MAX_MINUTES)
+	between = 0.0
 
 ## What WorldSimulation presents for a clock fraction.
 static func presented(clock_fraction: float) -> float:

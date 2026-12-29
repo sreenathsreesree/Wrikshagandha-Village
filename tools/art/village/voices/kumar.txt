@@ -1,0 +1,30 @@
+[call] The wheel is free, and so is the clay. [amused] What comes out of it is between the two of you.
+[wonder] It leans a little. [tender] Good. [amused] Straight pots are bought. Leaning ones are made.
+[plain] And take this small lamp. [wonder] You will want it tonight, at the lake.
+[plain] When the light turns red, follow the children. [amused] They always know where to go.
+[call] The clay remembers you. [plain] Sit.
+[amused] Yesterday's pot is still thinking about its shape. [plain] Make it a brother.
+[amused] This one has a belly like my uncle. [tender] I mean it kindly.
+[plain] Put it in the shade and forget it. [amused] That is the whole secret.
+[plain] Make it round on top. [amused] I like to look at round things.
+[wonder] Good. [amused] One could put that on a shelf.
+[plain] The clay is good today. [amused] Soft as butter.
+[low] Do you hear the wheel at night? No? [amused] Then it is only me.
+[plain] Will you carry this to Meera? Slowly. [amused] It has not decided yet to be a pot.
+[sad] My kiln is cold. It has been cold since that night.
+[plain] ravi
+[call] Round the pots! Round the pots!
+[firm] If you have come about the lamps: no.
+[sad] Nine hundred I burned for that night. Nine hundred! And I counted them, broken, in the reeds.
+[amused] Only a pot? A pot I can teach. Sit. Not there. There.
+[amused] Lonely! It is a hole with bricks round it. Sit down, before you say more of such things.
+[amused] It leans. I like it when they lean. It looks as if it listens.
+[firm] Carry it to Meera, wet as it is. If she says that it is a good pot, I light the fire. Not before.
+[amused] And slowly! It has not decided yet to be a pot.
+[low] Well? What did she say?
+[low] Did she say it loudly?
+[wonder] Loudly. Hm. Then stand back. This kiln has slept for seven years. It will cough.
+[tender] There. There you are. Good morning, old one.
+[call] Nine hundred! Tell them I said nine hundred! The kiln is full!
+[sad] Well. We have asked.
+[plain] uncle

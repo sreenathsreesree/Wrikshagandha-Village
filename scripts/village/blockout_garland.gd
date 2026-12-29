@@ -18,6 +18,8 @@ const ANOTHER := 900.0
 const KINDS := ["jasmine", "marigold", "mixed"]
 const LINES := "res://data/dialogues/malli_%s.tres"
 const LAMP_APART := 0.35
+## How large a flame is drawn.
+const FLAME := 0.14
 const STEPS := ["", "asked", "tying", "ready", "carrying"]
 
 @export var host: BlockoutHost
@@ -164,12 +166,14 @@ func hang() -> void:
 	_show_the_tree(all)
 	_offer()
 	hung.emit()
+	if VillageStory.on:                                  # there the nine have their own time
+		return
 	lamps.visible = true
 	for f in flames:
 		await get_tree().create_timer(LAMP_APART).timeout
 		f.visible = true
-		f.scale = Vector3.ONE * 0.2
-		create_tween().tween_property(f, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		f.scale = Vector3.ONE * FLAME * 0.2
+		create_tween().tween_property(f, "scale", Vector3.ONE * FLAME, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		create_tween().tween_property(glow, "light_energy", float(glow.get_meta(&"full", 1.6)), 0.6)
 
 func _show_the_tree(all: Array) -> void:

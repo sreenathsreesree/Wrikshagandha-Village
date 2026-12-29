@@ -10,6 +10,9 @@ uniform vec3 bounce : source_color = vec3(0.50, 0.42, 0.28);
 uniform vec3 sun_glow : source_color = vec3(1.0, 0.80, 0.52);
 uniform float glow_strength = 0.9;
 uniform float stars = 0.0;
+// The full moon of Lamp Night: which way it stands, and how much of it shines.
+uniform vec3 moon_way = vec3(0.80, 0.40, 0.50);
+uniform float moon = 0.0;
 uniform vec3 cloud_light : source_color = vec3(1.0, 0.94, 0.84);
 uniform float cloud_amount = 0.55;
 uniform sampler2D brush : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -30,8 +33,21 @@ void sky() {
 			float r = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
 			c += stars * step(0.965, r) * smoothstep(0.16, 0.0, length(fract(g) - 0.5)) * vec3(0.9, 0.92, 1.0);
 		}
+		if (moon > 0.0) {
+			vec3 way = normalize(moon_way);
+			float m = clamp(dot(d, way), -1.0, 1.0);
+			c += moon * vec3(0.62, 0.72, 0.95) * (pow(max(m, 0.0), 26.0) * 0.10 + pow(max(m, 0.0), 420.0) * 0.26);
+			if (!AT_CUBEMAP_PASS && m > 0.999) {
+				vec3 side = normalize(cross(way, vec3(0.0, 1.0, 0.0)));
+				vec2 on = vec2(dot(d, side), dot(d, cross(side, way))) / 0.0245;      // -1 .. 1 across the disc
+				float disc = 1.0 - smoothstep(0.93, 1.0, length(on));
+				float seas = smoothstep(0.40, 0.66, texture(brush, on * 0.085 + 0.37).r * 0.6 + texture(brush, on * 0.21 + 0.11).b * 0.4);
+				c = mix(c, vec3(1.0, 0.97, 0.88) * mix(1.0, 0.80, seas) * (1.0 - 0.10 * dot(on, on)), disc * moon);
+			}
+		}
 	} else {
-		c = mix(low * 0.8, bounce, smoothstep(0.0, -0.12, h));
+		// what lights the village from below is earth; what is seen beyond its last hills, from high up, is haze
+		c = AT_CUBEMAP_PASS ? mix(low * 0.8, bounce, smoothstep(0.0, -0.12, h)) : mix(low * 0.96, bounce, smoothstep(-0.12, -0.60, h));
 	}
 	if (LIGHT0_ENABLED) {
 		float s = max(dot(d, LIGHT0_DIRECTION), 0.0);

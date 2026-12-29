@@ -48,6 +48,9 @@ bool v_dithered_out(float keep, vec2 frag) {
 // How much of a roof or crown to keep so it never hides the player: it opens
 // round the line from the player to the camera, and right in front of the lens.
 float v_reveal(vec3 world, vec3 camera, float radius, float min_height) {
+	if (wg_player_position.y < -500.0) {                 // while people talk as in a film (VillageFilm) nothing opens
+		return smoothstep(0.2, 0.5, distance(world, camera));
+	}
 	vec3 a = wg_player_position + vec3(0.0, 1.0, 0.0);
 	vec3 ab = camera - a;
 	float t = clamp(dot(world - a, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
@@ -59,10 +62,34 @@ float v_reveal(vec3 world, vec3 camera, float radius, float min_height) {
 	return min(keep, smoothstep(0.7, 1.7, distance(world, camera)));
 }
 
+// The gust that shows the way (VillageWay): its direction times its strength (x, z), and how
+// far ahead of the player its crest is just now (m).
+global uniform vec4 wg_gust;
+
+// How much of the crest stands here, 0 to 1 (its strength counted in).
+float v_gust(vec3 world) {
+	float strong = length(wg_gust.xy);
+	if (strong < 0.001) {
+		return 0.0;
+	}
+	vec2 way = wg_gust.xy / strong;
+	vec2 off = world.xz - wg_player_position.xz;
+	float ahead = dot(off, way) - wg_gust.z;
+	float beside = dot(off, vec2(-way.y, way.x));
+	return strong * exp(-ahead * ahead * (ahead > 0.0 ? 0.16 : 0.022)) * exp(-beside * beside * 0.006);
+}
+
 vec3 v_wind(vec3 world, float weight, float time) {
 	float a = time * 1.1 + world.x * 0.35 + world.z * 0.27;
 	float gust = 0.6 + 0.4 * sin(time * 0.37 + world.x * 0.08);
-	return vec3(sin(a) * 0.10 + sin(a * 2.7 + world.y * 1.9) * 0.035, sin(a * 1.7 + world.x) * 0.025, cos(a * 0.8) * 0.06) * weight * gust;
+	vec3 moves = vec3(sin(a) * 0.10 + sin(a * 2.7 + world.y * 1.9) * 0.035, sin(a * 1.7 + world.x) * 0.025, cos(a * 0.8) * 0.06) * weight * gust;
+	float crest = v_gust(world);
+	if (crest > 0.001) {
+		vec2 way = normalize(wg_gust.xy);
+		float lean = crest * weight * (0.85 + 0.15 * sin(time * 9.0 + world.x * 3.0 + world.z * 2.0));
+		moves += vec3(way.x * lean, -0.35 * lean, way.y * lean) * 0.42;
+	}
+	return moves;
 }
 
 // Light that wraps a little round every form, so shadows stay soft and warm.

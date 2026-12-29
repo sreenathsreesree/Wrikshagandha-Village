@@ -9,10 +9,11 @@ class_name VillagePages
 ## there are.
 
 const PHOTO := "res://assets/village/ui/journal/%s.jpg"
-const PARTS := [["moment", "star", "Moments"], ["place", "pin", "Places"], ["person", "person", "People"], ["story", "scent", "Stories"], ["plant", "leaf", "Plants"], ["animal", "paw", "Animals"], ["meadow", "sprout", "The Meadow"]]
+const PARTS := [["moment", "star", "Moments"], ["place", "pin", "Places"], ["person", "person", "People"], ["story", "scent", "Stories"], ["plant", "leaf", "Plants"], ["animal", "paw", "Animals"], ["keepsake", "lotus", "Keepsakes"], ["meadow", "sprout", "The Meadow"]]
 ## What is under a part's name while it is still empty.
 const EMPTY := {"moment": "Nothing yet. Sit down somewhere; it will come.", "place": "Nothing yet. The road will take you.", "person": "You have not met anyone yet. Someone is tying flowers by the red road.",
-	"story": "No stories yet. Sit down beside Malli, or under the great tree, and stay a little.", "plant": "Nothing yet. Stop beside something green.", "animal": "Nothing yet. Listen for the bells."}
+	"story": "No stories yet. Sit down beside Malli, or under the great tree, and stay a little.", "plant": "Nothing yet. Stop beside something green.", "animal": "Nothing yet. Listen for the bells.",
+	"keepsake": "Nothing yet. People here like to give; it will be something small."}
 
 ## id: [part, name, words, photo, x, z, near]
 const ALL := {
@@ -30,6 +31,16 @@ const ALL := {
 	"sprout": ["moment", "Something green", "The Keeper gave me a seed no bigger than a grain of rice. This morning the earth had a crack in it, and in the crack there was somebody.", "sprout", -30.2, 19.5, 0.0],
 	"young_tree": ["moment", "The young tree", "Seven times I brought it water. It did the rest by itself, when nobody was looking. Today it is in flower.", "young_tree", -30.2, 19.5, 0.0],
 	"gathering": ["moment", "Everyone under the tree", "They came one by one, as if somebody had called. The children sat in front. The old man had not said a word yet, and already nobody was in a hurry.", "gathering", 0.0, -8.6, 0.0],
+	"morning_pattern": ["moment", "The pattern at Meera's door", "White powder, one finger, and a quiet that belongs to early mornings. She said it always comes out right. It did.", "morning_pattern", -1.6, -30.0, 0.0],
+	"rice_row": ["moment", "A row of my own", "Mud to the ankles, water like a warm hand. Ravi hummed, one here, one there, and after a while my hands knew the song better than I did.", "rice_row", 4.0, 14.6, 0.0],
+	"one_long_row": ["moment", "One long row", "We sat on the ground and ate from leaves. Whoever had been given to got up and gave to the next, and nobody had to say whose turn it was.", "one_long_row", 0.0, 0.3, 0.0],
+	"hide_and_seek": ["moment", "Three who cannot keep quiet", "I counted to ten, and the village was empty. Then a hay heap laughed.", "hide_and_seek", -8.0, -28.0, 0.0],
+	"a_kite": ["moment", "The wind on a string", "From up there the whole village is as large as one hand. It pulled a little, all the time, like somebody who wants to show you something.", "a_kite", -9.0, -51.0, 0.0],
+	"first_flame": ["moment", "One, and then all of them", "They gave me the first lamp because I came last. The next one took its light from mine, and the next from that one, and soon nobody could have said which was the first.", "first_flame", 0.0, 4.2, 0.0],
+	"the_ring": ["moment", "The ring", "There was a gap in the ring, as wide as one person. I had thought that somebody was missing.", "the_ring", 0.0, 0.2, 0.0],
+	"light_home": ["moment", "A light at my door", "Everybody carried one light home. From the path I saw all the doors, each with its own, and one of them was mine.", "light_home", -30.0, 14.0, 0.0],
+	"lake_of_lamps": ["moment", "The lake of lamps", "Each of us set one lamp on the water and stood up again without a word. They went out together, slowly, as if they knew the way.", "lake_of_lamps", 23.0, 22.0, 0.0],
+	"other_light": ["moment", "The other light", "All our lamps were on the water. Then one more was lit, far on the other side, where nobody lives.", "other_light", 23.0, 22.0, 0.0],
 	"night_lake": ["moment", "The lake after dark", "The water kept a little of the light when everything else had let it go.", "night_lake", 16.0, 36.0, 0.0],
 
 	"red_road": ["place", "The red road", "It comes in between two waters, with palms on both sides. Everyone who arrives, arrives here.", "rain_road", 14.4, 47.0, 7.0],
@@ -69,6 +80,16 @@ const ALL := {
 	"cows": ["animal", "The cows", "Four of them, each with a garland and a bell. They look at you as if they had been expecting you.", "cows", 26.8, -13.0, 5.4],
 	"dog": ["animal", "The village dog", "Nobody owns him, so everybody does. Somebody always ties a new red thread round his neck when the old one wears out.", "dog", 12.3, 30.6, 0.0],
 	"hens": ["animal", "The hens", "Always busy, never finished. They own the yard and let the people live in it.", "hens", -28.0, 15.0, 5.4],
+
+	"k_thread": ["keepsake", "Malli's thread", "What was left when the last garland was tied. It still smells of jasmine if you do not try too hard.", "k_thread", 16.35, 26.35, 0.0],
+	"k_shell": ["keepsake", "A shell of white powder", "From Meera, for a door of my own, some day. She did not ask which door.", "k_shell", -1.6, -30.0, 0.0],
+	"k_rice": ["keepsake", "An ear of last year's rice", "Ravi has kept one from every harvest. This one he gave away, as if it were nothing.", "k_rice", 4.0, 14.6, 0.0],
+	"k_lamp": ["keepsake", "Kumar's small lamp", "It would not hold enough oil for one evening of reading. It holds exactly enough for one evening.", "k_lamp", 24.0, 8.2, 0.0],
+	"k_leaf": ["keepsake", "A leaf of the great tree", "It came down into my lap while the old man was talking. He looked at it, and then at me, and went on with his story.", "k_leaf", 0.0, -8.6, 0.0],
+	"k_stone": ["keepsake", "A smooth stone", "It lay in the boat when I stepped out, still wet. The lake took a very long time over it.", "k_stone", 26.0, 22.0, 0.0],
+	"k_red_thread": ["keepsake", "The old red thread", "He has a new one round his neck now. The old one is mine. I do not think he gives it to everybody.", "k_red_thread", NAN, NAN, 0.0],
+	"k_feather": ["keepsake", "A peacock's feather", "On the grass at the top of the hill, and nobody near. Whoever lost it was in no hurry to come back for it.", "k_feather", 34.0, -50.0, 0.0],
+	"k_their_lamp": ["keepsake", "Not one of ours", "It lay beside my cot in the morning, still wet. Our lamps are folded from green leaves. This leaf is red, and the flower in it is blue, and nobody here can tell me its name.", "k_their_lamp", -27.2, 16.5, 0.0],
 }
 
 ## Malli's stories and the Keeper's talks, once heard, are pages too: their words are in their books.

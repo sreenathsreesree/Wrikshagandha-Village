@@ -60,6 +60,7 @@ func _initialize() -> void:
 	_boat()
 	_potters_wheel()
 	_seed_bed()
+	_the_day()
 	_gathering()
 	_lamps()
 	_navigation()
@@ -172,6 +173,10 @@ func _shape(shape: Shape3D, place: Transform3D) -> void:
 	c.shape = shape
 	c.transform = place
 	_solid.add_child(c, true)
+
+## How high the washing steps are to walk on, or -INF where there are none.
+func _ghat(x: float, z: float) -> float:
+	return 1.38 - (x - 21.6) * 0.20 / 0.62 if x > 21.27 and x < 25.1 and z > 18.4 and z < 22.1 else -INF
 
 func _box_solid(place: Transform3D, size: Vector3) -> void:
 	var b := BoxShape3D.new()
@@ -758,8 +763,13 @@ func _props() -> void:
 				_garden(b, here)
 			"ghat":                                       # broad steps going under the water, stones to wash on, a boat
 				for k in 6:
-					b.box(Vector3(0.6 + k * 0.62, 0.18 - k * 0.24, 0), Vector3(0.66, 0.5, 4.4), STONE_.lightened(0.05 * (k % 2)))
-				for q: Array in [[0.2, -3.0, 0.9], [1.0, 3.1, 0.8], [2.0, -2.9, 0.7]]:
+					b.box(Vector3(0.6 + k * 0.62, _ghat(21.6 + k * 0.62, 20.6) - 0.25 - here.y, -0.25), Vector3(0.66, 0.5, 3.9), STONE_.lightened(0.05 * (k % 2)))
+				for q: Array in [[21.4, 1.4445, 24.6, 0.0], [20.7, 1.25, 21.42, 0.5]]:      # what is stood on: down over the steps, and up onto the first
+					var a_ := Vector3(q[0], q[1], here.z - 0.45 - float(q[3]))
+					var b_ := Vector3(q[2], _ghat(q[2], 20.6), here.z - 0.45 - float(q[3]))
+					var lean := Basis(Vector3.BACK, atan2(b_.y - a_.y, b_.x - a_.x))
+					_box_solid(Transform3D(lean, (a_ + b_) * 0.5 - lean.y * 0.15), Vector3(a_.distance_to(b_), 0.3, 3.5 - float(q[3])))
+				for q: Array in [[0.2, -3.0, 0.9], [2.0, -2.9, 0.7]]:
 					b.box(Vector3(q[0], 0.22, q[1]), Vector3(q[2], 0.42, 0.6), STONE_.darkened(0.12), q[2])
 			"threshing":                                  # a round of beaten earth, its post, and sheaves standing about it
 				b.drum(Vector3(0, -0.25, 0), 4.0, 3.9, 0.30, Color("c9a16c"), 26)
@@ -1143,6 +1153,10 @@ func _planted() -> void:
 		for q: Array in _d.scatter[n]:
 			if Vector2(float(q[0]) - SEED_AT.x, -float(q[1]) - SEED_AT.y).length() < 0.80:      # the Keeper's seed has its bed to itself
 				continue
+			if n == "paddy" and Rect2(RICE_FROM.x - 0.9, RICE_FROM.y - 0.7, 7.2, 5.4).has_point(Vector2(float(q[0]), -float(q[1]))):      # Ravi's strips are planted by hand
+				continue
+			if n in ["grass", "marigold"] and Vector2(float(q[0]), -float(q[1])).distance_to(Vector2(_pattern_place().origin.x, _pattern_place().origin.z)) < 1.9:
+				continue
 			var c := Vector2i(floori(float(q[0]) / size), floori(float(q[1]) / size))
 			if not cells.has(c):
 				cells[c] = []
@@ -1316,7 +1330,6 @@ func _last_garland() -> void:
 			one.add_child(m)
 	var clay := Blocks.new()
 	var flames: Array[Node3D] = []
-	var flame := _small_flame()
 	for i in 9:
 		var a := (i - 4) * 0.27
 		var at_ := middle + Vector3(sin(a), 0.055 if absf(a) < 0.30 else 0.005, cos(a) * 1.0) * Vector3(4.16, 1, 4.16)
@@ -1324,8 +1337,8 @@ func _last_garland() -> void:
 		clay.drum(at_ + Vector3(0, 0.05, 0), 0.10, 0.09, 0.004, Color("4a2a14"), 9)
 		var f := MeshInstance3D.new()
 		f.name = "Flame%d" % (i + 1)
-		f.mesh = flame
-		f.position = at_ + Vector3(0, 0.055, 0)
+		_burns(f, 0.14)
+		f.position = at_ + Vector3(0, 0.050, 0)
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		f.visibility_range_end = 45.0
 		f.visible = false
@@ -1688,12 +1701,29 @@ var _flame: Mesh
 
 func _small_flame() -> Mesh:
 	if _flame == null:
-		var fire := Blocks.new()
-		fire.drum(Vector3.ZERO, 0.022, 0.040, 0.05, Color.WHITE, 6)
-		fire.drum(Vector3(0, 0.05, 0), 0.040, 0.0, 0.12, Color.WHITE, 6)
-		_flame = fire.mesh(load("res://assets/village/materials/village_glow.tres"))
+		var burning := ShaderMaterial.new()
+		burning.shader = load("res://shaders/village/village_flame.gdshader")
+		burning.render_priority = 2
+		_keep(burning, "small_flame.tres")
+		var drop := QuadMesh.new()
+		drop.size = Vector2(0.62, 1.0)
+		drop.material = burning
+		_flame = drop
 		_keep(_flame, "small_flame.res")
 	return _flame
+
+## So tall a flame (m) on this node.
+func _burns(f: MeshInstance3D, tall := 0.15) -> void:
+	f.mesh = _small_flame()
+	f.scale = Vector3.ONE * tall
+	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## A clay lamp, small and round, with a lip for the wick and the oil shining in it.
+func _clay_lamp(b: Blocks, at_: Vector3, size := 1.0) -> void:
+	b.drum(at_, 0.040 * size, 0.074 * size, 0.034 * size, Color("a9552f"), 12)
+	b.drum(at_ + Vector3(0, 0.034 * size, 0), 0.080 * size, 0.074 * size, 0.008 * size, Color("c06a3e"), 12)
+	b.drum(at_ + Vector3(0, 0.036 * size, 0), 0.062 * size, 0.058 * size, 0.0065 * size, Color("e8a13a"), 12)
+	_petal(b, at_ + Vector3(0.050, 0.036, 0) * size, Vector3(1, 0.30, 0).normalized(), 0.048 * size, 0.046 * size, 0.0, Color("b5613a"), Color("c87648"))
 
 func _banyan_keeper(parent: Node) -> void:
 	var he := CharacterBody3D.new()
@@ -1759,8 +1789,8 @@ func _banyan_keeper(parent: Node) -> void:
 	_put(lamp, "KeeperLampClay", clay, Transform3D())
 	var flame := MeshInstance3D.new()
 	flame.name = "Flame"
-	flame.mesh = _small_flame()
-	flame.position = Vector3(0, 0.055, 0)
+	_burns(flame, 0.15)
+	flame.position = Vector3(0, 0.050, 0)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flame.visibility_range_end = 45.0
 	lamp.add_child(flame)
@@ -1963,8 +1993,7 @@ func _boat() -> void:
 		b.rail(from.lerp(Vector3(24.75, 1.12, 19.75), u) - Vector3(0, 0.22 * sin(PI * u), 0), from.lerp(Vector3(24.75, 1.12, 19.75), v) - Vector3(0, 0.22 * sin(PI * v), 0), 0.026, Color("c9b07a"))
 	_put(g, "BoatRope", b, Transform3D())
 	var seat := _doing_seat("Boat", "res://scripts/village/village_boat.gd", "Take the boat out")
-	var stand := Vector3(24.0, 0, 20.2)
-	stand.y = at(stand.x, -stand.z)
+	var stand := _on_land(24.0, 20.2)
 	seat.position = stand
 	seat.rotation.y = hull.rotation.y
 	seat.set_meta(&"prompt_anchor", Vector3(0, 1.0, -1.1))
@@ -2222,6 +2251,810 @@ func _little_tree(stage: int) -> ArrayMesh:
 	out.surface_set_material(1, leaf.surface_get_material(0))
 	return out
 
+# --- Lamp Night (founder, 28 December 2026: a festival, and a whole day round it) -------
+
+## The rows for the meal, across the circle: where one sits (x, z), and the way they look.
+const MEAL_FAR := [[-3.0, -1.55], [-1.8, -1.60], [-0.6, -1.62], [0.6, -1.62], [1.8, -1.60], [3.0, -1.55]]
+const MEAL_NEAR := [[-3.0, 2.15], [-1.8, 2.20], [-0.6, 2.22], [0.6, 2.22], [1.8, 2.20], [3.0, 2.15]]
+const RIM_LAMPS := 40
+const KITES_AT := Vector2(-9.0, -52.0)
+
+func _paving() -> float:
+	return (_top.get_node("Square") as Node3D).position.y + 0.60
+
+func _lamp_night() -> void:
+	var g := _group("Festival")
+	g.set_script(load("res://scripts/village/village_finery.gd"))
+	_finery(g)
+	_round_the_tree(g)
+	_the_meal(g)
+	_the_kites(g)
+	_small_props(g)
+	_where_children_hide(g)
+	_light_at_ones_door(g)
+
+## Two poles and a string of mango leaves and marigolds between them, before a door.
+func _arch(b: Blocks, wide: float, high: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		b.drum(Vector3(s * wide * 0.5, -0.1, 0), 0.045, 0.034, high + 0.25, Color("b99a5a"), 7)
+		for k in 3:
+			b.drum(Vector3(s * wide * 0.5, 0.55 + k * 0.72, 0), 0.050, 0.050, 0.03, Color("8f7440"), 7)
+		for k in 7:                                      # a tuft of leaves at the top
+			var a := TAU * k / 7.0 + s
+			_petal(b, Vector3(s * wide * 0.5, high + 0.12, 0), Vector3(cos(a), 0.55, sin(a)).normalized(), 0.62, 0.17, -0.16, Color("3f7a34"), Color("79a84a"))
+	var n := 22
+	var sag := func(t: float) -> Vector3: return Vector3((t - 0.5) * wide, high - 0.34 * sin(PI * t), 0.0)
+	for k in n:
+		var p: Vector3 = sag.call(float(k) / n)
+		var q: Vector3 = sag.call(float(k + 1) / n)
+		b.rail(p, q, 0.022, Color("d8c890"))
+		var mid := (p + q) * 0.5
+		if k % 2 == 0:                                   # a mango leaf hangs, a marigold sits between
+			_petal(b, mid, Vector3(0.10 * sin(k * 2.1), -1.0, 0.22).normalized(), 0.30, 0.095, 0.05, Color("2f6b2e"), Color("5f9a3c"))
+			_petal(b, mid, Vector3(0.10 * sin(k * 2.1), -1.0, -0.22).normalized(), 0.28, 0.095, 0.05, Color("2a6129"), Color("558f38"))
+		else:
+			b.drum(mid - Vector3(0, 0.055, 0), 0.050, 0.062, 0.040, Color("e88a1c"), 8)
+			b.drum(mid - Vector3(0, 0.015, 0), 0.062, 0.020, 0.035, Color("f6ab34") if k % 4 == 1 else Color("f0c23c"), 8)
+
+func _finery(g: Node3D) -> void:
+	var b := Blocks.new()
+	_arch(b, 2.9, 2.55)
+	var arch := b.mesh(_block)
+	_keep(arch, "festival_arch.res")
+	b = Blocks.new()
+	_clay_lamp(b, Vector3.ZERO, 1.0)
+	var bowl := b.mesh(load(TO + "leaf_lamp.tres"))
+	_keep(bowl, "clay_lamp.res")
+	var powder := ShaderMaterial.new()
+	powder.shader = load("res://shaders/village/village_powder.gdshader")
+	powder.set_shader_parameter("brush", load("res://assets/village/textures/brush.png"))
+	powder.set_shader_parameter("powder", load("res://assets/village/textures/ready_pattern.png"))
+	powder.render_priority = 1
+	_keep(powder, "ready_pattern.tres")
+	var arches: Array[Node3D] = []
+	var patterns: Array[Node3D] = []
+	var lamps := PackedVector3Array()
+	var names := []
+	for h: Dictionary in _d.houses:
+		if h.id in ["pavilion", "potter_shed"]:
+			continue
+		var place := _house_place(str(h.id))
+		var front := place * Vector3(0, 0, float(h.d) * 0.5 + (2.0 if h.id != "shelter" else 2.6))
+		var m := MeshInstance3D.new()
+		m.name = "Arch" + str(h.id).to_pascal_case()
+		m.mesh = arch
+		m.transform = Transform3D(place.basis, _on_land(front.x, front.z))
+		m.visibility_range_end = 70.0
+		g.add_child(m)
+		arches.append(m)
+		names.append(str(h.id))
+		for s: float in [-0.95, 0.95]:
+			var stand := place * Vector3(s, 0, float(h.d) * 0.5 + (1.35 if h.id != "shelter" else 1.9))
+			lamps.append(_on_land(stand.x, stand.z) + Vector3(0, 0.01, 0))
+		if not h.id in ["meera_house", "shelter"]:
+			var before := place * Vector3(0, 0, float(h.d) * 0.5 + 3.9)
+			var q := MeshInstance3D.new()
+			q.name = "Pattern" + str(h.id).to_pascal_case()
+			var quad := QuadMesh.new()
+			quad.size = Vector2.ONE * 2.3
+			quad.orientation = PlaneMesh.FACE_Y
+			q.mesh = quad
+			q.material_override = powder
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var up := _lie_of_the_land(before.x, before.z)
+			q.transform = Transform3D(up * place.basis, _on_land(before.x, before.z) + Vector3(0, 0.035, 0))
+			q.visibility_range_end = 40.0
+			g.add_child(q)
+			patterns.append(q)
+	var gate := MeshInstance3D.new()                     # and one over the red road, for whoever arrives
+	gate.name = "ArchRedRoad"
+	gate.mesh = arch
+	gate.transform = Transform3D(Basis(Vector3.UP, 0.10).scaled(Vector3(1.55, 1.30, 1.0)), _on_land(14.5, 44.2))
+	gate.visibility_range_end = 90.0
+	g.add_child(gate)
+	arches.append(gate)
+	g.set("arches", arches)
+	g.set("patterns", patterns)
+	g.set("houses", " ".join(PackedStringArray(names)))
+	g.set("door_lamps", lamps)
+	g.set("bowl", bowl)
+
+## How the ground leans here, so that what lies on it lies on it.
+func _lie_of_the_land(x: float, z: float) -> Basis:
+	var e := 0.6
+	var n := Vector3(at(x - e, -z) - at(x + e, -z), 2.0 * e, at(x, -z + e) - at(x, -z - e)).normalized()
+	return Basis(Quaternion(Vector3.UP, n))
+
+func _round_the_tree(g: Node3D) -> void:
+	var middle := (_top.get_node("Square") as Node3D).position
+	var y := _paving()
+	var rim := PackedVector3Array()
+	for k in RIM_LAMPS:                                  # from the Keeper's side both ways round, meeting behind the tree
+		var a := PI * 0.5 + PI * float((k + 1) / 2) / (RIM_LAMPS * 0.5) * (1.0 if k % 2 == 0 else -1.0)
+		rim.append(Vector3(middle.x + cos(a) * 12.75, y + 0.012, middle.z + sin(a) * 12.75))
+	g.set("rim_lamps", rim)
+	var big := MeshInstance3D.new()                      # what Anu draws in the afternoon: one's own pattern, large
+	big.name = "BigPattern"
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 6.0
+	quad.orientation = PlaneMesh.FACE_Y
+	big.mesh = quad
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://shaders/village/village_powder.gdshader")
+	paint.set_shader_parameter("brush", load("res://assets/village/textures/brush.png"))
+	paint.set_shader_parameter("powder", load("res://assets/village/textures/ready_pattern.png"))
+	paint.render_priority = 1
+	big.material_override = paint
+	big.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	big.position = Vector3(middle.x, y + 0.030, middle.z + 8.75)
+	big.visible = false
+	g.add_child(big)
+	g.set("big_pattern", big)
+	var first := _small_thing(g, "FirstLamp", Vector3(middle.x, y + 0.02, middle.z + 12.75), "Light the first lamp", 0.9)
+	first.set_meta(&"prompt_anchor", Vector3(0, 0.55, 0))
+	var ring := _doing_seat("DanceRing", "res://scripts/village/village_dance_ring.gd", "Join the ring")
+	ring.position = Vector3(middle.x, y, middle.z + 8.75 + 3.6)
+	ring.set("clip", "dance")
+	ring.set("settle_distance", 8.5)
+	ring.set("framing_offset", Vector2(0.0, -0.4))
+	ring.set("seated_zoom_range", Vector2(3.0, 12.0))
+	(ring.get_node("StandPoint") as Marker3D).position = Vector3(0, 0.001, 0)
+	(ring.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.01, 0)
+	_seat_done(ring)
+	ring.set("middle", Vector3(middle.x, y, middle.z + 8.75))
+
+func _the_meal(g: Node3D) -> void:
+	var y := _paving()
+	var b := Blocks.new()                                # half a banana leaf, what is on it already, and room for the rice
+	for k in 8:
+		var x0 := -0.30 + k * 0.075
+		var w0 := 0.135 * sqrt(maxf(0.0, 1.0 - pow((x0 - 0.05) / 0.37, 4.0)))
+		var w1 := 0.135 * sqrt(maxf(0.0, 1.0 - pow((x0 + 0.025) / 0.37, 4.0)))
+		for s: float in [-1.0, 1.0]:
+			var q := [Vector3(x0, 0.010, 0), Vector3(x0 + 0.075, 0.010, 0), Vector3(x0 + 0.075, 0.018, s * w1), Vector3(x0, 0.018, s * w0)]
+			b.face(q if s < 0.0 else [q[3], q[2], q[1], q[0]], Color("5f9a3f") if k % 2 == 0 else Color("6aa648"))
+	b.rail(Vector3(-0.33, 0.012, 0), Vector3(0.30, 0.012, 0), 0.012, Color("a9c46a"))
+	for q: Array in [[-0.20, -0.065, "d9a02e", 0.036], [-0.12, -0.075, "4f7f2c", 0.034], [-0.04, -0.072, "b5482a", 0.030], [0.20, -0.055, "e8b63c", 0.034], [0.20, 0.050, "f4e9c8", 0.030]]:
+		b.drum(Vector3(q[0], 0.016, q[1]), q[3], float(q[3]) * 0.72, 0.016, Color(str(q[2])), 9)
+		b.drum(Vector3(q[0], 0.032, q[1]), float(q[3]) * 0.72, float(q[3]) * 0.25, 0.010, Color(str(q[2])).lightened(0.10), 9)
+	var leaf := b.mesh(_block)
+	_keep(leaf, "meal_leaf.res")
+	b = Blocks.new()                                     # the rice, one whole portion
+	b.drum(Vector3.ZERO, 0.085, 0.070, 0.022, Color("f6f1e4"), 11)
+	b.drum(Vector3(0, 0.022, 0), 0.070, 0.040, 0.022, Color("fbf7ec"), 11)
+	b.drum(Vector3(0, 0.044, 0), 0.040, 0.012, 0.014, Color("ffffff"), 9)
+	b.drum(Vector3(0.012, 0.050, 0.004), 0.026, 0.016, 0.010, Color("e6b13a"), 8)
+	var rice := b.mesh(_block)
+	_keep(rice, "meal_rice.res")
+	var spread := Node3D.new()
+	spread.name = "Meal"
+	spread.visible = false
+	g.add_child(spread)
+	for row: Array in [[MEAL_FAR, 1.0, "Far"], [MEAL_NEAR, -1.0, "Near"]]:
+		for i in 6:
+			var q: Array = row[0][i]
+			var m := MeshInstance3D.new()
+			m.name = "%s%d" % [row[2], i + 1]
+			m.mesh = leaf
+			m.transform = Transform3D(Basis(Vector3.UP, 0.0 if row[1] > 0.0 else PI), Vector3(q[0], y + 0.004, float(q[1]) + 0.62 * float(row[1])))
+			m.visibility_range_end = 40.0
+			spread.add_child(m)
+			var r := MeshInstance3D.new()
+			r.name = "Rice"
+			r.mesh = rice
+			r.position = Vector3(0.06, 0.014, 0.035)
+			r.visible = false
+			m.add_child(r)
+	b = Blocks.new()                                     # what it was cooked in: two wide clay pots on stones, a heap of leaves
+	for q: Array in [[0.0, 0.0, 1.0], [1.05, 0.25, 0.78]]:
+		var k: float = q[2]
+		var o := Vector3(q[0], 0, q[1])
+		for e in 3:
+			b.box(o + Vector3(cos(e * 2.1) * 0.30 * k, 0.08, sin(e * 2.1) * 0.30 * k), Vector3(0.20, 0.17, 0.16) * k, STONE_.darkened(0.15), e * 2.1)
+		b.drum(o + Vector3(0, 0.15, 0), 0.20 * k, 0.40 * k, 0.20 * k, Color("7d3f26"), 14)
+		b.drum(o + Vector3(0, 0.15 + 0.20 * k, 0), 0.40 * k, 0.33 * k, 0.17 * k, Color("8f4a2c"), 14)
+		b.drum(o + Vector3(0, 0.15 + 0.37 * k, 0), 0.33 * k, 0.37 * k, 0.035 * k, Color("a55a36"), 14)
+		b.drum(o + Vector3(0, 0.15 + 0.372 * k, 0), 0.31 * k, 0.18 * k, 0.05 * k, Color("f4eedd") if k == 1.0 else Color("d89b34"), 14)
+	for k in 6:
+		b.box(Vector3(-0.95, 0.03 + k * 0.022, 0.1), Vector3(0.70, 0.018, 0.30), Color("5f9a3f").darkened(0.05 * (k % 3)), 0.12 * (k - 2))
+	_put(spread, "Kitchen", b, Transform3D(Basis(), Vector3(5.2, y, 0.35)))
+	g.set("meal", spread)
+	var row_ := _doing_seat("ServeRow", "res://scripts/village/village_serve_row.gd", "Serve the rice")
+	row_.position = Vector3(4.15, y, 0.30)
+	row_.rotation.y = PI * 0.5
+	row_.set("clip", "serve_wait")
+	row_.set("settle_distance", 5.6)
+	row_.set("framing_offset", Vector2(0.0, -0.2))
+	row_.set("seated_zoom_range", Vector2(3.0, 10.0))
+	row_.set("own_view", true)
+	row_.set("view_degrees", 8.0)
+	(row_.get_node("StandPoint") as Marker3D).position = Vector3(0, 0.001, 0)
+	(row_.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.01, 0)
+	_seat_done(row_)
+	var places := PackedVector3Array()
+	for q: Array in MEAL_FAR:
+		places.append(Vector3(q[0], y, float(q[1]) + 1.38))
+	row_.set("places", places)
+	var mine := _doing_seat("MealPlace", "res://scripts/village/village_meal_place.gd", "Sit down and eat")
+	mine.position = Vector3(MEAL_NEAR[3][0], y, MEAL_NEAR[3][1])
+	mine.set("clip", "eat")
+	mine.set("on_the_ground", true)
+	mine.set("settle_distance", 4.6)
+	mine.set("framing_offset", Vector2(0.0, -0.3))
+	mine.set("seated_zoom_range", Vector2(2.6, 9.0))
+	mine.set("over_the_shoulder", true)
+	(mine.get_node("StandPoint") as Marker3D).position = Vector3(0, 0.001, 0)
+	(mine.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.01, 0)
+	_seat_done(mine)
+	b = Blocks.new()                                     # a leaf folded over, tied: kept for whoever did not come
+	b.box(Vector3(0, 0.045, 0), Vector3(0.26, 0.085, 0.19), Color("5f9a3f"), 0.2)
+	b.box(Vector3(0, 0.090, 0), Vector3(0.20, 0.018, 0.15), Color("74ad50"), 0.2)
+	b.rail(Vector3(-0.14, 0.095, -0.02), Vector3(0.14, 0.095, 0.03), 0.014, Color("e2d3a0"))
+	var kept := _small_thing(g, "KeptForYou", (_top.get_node("Square") as Node3D).position + Vector3(-1.15, 1.215, 4.80), "Eat what was kept for you", 0.9)
+	_put(kept, "KeptLeaf", b, Transform3D())
+	kept.visible = false
+
+func _the_kites(g: Node3D) -> void:
+	var here := _on_land(KITES_AT.x, KITES_AT.y)
+	var colours := [["e8483a", "f7c23a"], ["2f9fb0", "f4efe0"], ["f08a24", "7a2f6a"], ["6fae3c", "f7d64a"], ["d23c78", "ffffff"]]
+	var all: Array[Node3D] = []
+	for i in 5:
+		var b := Blocks.new()                            # paper on two sticks, and a tail
+		var one := Color(str(colours[i][0]))
+		var two := Color(str(colours[i][1]))
+		var top := Vector3(0, 0.62, 0)
+		var low := Vector3(0, -0.70, 0)
+		var l := Vector3(-0.58, 0.10, -0.06)
+		var r := Vector3(0.58, 0.10, -0.06)
+		var mid := Vector3(0, 0.10, 0.05)
+		for f: Array in [[top, l, mid, one], [top, mid, r, two], [low, mid, l, two], [low, r, mid, one]]:
+			b.face([f[0], f[1], f[2]], f[3])
+			b.face([f[0], f[2], f[1]], (f[3] as Color).darkened(0.12))
+		b.rail(top, low, 0.016, Color("d8c08a"))
+		b.rail(l, r, 0.014, Color("d8c08a"))
+		var m := _put(g, "Kite%d" % (i + 1), b, Transform3D(Basis(), here + Vector3(0, 12, 0)))
+		m.visible = false
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		all.append(m)
+	g.set("kites", all)
+	var seat := _doing_seat("KiteField", "res://scripts/village/village_kite_field.gd", "Fly the kite")
+	seat.position = here
+	seat.rotation.y = atan2(-0.57, -0.82)                # down the wind (VillageKites.WIND)
+	seat.set("clip", "fly")
+	seat.set("settle_distance", 6.0)
+	seat.set("seated_zoom_range", Vector2(3.0, 12.0))
+	(seat.get_node("StandPoint") as Marker3D).position = Vector3(0, 0.001, 0)
+	(seat.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.01, 0)
+	_seat_done(seat)
+
+## Behind the houses' corners, behind the hay, the cow shed, the carts: a child fits there.
+func _where_children_hide(g: Node3D) -> void:
+	var all := PackedVector3Array()
+	for h: Dictionary in _d.houses:
+		if h.id in ["pavilion", "shelter", "potter_shed"]:   # these are open: one would see them at once
+			continue
+		var place := _house_place(str(h.id))
+		var w := float(h.w) * 0.5
+		var d := float(h.d) * 0.5
+		for q: Array in [[-w - 0.75, -d + 0.8], [w + 0.75, -d + 0.8], [-w * 0.55, -d - 0.75], [w * 0.55, -d - 0.75], [-w - 0.75, d - 1.0], [w + 0.75, d - 1.0]]:
+			var at_ := place * Vector3(q[0], 0, q[1])
+			all.append(_on_land(at_.x, at_.z))
+	for q: Array in _d.hay + _d.carts:
+		for k in 4:
+			var a := TAU * k / 4.0 + 0.6
+			all.append(_on_land(float(q[0]) + cos(a) * 1.9, -float(q[1]) + sin(a) * 1.9))
+	for q: Array in _d.firewood:
+		all.append(_on_land(float(q[0]) + 0.9, -float(q[1]) - 0.9))
+	for t: Dictionary in _d.trees:                       # a trunk is just wide enough, if one holds one's breath
+		if t.kind in ["tree", "flowering"]:
+			for q: Array in t.at:
+				for k in 3:
+					var a := TAU * k / 3.0 + float(q[0])
+					all.append(_on_land(float(q[0]) + cos(a) * 1.0, -float(q[1]) + sin(a) * 1.0))
+	for q: Array in _d.rocks:
+		if float(q[2]) >= 1.6:
+			for k in 4:
+				var a := TAU * k / 4.0 + 0.4
+				all.append(_on_land(float(q[0]) + cos(a) * (float(q[2]) * 0.6 + 0.6), -float(q[1]) + sin(a) * (float(q[2]) * 0.6 + 0.6)))
+	var tree := (_top.get_node("Square") as Node3D).position
+	for k in 6:                                          # and behind the great trunk itself
+		var a := TAU * k / 6.0
+		all.append(Vector3(tree.x + cos(a) * 5.6, _paving(), tree.z + sin(a) * 5.6))
+	g.set("hides", all)
+
+func _light_at_ones_door(g: Node3D) -> void:
+	var lamps: PackedVector3Array = g.get("door_lamps")
+	var i := str(g.get("houses")).split(" ").find("player_house")
+	var mine := _small_thing(g, "MyDoorLight", lamps[i * 2 + 1], "Set the light at your door", 1.1)
+	mine.set_script(load("res://scripts/village/village_home_light.gd"))
+	mine.set("which", i * 2 + 1)
+	mine.set_meta(&"prompt_anchor", Vector3(0, 0.6, 0))
+
+## What people have in their hands on this day.
+func _small_props(g: Node3D) -> void:
+	var held := StandardMaterial3D.new()                 # it stays whole however near one looks
+	held.vertex_color_use_as_albedo = true
+	held.vertex_color_is_srgb = true
+	held.cull_mode = BaseMaterial3D.CULL_DISABLED
+	held.roughness = 0.9
+	held.metallic_specular = 0.2
+	_keep(held, "held.tres")
+	var b := Blocks.new()                                # the crier's flat drum, hung before him
+	for k in 18:
+		var a := TAU * k / 18.0
+		var c := TAU * (k + 1) / 18.0
+		var p := Vector3(cos(a), sin(a), 0) * 0.20
+		var q := Vector3(cos(c), sin(c), 0) * 0.20
+		var back := Vector3(0, 0, 0.085)
+		b.face([p, q, q + back, p + back], Color("8a4a26") if k % 3 != 0 else Color("a8433a"))
+		b.face([p + back, q + back, back], Color("ead7ae"))
+		b.face([q, p, Vector3.ZERO], Color("d9c08e"))
+	b.drum(Vector3(0, 0, 0), 0.0, 0.0, 0.0, Color.WHITE, 3)
+	_keep(b.mesh(held), "drum.res")
+	b = Blocks.new()                                     # a wide wooden bowl of rice for the arm
+	b.drum(Vector3.ZERO, 0.11, 0.19, 0.12, Color("8a5a34"), 14)
+	b.drum(Vector3(0, 0.105, 0), 0.175, 0.09, 0.06, Color("f8f3e6"), 14)
+	_keep(b.mesh(held), "serving_bowl.res")
+	b = Blocks.new()                                     # and what it is given with
+	b.rail(Vector3(0, 0, -0.10), Vector3(0, -0.02, 0.17), 0.020, Color("7a4f2e"))
+	b.drum(Vector3(0, -0.045, 0.205), 0.028, 0.050, 0.030, Color("8a5a34"), 9)
+	_keep(b.mesh(held), "ladle.res")
+	b = Blocks.new()                                     # flowers for a cow's brow
+	for k in 13:
+		var a := lerpf(-1.25, 1.25, k / 12.0)
+		var p := Vector3(sin(a) * 0.125, 0.035 + cos(a) * 0.055, 0.02)
+		b.drum(p - Vector3(0, 0.022, 0), 0.026, 0.033, 0.022, Color("e88a1c") if k % 2 == 0 else Color("fbf3e2"), 7)
+		b.drum(p, 0.033, 0.010, 0.018, Color("f6ab34") if k % 2 == 0 else Color("ffffff"), 7)
+	_keep(b.mesh(held), "cow_flowers.res")
+	b = Blocks.new()                                     # a ribbon round a horn, its two ends hanging, a small bell at each
+	for k in 3:
+		b.drum(Vector3(0, -0.026 + k * 0.018, 0), 0.040, 0.039, 0.016, [Color("f2b632"), Color("e23a5c"), Color("f2b632")][k], 9)
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(0, 0.0, s * 0.052), Vector3(0.030, 0.034, 0.040), Color("e23a5c"))
+		var last := Vector3(0, -0.012, s * 0.046)
+		for k in 4:
+			var next := last + Vector3(0.010 * sin(k * 1.9 + s), -0.040, s * (0.016 - 0.007 * k))
+			b.rail(last, next, 0.022 if k % 2 == 0 else 0.018, Color("e23a5c") if k % 2 == 0 else Color("f2b632"))
+			last = next
+		b.drum(last - Vector3(0, 0.024, 0), 0.017, 0.009, 0.026, Color("e8b83c"), 7)
+	_keep(b.mesh(held), "horn_rings.res")
+	b = Blocks.new()                                     # small bells round an ankle
+	for k in 9:
+		var a := TAU * k / 9.0
+		b.drum(Vector3(cos(a) * 0.052, -0.018, sin(a) * 0.052), 0.014, 0.010, 0.022, Color("e8b83c"), 6)
+	_keep(b.mesh(held), "anklet.res")
+	b = Blocks.new()                                     # a mango, and the basket it ran away from
+	for q: Array in [[0.0, 0.020, 0.046, 0.022, "d98a24"], [0.022, 0.046, 0.054, 0.026, "eda32c"], [0.048, 0.054, 0.040, 0.026, "f2b838"], [0.074, 0.040, 0.012, 0.020, "e9b53a"]]:
+		b.drum(Vector3(0, q[0], 0), q[1], q[2], q[3], Color(str(q[4])), 9)
+	b.rail(Vector3(0, 0.092, 0), Vector3(0.006, 0.112, 0), 0.007, Color("5a3d20"))
+	_petal(b, Vector3(0, 0.098, 0), Vector3(0.8, 0.35, 0.2).normalized(), 0.055, 0.022, 0.004, Color("3f7a34"), Color("6b9a44"))
+	_keep(b.mesh(held), "mango.res")
+	b = Blocks.new()
+	for k in 4:
+		b.drum(Vector3(0, k * 0.050, 0), 0.155 + k * 0.014, 0.170 + k * 0.014, 0.050, Color("b98a4a") if k % 2 == 0 else Color("a5763a"), 13)
+	b.drum(Vector3(0, 0.20, 0), 0.222, 0.206, 0.022, Color("8f6430"), 13)
+	b.drum(Vector3(0, 0.17, 0), 0.19, 0.19, 0.004, Color("5a3d20"), 13)
+	_keep(b.mesh(held), "basket.res")
+	b = Blocks.new()                                     # a pot not yet fired, for both hands; its middle where it is held
+	for q: Array in [[-0.13, 0.070, 0.130, 0.060], [-0.07, 0.130, 0.150, 0.065], [-0.005, 0.150, 0.110, 0.070], [0.065, 0.110, 0.075, 0.030], [0.095, 0.075, 0.098, 0.028]]:
+		b.drum(Vector3(0, q[0], 0), q[1], q[2], q[3], Color("8c5a42").lightened(0.05 * sin(float(q[0]) * 40.0)), 14)
+	b.drum(Vector3(0, 0.121, 0), 0.080, 0.080, 0.003, Color("4a2a1c"), 14)
+	_keep(b.mesh(held), "errand_pot.res")
+	for bird: bool in [false, true]:                     # wings and a body, flapped by their shader (x: out along the wing)
+		b = Blocks.new()
+		var one := Color("4f9a3a") if bird else Color("ffffff")
+		var two := Color("8fc94a") if bird else Color("fff1d6")
+		var k := 1.0 if bird else 0.27
+		for s: float in [-1.0, 1.0]:
+			var wing := [Vector3(s * 0.05, 0, 0.13), Vector3(s * 0.34, 0, 0.05), Vector3(s * 0.40, 0, -0.10), Vector3(s * 0.05, 0, -0.09)] if bird else [Vector3(s * 0.02, 0, 0.12), Vector3(s * 0.34, 0, 0.26), Vector3(s * 0.40, 0, 0.0), Vector3(s * 0.03, 0, -0.02)]
+			var low := [Vector3(s * 0.03, 0, -0.02), Vector3(s * 0.34, 0, -0.02), Vector3(s * 0.24, 0, -0.26), Vector3(s * 0.03, 0, -0.10)]
+			for f: Array in ([wing] if bird else [wing, low]):
+				var f_ := f.map(func(v: Vector3) -> Vector3: return v * k)
+				b.face(f_, one if f == wing else two)
+				b.face([f_[3], f_[2], f_[1], f_[0]], (one if f == wing else two).darkened(0.10))
+		if bird:
+			b.rail(Vector3(0, 0, -0.14), Vector3(0, 0.01, 0.16), 0.075, Color("5fae42"))
+			b.rail(Vector3(0, 0, -0.12), Vector3(0, -0.01, -0.46), 0.035, Color("3f8a5a"))
+			b.rail(Vector3(0, 0.01, 0.16), Vector3(0, 0.0, 0.235), 0.045, Color("d8442e"))
+		else:
+			b.rail(Vector3(0, 0, -0.10) * k, Vector3(0, 0, 0.14) * k, 0.006, Color("3a2a1c"))
+		var flaps := ShaderMaterial.new()
+		flaps.shader = load("res://shaders/village/village_wings.gdshader")
+		flaps.set_shader_parameter("reach", 0.40 * k)
+		flaps.set_shader_parameter("beats", 5.2 if bird else 9.0)
+		flaps.set_shader_parameter("lifts", 0.75 if bird else 1.15)
+		_keep(flaps, "wings_%s.tres" % ("bird" if bird else "butterfly"))
+		_keep(b.mesh(flaps), "%s.res" % ("parrot" if bird else "butterfly"))
+
+# --- one day in the village (founder's plan, 27 December 2026) -----------------------
+
+## Ravi's strips for planting by hand: the first seedling, in the field between the
+## red road and the great tree (x, z).
+const RICE_FROM := Vector2(1.2, 14.3)
+## Who stands where on the shore when the lamps are set: x, z.
+const SHORE := {"Anu": [23.15, 21.70], "Meera": [21.45, 24.6], "Villager6": [21.2, 25.5], "Villager7": [20.9, 26.3], "Kumar": [23.3, 19.2], "Ravi": [23.3, 20.05], "Villager": [21.5, 22.2],
+	"Villager2": [20.65, 27.2], "Villager3": [20.4, 28.1], "Villager4": [20.05, 29.3], "Villager5": [22.1, 17.7]}
+const MY_LAMP := Vector2(23.35, 20.90)
+## The other light: beyond the far shore, among the trees.
+const FAR_LIGHTS := [Vector3(82.5, 3.1, 50.0), Vector3(87.0, 3.0, 40.0), Vector3(74.0, 3.0, 59.5), Vector3(86.0, 3.2, 29.0), Vector3(79.0, 3.4, 54.0)]
+const COT_AT := Vector2(-33.2, 16.25)
+
+func _pattern_place() -> Transform3D:
+	var door := _house_place("meera_house")
+	var here := door * Vector3(0.25, 0.0, 5.80)
+	return Transform3D(door.basis, Vector3(here.x, at(here.x, -here.z), here.z))
+
+func _on_land(x: float, z: float) -> Vector3:
+	return Vector3(x, maxf(at(x, -z), _ghat(x, z)), z)
+
+func _the_day() -> void:
+	var friends := _group("Friends")
+	_the_pattern(friends)
+	_the_rice(friends)
+	var wheel := _on_land(25.35, 7.35)
+	_friend(friends, "Kumar", "pot", Vector2(12.4, 17.0), wheel, Vector3(24.0, 0, 8.3) - Vector3(25.35, 0, 7.35), {"invites": "The wheel is free, and so is the clay. What comes out of it is between the two of you.",
+		"thanks": "It leans a little. Good. Straight pots are bought. Leaning ones are made.", "gives": "And take this small lamp. You will want it tonight, at the lake.", "keepsake": "lamp",
+		"points_on": "When the light turns red, follow the children. They always know where to go.",
+		"invites_again": "The clay remembers you. Sit.\nYesterday's pot is still thinking about its shape. Make it a brother.", "thanks_again": "This one has a belly like my uncle. I mean it kindly.\nPut it in the shade and forget it. That is the whole secret."})
+	_the_lake_lamps()
+	_the_cot()
+	_the_shelf()
+	_lamp_night()
+
+func _friend(parent: Node, person: String, thing: String, hours: Vector2, place: Vector3, looks: Vector3, words: Dictionary) -> void:
+	var f := Node.new()
+	f.name = person
+	f.set_script(load("res://scripts/village/village_friend.gd"))
+	parent.add_child(f)
+	f.set("person", _top.get_node("Life/" + person))
+	f.set("called", person)
+	f.set("thing", thing)
+	f.set("hours", hours)
+	f.set("place", place)
+	f.set("looks", looks.normalized())
+	for k: String in words:
+		f.set(k, words[k])
+
+func _the_pattern(friends: Node) -> void:
+	var g := _group("Pattern")
+	var place := _pattern_place()
+	g.transform = place
+	var sheet := MeshInstance3D.new()
+	sheet.name = "Powder"
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 2.5
+	quad.orientation = PlaneMesh.FACE_Y
+	sheet.mesh = quad
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://shaders/village/village_powder.gdshader")
+	paint.set_shader_parameter("brush", load("res://assets/village/textures/brush.png"))
+	paint.render_priority = 1
+	sheet.material_override = paint
+	sheet.position.y = 0.035                             # over the ground's own small unevenness
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sheet.visibility_range_end = 45.0
+	g.add_child(sheet)
+	var petals: Array[Node3D] = []
+	var head := Blocks.new()
+	for ring: Array in [[0.050, 0.0, "e08a1e"], [0.041, 0.016, "f0a42c"], [0.026, 0.030, "f8c548"]]:
+		head.drum(Vector3(0, ring[1], 0), ring[0], float(ring[0]) * 0.72, 0.020, Color(str(ring[2])), 9)
+	var marigold := head.mesh(_block)
+	_keep(marigold, "marigold_head.res")
+	for k in 9:
+		var m := MeshInstance3D.new()
+		m.name = "Marigold%d" % k
+		m.mesh = marigold
+		var r := 0.0 if k == 0 else 0.285 * (3.0 if k % 2 == 1 else 2.0 * sqrt(2.0))
+		m.position = Vector3(cos(TAU * (k - 1) / 8.0) * r, 0.02, sin(TAU * (k - 1) / 8.0) * r)
+		m.visible = false
+		m.visibility_range_end = 30.0
+		g.add_child(m)
+		petals.append(m)
+	var lens := Marker3D.new()
+	lens.name = "Lens"
+	lens.transform = Transform3D(Basis(), Vector3(0, 2.75, -1.35)).looking_at(Vector3(0, 0, 0.12))
+	g.add_child(lens)
+	var seat := _doing_seat("Pattern", "res://scripts/village/village_pattern.gd", "Draw the morning pattern")
+	seat.transform = place * Transform3D(Basis(), Vector3(0, 0, 1.52))
+	seat.set("on_the_ground", true)
+	seat.set("clip", "draw")
+	seat.set("settle_distance", 7.0)
+	seat.set("framing_offset", Vector2(0.0, -0.5))
+	seat.set_meta(&"prompt_anchor", Vector3(0, 0.75, -1.4))
+	(seat.get_node("StandPoint") as Marker3D).position = Vector3(0, 0, 0.45)
+	(seat.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.01, 0)
+	_seat_done(seat)
+	seat.set("sheet", sheet)
+	seat.set("lens", lens)
+	seat.set("petals", petals)
+	var stands := place * Vector3(1.95, 0, -0.35)
+	_friend(friends, "Meera", "pattern", Vector2(6.0, 12.2), _on_land(stands.x, stands.z), place.origin - stands, {"invites": "You are awake early too. Come, help me with my doorstep. One finger is enough.",
+		"begins": "Begin anywhere you like. It always comes out right. That is the secret of it.", "thanks": "Look at that. By evening it will be gone, under everybody's feet. Tomorrow we draw another.",
+		"gives": "Here, a little of the powder, in a shell. For a door of your own, some day.", "keepsake": "shell", "points_on": "Ravi has let the water into his field. He likes company, though he will never say so.",
+		"invites_again": "There is the morning hand I was hoping for. The dots are waiting.\nI dreamed of a pattern, and forgot it. You draw, and I will remember.", "thanks_again": "Yesterday's was good too. The wind liked it so much, it took it along.\nAnu says yours look like stars that sat down to rest."})
+
+func _the_rice(friends: Node) -> void:
+	var g := _group("RiceStrips")
+	var water := 1.75
+	for f: Dictionary in _d.fields:
+		if f.wet and Geometry2D.is_point_in_polygon(Vector2(RICE_FROM.x + 2.0, -RICE_FROM.y - 1.0), PackedVector2Array(_line(f.at))):
+			water = float(f.z) - 0.06
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var tuft := _seedling()
+	_keep(tuft, "seedling.res")
+	mm.mesh = tuft
+	mm.instance_count = 12 * 2 * 5
+	mm.visible_instance_count = 0
+	_keep(mm, "seedlings.res")
+	var all := MultiMeshInstance3D.new()
+	all.name = "Seedlings"
+	all.multimesh = mm
+	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	all.visibility_range_end = 60.0
+	all.custom_aabb = AABB(Vector3(RICE_FROM.x - 1.0, water - 0.4, RICE_FROM.y - 1.0), Vector3(8, 1.6, 7))
+	g.add_child(all)
+	var stand := _on_land(2.3, 11.2)
+	var seat := _doing_seat("RiceRow", "res://scripts/village/village_rice_row.gd", "Plant rice with Ravi")
+	seat.position = stand
+	seat.rotation.y = PI                                 # towards the field
+	seat.set("clip", "wade")
+	seat.set("settle_distance", 7.0)
+	seat.set("framing_offset", Vector2(0.0, -0.3))
+	seat.set("seated_zoom_range", Vector2(3.0, 12.0))
+	seat.set("own_view", true)
+	seat.set("view_degrees", 28.0)
+	seat.set_meta(&"prompt_anchor", Vector3(0, 1.0, -0.6))
+	(seat.get_node("StandPoint") as Marker3D).position = Vector3(0, 0.001, 0)
+	(seat.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.01, 0)
+	_seat_done(seat)
+	seat.set("seedlings", all)
+	seat.set("from", Vector3(RICE_FROM.x, water, RICE_FROM.y))
+	seat.set("along", Vector3.RIGHT)
+	seat.set("beside", Vector3.BACK)
+	seat.set("splash", load("res://assets/village/sounds/paddle.wav"))
+	_friend(friends, "Ravi", "rice", Vector2(8.2, 13.6), _on_land(3.9, 11.0), Vector3(-0.6, 0, 1.0), {"invites": "Come in, come in. It is only mud, it does not bite. Take a handful of seedlings.",
+		"begins": "One here, one there. Do not hurry the rice. It has never once hurried for me.", "thanks": "A whole row. When it turns gold, you will know which one is yours.",
+		"gives": "Take this ear, from last year. Keep it dry, and it keeps its smell.", "keepsake": "rice", "points_on": "The sun is high. Go and sit with the Keeper. Everybody does, and nobody can say why.",
+		"invites_again": "Your row is asking about you. Come and see it, and plant the next.\nThe water is warm today. My feet told me before the sun did.", "thanks_again": "Look how the first one stands up already. It is showing off for you.\nGood. Now comes the hardest part of farming. We wait."})
+
+## A few young blades of rice; white, so that each may take its age's colour.
+func _seedling() -> ArrayMesh:
+	var b := Blocks.new()
+	for i in 9:
+		var a := i * 2.4
+		var way := Vector3(cos(a) * 0.34, 1.0, sin(a) * 0.34).normalized()
+		_petal(b, Vector3(cos(a), 0, sin(a)) * 0.016, way, 0.42 + 0.05 * (i % 3), 0.046, -0.10, Color(0.62, 0.66, 0.55), Color(1.0, 1.0, 0.86))
+	var m := b.mesh(null)
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.roughness = 0.9
+	paint.metallic_specular = 0.1
+	_keep(paint, "seedling.tres")
+	m.surface_set_material(0, paint)
+	return m
+
+func _the_lake_lamps() -> void:
+	var g := Node3D.new()
+	g.name = "LakeLamps"
+	g.set_script(load("res://scripts/village/village_lamps.gd"))
+	_top.add_child(g)
+	var b := Blocks.new()                                # a leaf folded into a small boat, a clay lamp in it
+	for k in 8:
+		var a := TAU * k / 8.0
+		_petal(b, Vector3(cos(a), 0, sin(a)) * 0.02, Vector3(cos(a), 0.30, sin(a)).normalized(), 0.115, 0.085, 0.012, Color("4c7a34"), Color("6f9c48"))
+	for k in 11:                                         # marigold and jasmine laid round the lamp
+		var a := TAU * k / 11.0 + 0.2
+		_petal(b, Vector3(cos(a), 0, sin(a)) * 0.052 + Vector3(0, 0.014, 0), Vector3(cos(a), 0.55, sin(a)).normalized(), 0.040, 0.034, 0.0, Color("e98a1c") if k % 3 != 0 else Color("fbf3e2"), Color("ffb63a") if k % 3 != 0 else Color("ffffff"))
+	_clay_lamp(b, Vector3(0, 0.010, 0), 0.72)
+	var lit := StandardMaterial3D.new()                  # its own flame warms it from within
+	lit.vertex_color_use_as_albedo = true
+	lit.vertex_color_is_srgb = true
+	lit.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lit.roughness = 0.9
+	lit.emission_enabled = true
+	lit.emission = Color(1.0, 0.50, 0.16)
+	lit.emission_energy_multiplier = 0.10
+	_keep(lit, "leaf_lamp.tres")
+	var bowl := b.mesh(lit)
+	_keep(bowl, "leaf_lamp.res")
+	var stands := {}
+	for who: String in SHORE:
+		var here := _on_land(SHORE[who][0], SHORE[who][1])
+		stands[who] = [here, Vector3(0.86, 0, 0.50 if float(SHORE[who][1]) < 24.0 else 0.30).normalized()]
+	var mine := Area3D.new()
+	mine.name = "MyLamp"
+	mine.collision_layer = PhysicsLayers.INTERACTABLES
+	mine.collision_mask = NOTHING
+	mine.set_script(load("res://scripts/village/village_lamp_offer.gd"))
+	var spot := _on_land(MY_LAMP.x, MY_LAMP.y)
+	mine.transform = Transform3D(Basis(), spot).looking_at(spot + Vector3(0.86, 0, 0.50))
+	var ball := CollisionShape3D.new()
+	ball.name = "CollisionShape3D"
+	ball.shape = SphereShape3D.new()
+	(ball.shape as SphereShape3D).radius = 0.7
+	ball.position.y = 0.5
+	mine.add_child(ball)
+	var words := Node.new()
+	words.name = "Words"
+	words.set_script(load("res://scripts/village/village_prompt_offer.gd"))
+	words.set("words", "Set your lamp on the water")
+	words.set("height", 1.0)
+	mine.add_child(words)
+	var held := Node3D.new()
+	held.name = "Held"
+	held.top_level = true
+	mine.add_child(held)
+	held.scale = Vector3.ONE * 0.85
+	for part: Array in [[bowl, Vector3.ZERO]]:
+		var m := MeshInstance3D.new()
+		m.name = "Part%d" % held.get_child_count()
+		m.mesh = part[0]
+		m.position = part[1]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		held.add_child(m)
+	g.add_child(mine)
+	mine.set("in_the_hands", held)
+	var glow := OmniLight3D.new()
+	glow.name = "Glow"
+	glow.position = Vector3(25.2, 1.35, 22.6)
+	glow.light_color = Color(1.0, 0.58, 0.24)
+	glow.light_energy = 0.0
+	glow.omni_range = 9.5
+	glow.omni_attenuation = 1.1
+	g.add_child(glow)
+	g.set("bowl", bowl)
+	g.set("stands", stands)
+	g.set("offer", mine)
+	g.set("glow", glow)
+	g.set("water", float(_d.water) + 0.02)
+	g.set("far_places", PackedVector3Array(FAR_LIGHTS))
+
+func _the_cot() -> void:
+	var g := _group("Cot")
+	var here := Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.12), _on_land(COT_AT.x, COT_AT.y))
+	var b := Blocks.new()
+	for q: Array in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
+		b.drum(Vector3(float(q[0]) * 0.40, -0.05, float(q[1]) * 0.93), 0.042, 0.050, 0.55, WOOD_, 8)
+	for s: float in [-1.0, 1.0]:
+		b.box(Vector3(s * 0.40, 0.405, 0), Vector3(0.06, 0.06, 1.86), WOOD_)
+		b.box(Vector3(0, 0.405, s * 0.93), Vector3(0.80, 0.06, 0.06), WOOD_)
+	for k in 22:                                         # woven rope, this way and that
+		b.box(Vector3(0, 0.428 + 0.005 * (k % 2), -0.88 + k * 0.0838), Vector3(0.78, 0.016, 0.060), Color("d9c79a") if k % 2 == 0 else Color("cbb680"))
+	b.box(Vector3(0, 0.475, 0.74), Vector3(0.52, 0.075, 0.26), Color("c9583c"))      # a small pillow and a folded cloth
+	b.box(Vector3(0.02, 0.452, -0.70), Vector3(0.66, 0.035, 0.36), Color("e9dfc6"))
+	_put(g, "CotFrame", b, here)
+	var foot := here * Vector3(-0.80, 0, -0.72)
+	var gift := _small_thing(g, "NotOneOfOurs", _on_land(foot.x, foot.z) + Vector3(0, 0.03, 0), "What is this?", 0.6)
+	b = Blocks.new()
+	_keepsake(b, "their_lamp")
+	_put(gift, "Drawn", b, Transform3D(Basis().scaled(Vector3.ONE * 1.5), Vector3.ZERO))
+	_box_solid(here * Transform3D(Basis(), Vector3(0, 0.22, 0)), Vector3(0.86, 0.46, 1.95))
+	var seat := _doing_seat("Cot", "res://scripts/village/village_cot.gd", "Lie down for the night")
+	seat.transform = here
+	seat.set("settle_distance", 7.0)
+	seat.set("framing_offset", Vector2(0.0, -0.5))
+	seat.set_meta(&"prompt_anchor", Vector3(0, 0.95, 0))
+	(seat.get_node("StandPoint") as Marker3D).position = Vector3(-0.98, 0, 0)
+	(seat.get_node("SeatPoint") as Marker3D).position = Vector3(0, 0.44, 0.05)
+	_seat_done(seat)
+
+## One's own shelf, on the other side of the door from the pots.
+const SHELF_AT := Vector3(2.15, 0.66, 1.60)
+
+func _the_shelf() -> void:
+	var home := _house_place("player_house")
+	var b := Blocks.new()
+	b.box(Vector3(SHELF_AT.x, SHELF_AT.y - 0.03, SHELF_AT.z), Vector3(3.0, 0.05, 0.40), Color("8a5f3a"))
+	b.box(Vector3(SHELF_AT.x, SHELF_AT.y - 0.001, SHELF_AT.z), Vector3(2.7, 0.010, 0.30), Color("a8433a"))
+	for s: float in [-1.3, 0.0, 1.3]:
+		b.box(Vector3(SHELF_AT.x + s, (SHELF_AT.y - 0.055 + FLOOR) * 0.5, SHELF_AT.z), Vector3(0.26, SHELF_AT.y - 0.055 - FLOOR, 0.32), STONE_)
+	var g := _group("Keepsakes")
+	_put(g, "KeepsakePlank", b, home)
+	var shelf := Node3D.new()
+	shelf.name = "Shelf"
+	shelf.set_script(load("res://scripts/village/village_keepsake_shelf.gd"))
+	shelf.transform = home * Transform3D(Basis(), SHELF_AT + Vector3(0, 0.006, 0))
+	g.add_child(shelf)
+	var all := ["thread", "shell", "rice", "lamp", "leaf", "stone", "red_thread", "feather", "their_lamp"]
+	for i in all.size():
+		b = Blocks.new()
+		_keepsake(b, all[i])
+		var m := _put(shelf, "Keepsake" + str(all[i]).to_pascal_case(), b, Transform3D(Basis(Vector3.UP, 0.3 * sin(i * 2.0)), Vector3((i - 4.0) * 0.315, 0, 0)).scaled_local(Vector3.ONE * 1.2))
+		m.name = str(all[i]).to_pascal_case()
+		m.visible = false
+		m.visibility_range_end = 26.0
+	var there := home * (SHELF_AT + Vector3(0, 0.12, 0.35))
+	_small_thing(g, "Look", there, "Look at your keepsakes", 0.7)
+
+## Something small to touch: a ball round it, its words, and what is drawn there.
+func _small_thing(parent: Node, called: String, place: Vector3, words: String, reach: float) -> Area3D:
+	var thing := Area3D.new()
+	thing.name = called
+	thing.collision_layer = PhysicsLayers.INTERACTABLES
+	thing.collision_mask = NOTHING
+	thing.set_script(load("res://scripts/village/village_small_thing.gd"))
+	thing.position = place
+	var ball := CollisionShape3D.new()
+	ball.name = "CollisionShape3D"
+	ball.shape = SphereShape3D.new()
+	(ball.shape as SphereShape3D).radius = reach
+	thing.add_child(ball)
+	var say := Node.new()
+	say.name = "Words"
+	say.set_script(load("res://scripts/village/village_prompt_offer.gd"))
+	say.set("words", words)
+	say.set("height", 0.55)
+	thing.add_child(say)
+	parent.add_child(thing)
+	return thing
+
+func _keepsake(b: Blocks, what: String) -> void:
+	match what:
+		"their_lamp":                                    # a red leaf folded another way, burnt out, a blue flower in it
+			for k in 5:
+				var a := TAU * k / 5.0
+				_petal(b, Vector3(cos(a), 0, sin(a)) * 0.012 + Vector3(0, 0.006, 0), Vector3(cos(a), 0.42, sin(a)).normalized(), 0.125, 0.105, 0.016, Color("7a1f2a"), Color("b2403c"))
+			for k in 7:
+				var a := TAU * k / 7.0 + 0.3
+				_petal(b, Vector3(0, 0.030, 0), Vector3(cos(a), 0.55, sin(a)).normalized(), 0.058, 0.030, 0.004, Color("2436b8"), Color("6f8bff"))
+			b.drum(Vector3(0, 0.040, 0), 0.012, 0.007, 0.012, Color("ffe9a0"), 7)
+		"thread":                                        # a loop of garland thread, one jasmine still in it
+			for k in 18:
+				var a := TAU * k / 18.0
+				var c := TAU * (k + 1) / 18.0
+				b.rail(Vector3(cos(a) * 0.085, 0.012, sin(a) * 0.070), Vector3(cos(c) * 0.085, 0.012, sin(c) * 0.070), 0.011, Color("efe4c4"))
+				b.rail(Vector3(cos(a) * 0.060, 0.020, sin(a) * 0.052), Vector3(cos(c) * 0.060, 0.020, sin(c) * 0.052), 0.010, Color("e4d5ae"))
+			b.drum(Vector3(0.085, 0.018, 0), 0.010, 0.040, 0.020, Color("fffef6"), 5)
+			b.drum(Vector3(0.085, 0.036, 0), 0.012, 0.004, 0.006, Color("f2cf5a"), 5)
+		"shell":                                         # half a shell with white powder in it
+			for k in 11:                                 # ribs from the hinge outwards, the rim a little higher
+				var a := (k - 5) * 0.235
+				var c := (k - 4) * 0.235
+				var hinge := Vector3(0, 0.012, -0.085)
+				var rib := func(w: float, far: float, up: float) -> Vector3: return hinge + Vector3(sin(w) * far, up, cos(w) * far)
+				if k < 10:
+					b.face([hinge, rib.call(a, 0.11, 0.004), rib.call(c, 0.11, 0.004)], Color("c99a70") if k % 2 == 0 else Color("dcb48c"))
+					b.face([rib.call(a, 0.11, 0.004), rib.call(a, 0.185, 0.045), rib.call(c, 0.185, 0.045), rib.call(c, 0.11, 0.004)], Color("e6c09a") if k % 2 == 0 else Color("f6e0c6"))
+					b.face([rib.call(c, 0.11, 0.004), rib.call(c, 0.185, 0.045), rib.call(a, 0.185, 0.045), rib.call(a, 0.11, 0.004)], Color("b98a62"))
+			b.drum(Vector3(0, 0.014, 0.0), 0.052, 0.016, 0.028, Color("fbf8ee"), 12)
+		"rice":                                          # last year's ear, tied with red
+			for i in 7:
+				var a := -0.42 + i * 0.14
+				var tip := Vector3(sin(a) * 0.17, 0.05, cos(a) * 0.17)
+				b.rail(Vector3((i - 3) * 0.004, 0.015, -0.11), tip, 0.006, Color("c9a24a"))
+				for k in 5:
+					b.drum(tip.lerp(Vector3(0, 0.02, -0.11), k * 0.09) - Vector3(0, 0.006, 0), 0.011, 0.006, 0.017, Color("e8c25a") if k % 2 == 0 else Color("d6a840"), 6)
+			b.rail(Vector3(-0.02, 0.022, -0.055), Vector3(0.02, 0.022, -0.055), 0.022, Color("a8433a"))
+		"lamp":                                          # Kumar's small clay lamp
+			b.drum(Vector3.ZERO, 0.040, 0.078, 0.036, Color("b5623a"), 14)
+			b.drum(Vector3(0, 0.032, 0), 0.068, 0.062, 0.003, Color("4a2a14"), 14)
+			_petal(b, Vector3(0.05, 0.034, 0), Vector3(1, 0.25, 0).normalized(), 0.052, 0.05, 0.0, Color("b5623a"), Color("c47046"))
+			b.rail(Vector3(0.02, 0.038, 0), Vector3(0.095, 0.050, 0), 0.007, Color("f1e7cf"))
+		"leaf":                                          # a dry leaf of the great tree
+			_petal(b, Vector3(-0.02, 0.014, -0.11), Vector3(0.12, 0.10, 1).normalized(), 0.24, 0.155, 0.020, Color("a86b2c"), Color("cf9338"))
+			b.rail(Vector3(-0.02, 0.016, -0.17), Vector3(0.0, 0.026, 0.09), 0.006, Color("7a4a20"))
+		"stone":                                         # smooth, from the lake
+			for ring: Array in [[0.0, 0.048, 0.072, 0.018], [0.018, 0.072, 0.074, 0.014], [0.032, 0.074, 0.040, 0.020]]:
+				b.drum(Vector3(0, ring[0], 0), ring[1], ring[2], ring[3], Color("7f8a8c").lightened(0.05 + float(ring[0]) * 3.0), 13)
+			b.drum(Vector3(0, 0.0505, 0), 0.040, 0.0, 0.004, Color("a4adac"), 13)
+		"red_thread":                                    # the old one from the dog's neck
+			for k in 14:
+				var a := TAU * k / 16.0
+				var c := TAU * (k + 1) / 16.0
+				b.rail(Vector3(cos(a) * 0.075, 0.010 + 0.010 * sin(k * 1.3), sin(a) * 0.075), Vector3(cos(c) * 0.075, 0.010 + 0.010 * sin((k + 1) * 1.3), sin(c) * 0.075), 0.014, Color("c2302a") if k % 2 == 0 else Color("a82420"))
+			b.rail(Vector3(0.05, 0.012, -0.045), Vector3(0.12, 0.010, -0.09), 0.010, Color("c2302a"))
+		"feather":
+			b.rail(Vector3(-0.15, 0.02, 0), Vector3(0.10, 0.045, 0), 0.006, Color("e6dcb8"))
+			for i in 12:
+				for side: float in [-1.0, 1.0]:
+					_petal(b, Vector3(-0.09 + i * 0.016, 0.030, 0), Vector3(0.75, 0.12, side * 0.62).normalized(), 0.060, 0.017, 0.0, Color("2c7d5c"), Color("49a86a"))
+			for ring: Array in [[0.048, "3f9a5c", 0.046], [0.037, "c79a3a", 0.049], [0.026, "2aa0a8", 0.052], [0.016, "1b2f86", 0.055]]:
+				b.drum(Vector3(0.11, ring[2], 0), ring[0], float(ring[0]) * 0.98, 0.003, Color(str(ring[1])), 14)
+
 ## Who they are, for now: [body, clothes, size, whose clips, pace, a child, sits on the
 ## ground, where in the evening (degrees round the tree as in STILL_AT, distance)].
 var _swing_seat: Node3D
@@ -2232,6 +3065,10 @@ const PEOPLE := {
 	"Kumar": ["folk_man", "kumar", 0.99, "hero", 1.05, false, true, 78.0, 10.7], "Ravi": ["folk_man", "ravi", 1.0, "hero", 1.05, false, true, 103.0, 10.9],
 	"Villager 2": ["folk_man", "blue_man", 0.97, "hero", 0.90, false, true, 110.0, 9.4], "Villager 3": ["folk_man", "ravi", 0.98, "hero", 1.0, false, true, 69.0, 9.3],
 	"Anu": ["folk_girl_body", "anu", 0.70, "woman", 1.25, true, true, 97.5, 8.7], "Villager 6": ["folk_man", "boy", 0.66, "hero", 1.30, true, true, 102.5, 8.5], "Villager 7": ["folk_girl_body", "girl", 0.64, "woman", 1.20, true, true, 80.0, 8.6]}
+
+## Whose house is whose: they go in at the end of the day.
+const HOMES := {"Meera": "meera_house", "Anu": "meera_house", "Kumar": "potter_house", "Ravi": "farmer_house", "Villager": "tall_house", "Villager 2": "farmer_house", "Villager 3": "potter_house", "Villager 4": "long_house",
+	"Villager 5": "tall_house", "Villager 6": "farmer_house", "Villager 7": "long_house"}
 
 func _person(parent: Node, called: String, stops_: Array) -> void:
 	var who: Array = PEOPLE[called]
@@ -2252,6 +3089,13 @@ func _person(parent: Node, called: String, stops_: Array) -> void:
 		wears.append(load("res://assets/village/people/folk_skin%s.tres" % ("_boy" if who[5] else "")))
 	wears.append(load("res://assets/village/people/folk_%s.tres" % who[1]))
 	one.set("wears", wears)
+	var house := _house_place(HOMES[called])
+	var deep := 0.0
+	for h: Dictionary in _d.houses:
+		deep = float(h.d) if h.id == HOMES[called] else deep
+	var step := house * Vector3(0, 0, deep * 0.5 + 2.6)
+	one.set("home_front", _on_land(step.x, step.z))
+	one.set("home_door", house * Vector3(0, FLOOR, deep * 0.5 - 0.7))
 	one.set("stops", stops)
 	one.set("pace", who[4])
 	one.set("child", who[5])
@@ -2279,9 +3123,14 @@ func _life() -> void:
 			var h := float(s[1])
 			var t := float(s[2])
 			var c := Color(str(a.colour))
-			b.box(Vector3(0, h * 0.62, 0), Vector3(t, h * 0.45, l * 0.72), c)
-			b.box(Vector3(0, h * 0.85, l * 0.42), Vector3(t * 0.55, h * 0.30, l * 0.26), c.darkened(0.08))
-			b.box(Vector3(0, h * 0.2, 0), Vector3(t * 0.7, h * 0.4, l * 0.5), c.darkened(0.25))
+			if a.name in ["Egret", "Duck"]:
+				_water_bird(b, a.name == "Egret", i)
+			elif a.name in ["Goat", "Peacock", "Cat", "Squirrel", "Bullock"]:
+				_small_creature(b, str(a.name), i)
+			else:
+				b.box(Vector3(0, h * 0.62, 0), Vector3(t, h * 0.45, l * 0.72), c)
+				b.box(Vector3(0, h * 0.85, l * 0.42), Vector3(t * 0.55, h * 0.30, l * 0.26), c.darkened(0.08))
+				b.box(Vector3(0, h * 0.2, 0), Vector3(t * 0.7, h * 0.4, l * 0.5), c.darkened(0.25))
 			var angle := i * 2.4
 			var x := float(a.x) + cos(angle) * float(a.roam) * 0.5
 			var y := float(a.y) + sin(angle) * float(a.roam) * 0.5
@@ -2300,6 +3149,108 @@ func _life() -> void:
 		hen.position = Vector3(q[0], q[2], -float(q[1]))
 		hen.set("roam", 1.6)
 		hens.add_child(hen)
+
+## An egret in the rice, or a duck on the water: a body like a drop, a neck, a beak.
+func _water_bird(b: Blocks, tall: bool, k: int) -> void:
+	var rings := []                                      # [middle, half wide, half high]
+	if tall:
+		rings = [[Vector3(0, 0.40, -0.27), 0.012, 0.010], [Vector3(0, 0.42, -0.18), 0.050, 0.036], [Vector3(0, 0.46, -0.04), 0.082, 0.078], [Vector3(0, 0.50, 0.08), 0.070, 0.072], [Vector3(0, 0.55, 0.15), 0.034, 0.040],
+			[Vector3(0, 0.63, 0.165), 0.022, 0.024], [Vector3(0, 0.71, 0.135), 0.019, 0.021], [Vector3(0, 0.79, 0.150), 0.021, 0.023], [Vector3(0, 0.825, 0.195), 0.024, 0.024], [Vector3(0, 0.815, 0.235), 0.011, 0.010]]
+	else:
+		rings = [[Vector3(0, 0.15, -0.23), 0.012, 0.010], [Vector3(0, 0.10, -0.17), 0.062, 0.040], [Vector3(0, 0.065, -0.04), 0.100, 0.080], [Vector3(0, 0.075, 0.08), 0.082, 0.074], [Vector3(0, 0.13, 0.14), 0.045, 0.048],
+			[Vector3(0, 0.20, 0.145), 0.034, 0.036], [Vector3(0, 0.255, 0.160), 0.042, 0.042], [Vector3(0, 0.250, 0.205), 0.026, 0.024]]
+	var feathers := [Color("fbfaf4"), Color("f4f1e6"), Color("ffffff"), Color("a8794a"), Color("8b6440")]
+	var c: Color = feathers[k % 3] if tall or k % 5 < 3 else feathers[k % 5]
+	var sides := 7
+	var ring := func(r: Array, before: Array, after: Array) -> Array:
+		var way: Vector3 = ((after[0] as Vector3) - (before[0] as Vector3)).normalized()
+		var up := way.cross(Vector3.RIGHT).normalized() * -1.0
+		return range(sides).map(func(i: int) -> Vector3: return (r[0] as Vector3) + Vector3.RIGHT * cos(TAU * i / sides) * float(r[1]) + up * sin(TAU * i / sides) * float(r[2]))
+	var shown := []
+	for i in rings.size():
+		shown.append(ring.call(rings[i], rings[maxi(0, i - 1)], rings[mini(rings.size() - 1, i + 1)]))
+	for i in rings.size() - 1:
+		for s in sides:
+			var n := (s + 1) % sides
+			var from_above := clampf(sin(TAU * (s + 0.5) / sides) * 0.5 + 0.5, 0.0, 1.0)
+			b.face([shown[i][s], shown[i][n], shown[i + 1][n], shown[i + 1][s]], c.darkened(0.16 * (1.0 - from_above)))
+	var tip: Vector3 = rings[-1][0]
+	b.rail(tip - Vector3(0, 0, 0.01), tip + Vector3(0, -0.012, 0.105 if tall else 0.055), 0.016 if tall else 0.026, Color("e2a62e") if tall else Color("e08a2e"))
+	if tall:
+		for s: float in [-0.03, 0.03]:
+			b.rail(Vector3(s, 0.0, 0.02), Vector3(s, 0.42, -0.01), 0.014, Color("3a3630"))
+			b.rail(Vector3(s, 0.006, -0.02), Vector3(s, 0.006, 0.08), 0.012, Color("4a4034"))
+
+## A body from rings, one after another along it: [middle, half wide, half high, colour].
+func _body_of(b: Blocks, rings: Array, sides := 8) -> void:
+	var shown := []
+	for i in rings.size():
+		var before: Vector3 = rings[maxi(0, i - 1)][0]
+		var after: Vector3 = rings[mini(rings.size() - 1, i + 1)][0]
+		var way := (after - before).normalized()
+		var up := way.cross(Vector3.RIGHT).normalized() * -1.0
+		shown.append(range(sides).map(func(k: int) -> Vector3: return (rings[i][0] as Vector3) + Vector3.RIGHT * cos(TAU * k / sides) * float(rings[i][1]) + up * sin(TAU * k / sides) * float(rings[i][2])))
+	for i in rings.size() - 1:
+		for k in sides:
+			var n := (k + 1) % sides
+			var from_above := clampf(sin(TAU * (k + 0.5) / sides) * 0.5 + 0.5, 0.0, 1.0)
+			b.face([shown[i][k], shown[i][n], shown[i + 1][n], shown[i + 1][k]], (rings[i][3] as Color).lerp(rings[i + 1][3], 0.5).darkened(0.20 * (1.0 - from_above)))
+
+func _small_creature(b: Blocks, what: String, i: int) -> void:
+	var rings := func(all: Array, c: Color) -> Array: return all.map(func(q: Array) -> Array: return [Vector3(0, q[0], q[1]), q[2], q[3], q[4] if q.size() > 4 else c])
+	match what:
+		"Goat", "Bullock":
+			var big := what == "Bullock"
+			var c: Color = Color("efe7d8") if big else [Color("7a5a42"), Color("e9ddc8"), Color("4a3a30")][i % 3]
+			var k := 1.0 if not big else 1.72
+			var legs := c.darkened(0.25)
+			_body_of(b, rings.call([[0.52 * k, -0.40 * k, 0.03 * k, 0.03 * k], [0.52 * k, -0.36 * k, 0.12 * k, 0.12 * k], [0.51 * k, -0.18 * k, 0.155 * k, 0.155 * k], [0.50 * k, 0.05 * k, 0.16 * k, 0.17 * k], [0.53 * k, 0.24 * k, 0.135 * k, 0.16 * k], [0.62 * k, 0.36 * k, 0.085 * k, 0.11 * k], [0.72 * k, 0.43 * k, 0.062 * k, 0.075 * k], [0.79 * k, 0.49 * k, 0.062 * k, 0.066 * k], [0.77 * k, 0.58 * k, 0.050 * k, 0.050 * k], [0.735 * k, 0.665 * k, 0.034 * k, 0.034 * k, legs], [0.725 * k, 0.69 * k, 0.010, 0.010, legs]], c))
+			for q: Array in [[0.085, 0.27], [-0.085, 0.27], [0.085, -0.27], [-0.085, -0.27]]:
+				b.rail(Vector3(q[0] * k, 0.46 * k, q[1] * k), Vector3(q[0] * k, 0.22 * k, q[1] * k - 0.01), 0.062 * k, c)
+				b.rail(Vector3(q[0] * k, 0.24 * k, q[1] * k - 0.01), Vector3(q[0] * k, 0.0, q[1] * k), 0.042 * k, legs)
+			for s: float in [-1.0, 1.0]:
+				_petal(b, Vector3(s * 0.05 * k, 0.80 * k, 0.47 * k), Vector3(s, -0.25, -0.15).normalized(), 0.13 * k, 0.055 * k, -0.02, c.darkened(0.12), c.lightened(0.08))
+				b.rail(Vector3(s * 0.026 * k, 0.84 * k, 0.47 * k), Vector3(s * (0.05 if not big else 0.12) * k, 0.95 * k, (0.40 if not big else 0.49) * k), 0.026 * k, Color("4a4038"))
+				b.rail(Vector3(s * (0.05 if not big else 0.12) * k, 0.95 * k, (0.40 if not big else 0.49) * k), Vector3(s * (0.065 if not big else 0.10) * k, (0.97 if not big else 1.08) * k, (0.31 if not big else 0.50) * k), 0.018 * k, Color("5a5048"))
+			if big:
+				_body_of(b, rings.call([[1.06, 0.18, 0.02, 0.02], [1.16, 0.26, 0.09, 0.09], [1.18, 0.36, 0.09, 0.10], [1.08, 0.46, 0.02, 0.02]], c))
+				b.rail(Vector3(0, 0.95, -0.68), Vector3(0, 0.40, -0.75), 0.030, c.darkened(0.1))
+			else:
+				b.rail(Vector3(0, 0.58, -0.40), Vector3(0, 0.66, -0.48), 0.035, c.darkened(0.1))
+				b.rail(Vector3(0, 0.71, 0.63), Vector3(0, 0.62, 0.625), 0.026, c.darkened(0.2))
+		"Peacock":
+			var blue := Color("1f5fb4")
+			_body_of(b, rings.call([[0.44, -0.30, 0.03, 0.03, Color("7a6a3a")], [0.44, -0.18, 0.095, 0.085, Color("8a7a44")], [0.42, 0.0, 0.115, 0.115, Color("2a7a6a")], [0.45, 0.13, 0.095, 0.105], [0.55, 0.21, 0.055, 0.062], [0.70, 0.235, 0.036, 0.040], [0.82, 0.25, 0.036, 0.036], [0.86, 0.285, 0.034, 0.030], [0.85, 0.325, 0.012, 0.010]], blue))
+			b.rail(Vector3(0, 0.852, 0.32), Vector3(0, 0.835, 0.375), 0.016, Color("cfc4a4"))
+			for k in 5:
+				var tip := Vector3((k - 2) * 0.022, 0.985, 0.225 + 0.012 * absf(k - 2))
+				b.rail(Vector3(0, 0.89, 0.262), tip, 0.006, blue)
+				b.box(tip, Vector3.ONE * 0.020, Color("2fb0a0"))
+			for s: float in [-0.045, 0.045]:
+				b.rail(Vector3(s, 0.34, 0.0), Vector3(s, 0.0, 0.02), 0.018, Color("8a7a60"))
+				b.rail(Vector3(s, 0.006, -0.02), Vector3(s, 0.006, 0.08), 0.014, Color("8a7a60"))
+			for k in 11:                                     # the long train, laid back, an eye at every end
+				var x := (k - 5) / 5.0
+				var from := Vector3(x * 0.05, 0.46, -0.24)
+				var to := Vector3(x * 0.34, 0.09 + 0.05 * (1.0 - absf(x)), -1.30 + 0.24 * absf(x))
+				_petal(b, from, (to - from).normalized(), from.distance_to(to), 0.115, 0.02, Color("1f6a4a"), Color("6a8a34"))
+				b.box(to + Vector3(0, 0.020, 0.09), Vector3(0.080, 0.008, 0.095), Color("c79a3a"))
+				b.box(to + Vector3(0, 0.026, 0.09), Vector3(0.052, 0.008, 0.062), Color("2aa0a8"))
+				b.box(to + Vector3(0, 0.032, 0.09), Vector3(0.026, 0.008, 0.034), Color("1b2f86"))
+		"Cat", "Squirrel":
+			var cat := what == "Cat"
+			var c := Color("e4cfa8") if cat else Color("8a6a48")
+			var k := 1.0 if cat else 0.52
+			_body_of(b, rings.call([[0.17 * k, -0.18 * k, 0.02 * k, 0.02 * k], [0.17 * k, -0.13 * k, 0.060 * k, 0.062 * k], [0.165 * k, 0.0, 0.062 * k, 0.064 * k], [0.18 * k, 0.12 * k, 0.050 * k, 0.056 * k], [0.225 * k, 0.17 * k, 0.040 * k, 0.040 * k], [0.25 * k, 0.21 * k, 0.050 * k, 0.045 * k], [0.24 * k, 0.26 * k, 0.034 * k, 0.030 * k], [0.235 * k, 0.285 * k, 0.010 * k, 0.010 * k]], c))
+			for q: Array in [[0.038, 0.10], [-0.038, 0.10], [0.038, -0.12], [-0.038, -0.12]]:
+				b.rail(Vector3(q[0] * k, 0.15 * k, q[1] * k), Vector3(q[0] * k, 0.0, q[1] * k), 0.028 * k, c.darkened(0.12))
+			for s: float in [-1.0, 1.0]:
+				_petal(b, Vector3(s * 0.028 * k, 0.275 * k, 0.205 * k), Vector3(s * 0.3, 1, -0.1).normalized(), 0.055 * k, 0.036 * k, 0.0, c.darkened(0.15), c)
+			var last := Vector3(0, 0.18, -0.16) * k
+			for t in 6:
+				var next := last + Vector3(0.015 * sin(t * 1.1), 0.030 + 0.012 * t, -0.055 + 0.014 * t) * k * (1.0 if cat else 1.35)
+				b.rail(last, next, (0.026 if cat else 0.085 - 0.007 * absf(t - 3)) * k * (1.0 if cat else 1.5), c.darkened(0.05 * (t % 2)))
+				last = next
 
 func _walker(parent: Node, n: String, b: Blocks, x: float, y: float) -> Node3D:
 	var w := Node3D.new()

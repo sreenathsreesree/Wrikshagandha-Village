@@ -9,7 +9,7 @@ class_name VillageJournalPage
 signal wants_the_map(called: String, x: float, z: float)
 
 const ON_A_PAGE := 6
-const TABS := {"moment": "d06a2a", "place": "a83c2c", "person": "7a4a8c", "story": "b8862e", "plant": "4f7d3a", "animal": "8a5a34", "meadow": "3f7484"}
+const TABS := {"moment": "d06a2a", "place": "a83c2c", "person": "7a4a8c", "story": "b8862e", "plant": "4f7d3a", "animal": "8a5a34", "keepsake": "9c5470", "meadow": "3f7484"}
 const LEFT_PAGE := Rect2(96, 84, 676, 780)
 const RIGHT_PAGE := Rect2(876, 84, 668, 780)
 
@@ -31,6 +31,13 @@ func is_new(id: String) -> void:
 	_part = VillagePages.part_of(id)
 	_chosen = id
 	_first = 0
+
+## The book at one of its parts.
+func open_at(part: String) -> void:
+	_part = part
+	_first = 0
+	_chosen = ""
+	open()
 
 func close() -> void:
 	super()
@@ -68,6 +75,7 @@ func _fill() -> void:
 ## Coloured tabs at the book's right edge, the open one pulled out.
 func _tabs() -> void:
 	var y := 122.0
+	var step := 109.0 if _ids("meadow").is_empty() else 95.0      # eight of them stand a little closer
 	for part: Array in VillagePages.PARTS:
 		if part[0] == "meadow" and _ids("meadow").is_empty():
 			continue
@@ -82,7 +90,7 @@ func _tabs() -> void:
 			if fresh and not here:
 				c.draw_circle(Vector2(c.size.x * 0.44 + 28, 24), 9.0, VillageSkin.GOLD), _to_part.bind(part[0]))
 		_on_it.move_child(tab, 0)
-		y += 109.0
+		y += step
 
 func _to_part(part: String) -> void:
 	if part == _part:

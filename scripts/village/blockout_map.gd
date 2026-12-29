@@ -24,6 +24,12 @@ var _note: Label
 var _close: VillageRoundButton
 ## A place someone asked to be shown (the journal): its name and where; or nothing.
 var _shown: Array = []
+## Asked for what is going on in the village just now: [[called, where], …] (VillageFestival).
+var happenings: Callable
+## Asked for the current task: [its name, where], or nothing (VillageTasks).
+var task: Callable
+## What lies as near as this (m) to the current task is the task itself.
+const SAME_PLACE := 5.0
 
 func _ready() -> void:
 	layer = 20
@@ -71,6 +77,9 @@ func _text(words: String, points: int, colour: Color) -> Label:
 	VillageSkin.words(l, points, colour)
 	_sheet.add_child(l)
 	return l
+
+func what_is_on() -> Array:
+	return happenings.call() if happenings.is_valid() else []
 
 func is_open() -> bool:
 	return _sheet.visible
@@ -129,6 +138,25 @@ func _draw_names() -> void:
 		ground.set_corner_radius_all(15)
 		_names.draw_style_box(ground, spot)
 		_names.draw_string(font, at + Vector2(-wide * 0.5, 7.5), str(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 23, VillageSkin.CREAM)
+	var now: Array = task.call() if task.is_valid() else []
+	var all := what_is_on().filter(func(o: Array) -> bool: return now.is_empty() or VillageFestival.flat(o[1], now[1]) > SAME_PLACE)
+	if not now.is_empty():
+		all.append(now)
+	for o: Array in all:
+		var place: Vector3 = o[1]
+		var is_task := not now.is_empty() and o == now
+		var at := (Vector2(place.x / half.x, place.z / half.y) * 0.5 + Vector2(0.5, 0.5)) * _picture.size
+		var words := str(o[0])
+		var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 62.0
+		var spot := Rect2(Vector2(clampf(at.x - 24.0, 8.0, _picture.size.x - wide - 8.0), at.y - 23.0), Vector2(wide, 46.0))
+		var ground := StyleBoxFlat.new()
+		ground.bg_color = Color("6b3312") if not is_task else Color("8a4a12")
+		ground.border_color = Color("ffc861")
+		ground.set_border_width_all(3)
+		ground.set_corner_radius_all(23)
+		_names.draw_style_box(ground, spot)
+		VillageSkin.sign(_names, "pin" if is_task else "lotus", spot.position + Vector2(25, 23), 38.0, Color("ffb84a"))
+		_names.draw_string(font, spot.position + Vector2(48, 32), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, VillageSkin.CREAM)
 	if not _shown.is_empty():
 		var pin := (Vector2(float(_shown[1]) / half.x, float(_shown[2]) / half.y) * 0.5 + Vector2(0.5, 0.5)) * _picture.size
 		_names.draw_circle(pin, 13.0, Color(0.1, 0.05, 0.02, 0.45))

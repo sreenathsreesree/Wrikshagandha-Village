@@ -7,6 +7,7 @@ class_name VillageSettingsPage
 ## line for something the village does not have.
 
 signal wants_to_go_back
+signal wants_the_title
 
 const PARTS := [["picture", "Picture"], ["sound", "Sound"], ["stick", "Controls"], ["eye", "Comfort"], ["person", "Game"], ["lotus", "About"]]
 const LEFT := 452.0
@@ -15,6 +16,8 @@ const TOP := 104.0
 const ROW := 91.0
 const CONTROL := 520.0
 
+## Asked whether the game is still at its title (VillageTitle).
+var at_the_title: Callable
 var _part := "picture"
 var _y := TOP
 var _sure := false
@@ -85,15 +88,23 @@ func _comfort() -> void:
 	_switch("Little map", "The round map at the corner", "little_map")
 	_switch("Words on things", "“Drink water”, “Sit”, when near", "tags")
 	_switch("Journal notes", "A small sign when a page is written", "notes")
+	_switch("Task reminders", "What comes next is shown by itself", "reminders")
 
 func _game() -> void:
 	_pick("You are", "", [["woman", "A woman"], ["man", "A man"]], VillageSettings.newcomer, func(who: Variant) -> void:
 		VillageSettings.set_newcomer(str(who))
 		fill_again())
-	_pick("Time of day", "Hold the light, or let the day go by", [[true, "Holds still"], [false, "Goes by"]], TimePreview.fixed, func(still: Variant) -> void:
-		TimePreview.fixed = still
-		fill_again())
-	if TimePreview.fixed:
+	var title := at_the_title.is_valid() and bool(at_the_title.call())
+	if not title:
+		var leave := _row("The title", "The journey goes on from there, where it is now")
+		plate("Go there", Rect2(RIGHT - 300, leave.position.y + 9, 300, 70), func() -> void:
+			close()
+			wants_the_title.emit())
+	if not title and not VillageStory.on:                # in the story the light is the story's
+		_pick("Time of day", "Hold the light, or let the day go by", [[false, "Goes by"], [true, "Holds still"]], not VillageDay.goes_by, func(still: Variant) -> void:
+			VillageDay.goes_by = not bool(still)
+			fill_again())
+	if TimePreview.fixed and not title and not VillageStory.on:
 		var hour := _row("Hour", TimePreview.format_minutes(TimePreview.minutes))
 		var note := hour.get_meta(&"note") as Label
 		var s := _slider(hour, TimePreview.MIN_MINUTES, TimePreview.MAX_MINUTES, TimePreview.STEP_MINUTES, TimePreview.minutes)
@@ -101,10 +112,11 @@ func _game() -> void:
 		s.moved.connect(func(to: int) -> void:
 			TimePreview.set_minutes(to)
 			note.text = TimePreview.format_minutes(to))
-	var back := _row("Lost, or stuck?", "Back to the red road, where you came in")
-	plate("Take me there", Rect2(RIGHT - 300, back.position.y + 9, 300, 70), func() -> void:
-		close()
-		wants_to_go_back.emit())
+	if not title:
+		var back := _row("Lost, or stuck?", "Back to the red road, where you came in")
+		plate("Take me there", Rect2(RIGHT - 300, back.position.y + 9, 300, 70), func() -> void:
+			close()
+			wants_to_go_back.emit())
 	var usual := _row("All settings as they were", "Your journal and your bag stay")
 	plate("Yes, put them back" if _sure else "Put back", Rect2(RIGHT - 300, usual.position.y + 9, 300, 70), _on_put_back, _sure)
 	words("The game saves by itself: what you have seen, what you carry and what you choose here.", Rect2(LEFT + 6, _y + 22, RIGHT - LEFT, 80), 27, Color(VillageSkin.CREAM, 0.6))

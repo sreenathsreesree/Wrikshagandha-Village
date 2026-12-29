@@ -2,7 +2,7 @@
 (malli.txt, keeper.txt: the game's own words, each phrase with its feeling), said by a
 voice made for Hindi with English written in Indian sounds, then made older.
 
-  python make_voices.py MODEL_DIR OUT_DIR WHO [part of parts]        (ONLY="some words" makes only the lines with those words)
+  python make_voices.py MODEL_DIR OUT_DIR WHO [part of parts]        (ONLY="some words" makes only the lines with those words, NEW=1 only those not there yet)
 
 MODEL_DIR holds kokoro-v1.0.onnx (as kokoro.onnx) and voices-v1.0.bin (as voices.bin) of the
 Kokoro-82M voices (Apache 2.0); they are not kept here. Files are named by the words
@@ -11,14 +11,25 @@ themselves (first twelve letters of their MD5), so VillageVoice finds them by th
 import hashlib, os, re, subprocess, sys, tempfile, zlib, numpy as np
 
 SR = 24000
-SAY = {"of": "ɔf", "to": "ʈˈuː", "do": "ɖˈuː", "you": "jˈuː", "the": "də", "whose": "hˈuːz", "when": "ʋˈɛn", "where": "ʋˈeːɾ", "why": "ʋˈaːɪ", "an": "ɛn", "that": "dˈɛːʈ", "was": "ʋˌɔz", "have": "hˌɛːʋ", "what": "ʋˈɔʈ", "because": "bɪkˈɔːz",
-       "water": "ʋˈaːʈəɾ", "a": "ʌ", "malli": "mˈʌlːi", "anu": "ˈʌnuː", "ravi": "ɾˈʌʋi", "kumar": "kʊmˈaːɾ", "banyan": "bˈʌnjən", "close": "klˈoːz", "live": "lˈɪʋ", "his": "hˈɪz", "is": "ɪz", "as": "ɛːz", "has": "hˌɛːz"}
+SAY = {"today": "ʈuɖˈeː", "of": "ɔf", "to": "ʈˈuː", "do": "ɖˈuː", "you": "jˈuː", "the": "də", "whose": "hˈuːz", "when": "ʋˈɛn", "where": "ʋˈeːɾ", "why": "ʋˈaːɪ", "an": "ɛn", "that": "dˈɛːʈ", "was": "ʋˌɔz", "have": "hˌɛːʋ", "what": "ʋˈɔʈ", "because": "bɪkˈɔːz",
+       "water": "ʋˈaːʈəɾ", "a": "ʌ", "malli": "mˈʌlːi", "anu": "ˈʌnuː", "ravi": "ɾˈʌʋi", "kumar": "kʊmˈaːɾ", "banyan": "bˈʌnjən", "close": "klˈoːz", "live": "lˈɪʋ", "his": "hˈɪz", "is": "ɪz", "as": "ɛːz", "has": "hˌɛːz", "warm": "wˈɔːɾm"}
 SOUNDS = (("tʃ", "ʧ"), ("dʒ", "ʤ"), ("ʌʉ", "aːʊ"), ("aɪ", "aːɪ"), ("ʉː", "uː"), ("ʉ", "ʊ"), ("θ", "tʰ"), ("ð", "δ"), ("t", "ʈ"), ("ʈʰ", "tʰ"), ("d", "ɖ"), ("δ", "d"), ("ɹ", "ɾ"), ("r", "ɾ"), ("v", "ʋ"), ("w", "ʋ"), ("ɒ", "ɔ"), ("ɜ", "əɾ"), ("ɐ", "ʌ"), ("ʍ", "ʋ"), ("ˈəɾɖ", "ˈʌɾɖ"), ("ˈəɾs", "ˈʌɾs"))
 #            speed pitch tune loud breath rest after (s)
 FEEL = dict(plain=(1.0, 1.0, 1.15, 1.0, 0, .36), amused=(1.04, 1.06, 1.55, 1.05, 0, .45), wonder=(.86, 1.05, 1.45, .85, .12, .60), tender=(.88, .97, 1.05, .80, .15, .55), sad=(.80, .92, .80, .75, .18, .75),
             firm=(.92, .96, 1.25, 1.18, -.05, .60), call=(1.06, 1.12, 1.6, 1.2, -.05, .4), low=(.84, .90, .9, .72, .2, .7))
 WHO = dict(keeper=("hm_psi", .84, dict(pitch=.92, tune=1.15, shake=.022, shake_hz=4.6, rough=.007, throat=.97, dull=1.5, breath=.26)),
-           malli=("hf_alpha", .92, dict(pitch=.90, tune=1.15, shake=.014, shake_hz=5.0, rough=.006, throat=.96, dull=1.2, breath=.16)))
+           malli=("hf_alpha", .92, dict(pitch=.90, tune=1.15, shake=.014, shake_hz=5.0, rough=.006, throat=.96, dull=1.2, breath=.16)),
+           meera=("hf_beta", .96, dict(pitch=.95, tune=1.15, shake=.004, shake_hz=5.0, rough=.003, throat=.98, dull=.5, breath=.08)),
+           ravi=("hm_omega", .95, dict(pitch=.96, tune=1.12, shake=.003, shake_hz=4.6, rough=.004, throat=.99, dull=.5, breath=.08)),
+           kumar=("hm_psi", 1.02, dict(pitch=1.08, tune=1.2, shake=.002, shake_hz=4.8, rough=.003, throat=1.05, dull=.2, breath=.06)),
+           anu=("hf_beta", 1.05, dict(pitch=1.32, tune=1.35, shake=.002, shake_hz=5.5, rough=.002, throat=1.20, dull=0., breath=.05)),
+           villager=("hf_alpha", 1.0, dict(pitch=1.04, tune=1.25, shake=.003, shake_hz=5.0, rough=.003, throat=1.02, dull=.2, breath=.06)),
+           villager2=("hm_omega", .90, dict(pitch=.88, tune=1.08, shake=.007, shake_hz=4.5, rough=.005, throat=.95, dull=.8, breath=.12)),
+           villager3=("hm_psi", 1.04, dict(pitch=.99, tune=1.35, shake=.002, shake_hz=4.8, rough=.006, throat=.97, dull=0., breath=.03)),
+           villager4=("hf_beta", .93, dict(pitch=.90, tune=1.10, shake=.005, shake_hz=4.8, rough=.003, throat=.95, dull=.6, breath=.10)),
+           villager5=("hf_alpha", .82, dict(pitch=.97, tune=1.25, shake=.030, shake_hz=5.4, rough=.008, throat=.99, dull=1.2, breath=.22)),
+           villager6=("hf_beta", 1.06, dict(pitch=1.20, tune=1.30, shake=.002, shake_hz=5.5, rough=.004, throat=1.16, dull=0., breath=.05)),
+           villager7=("hf_alpha", 1.0, dict(pitch=1.46, tune=1.35, shake=.002, shake_hz=5.5, rough=.002, throat=1.26, dull=0., breath=.07)))
 
 
 def sounds(text):
@@ -64,8 +75,10 @@ def main():
     k = Kokoro(models + "/kokoro.onnx", models + "/voices.bin")
     for i, l in enumerate(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), who + ".txt"), encoding="utf-8").read().splitlines()):
         if i % parts != part or os.environ.get("ONLY", "") not in l: continue
-        words = re.sub(r"\[\w+\] ?", "", l).strip(); y = say(k, l, who, zlib.crc32(words.encode()))
-        with tempfile.NamedTemporaryFile(suffix=".wav") as w: sf.write(w.name, y, SR); subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", w.name, "-c:a", "libvorbis", "-q:a", "2", f"{to}/{who}/{hashlib.md5(words.encode()).hexdigest()[:12]}.ogg"], check=True)
+        words = re.sub(r"\[\w+\] ?", "", l).strip(); file = f"{to}/{who}/{hashlib.md5(words.encode()).hexdigest()[:12]}.ogg"
+        if os.environ.get("NEW") and os.path.exists(file): continue
+        y = say(k, l, who, zlib.crc32(words.encode()))
+        with tempfile.NamedTemporaryFile(suffix=".wav") as w: sf.write(w.name, y, SR); subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", w.name, "-c:a", "libvorbis", "-q:a", "2", file], check=True)
     print(who, part, "done")
 
 

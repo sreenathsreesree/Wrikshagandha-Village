@@ -100,3 +100,7 @@ wg_player_position={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+wg_gust={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

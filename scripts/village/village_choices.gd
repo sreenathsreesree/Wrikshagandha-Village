@@ -13,7 +13,7 @@ const USUAL := {
 	"sharpness": 100, "shadows": "full", "green": "full", "frames": 60, "brightness": 100, "smooth": true,
 	"everything": 100, "nature": 100, "things": 100, "voices": 100, "music": 100, "mono": false,
 	"always_run": false, "look_speed": 100, "look_flip": false, "button_size": 100, "vibrate": true,
-	"text": 100, "line_ground": false, "line_seconds": 5, "calm": false, "little_map": true, "tags": true, "notes": true,
+	"text": 100, "line_ground": false, "line_seconds": 5, "calm": false, "little_map": true, "tags": true, "notes": true, "reminders": true,
 }
 ## What each number may be, and the words each word may be.
 const WITHIN := {"sharpness": [50, 100], "frames": [30, 60], "brightness": [70, 130], "everything": [0, 100], "nature": [0, 100], "things": [0, 100], "voices": [0, 100], "music": [0, 100],

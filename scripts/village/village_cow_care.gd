@@ -26,7 +26,7 @@ func _choose_words() -> void:
 
 func _get_interaction_verbs() -> Array[Verb]:
 	var verbs: Array[Verb] = []
-	if _player != null:
+	if _player != null and not (cow.is_waiting_for_finery and not _player.holding_grass):
 		verbs.append(Verb.USE)
 	return verbs
 

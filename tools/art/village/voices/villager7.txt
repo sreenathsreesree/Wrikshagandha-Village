@@ -1,0 +1,10 @@
+[call] Cold! [amused] You are very cold!
+[wonder] Warm! [call] You are very warm!
+[plain] My foot was out. [amused] It is always my foot.
+[call] We won! We won! [amused] You walked past me two times!
+[plain] I am not allowed past the bridge. [amused] So I look at it very hard.
+[low] Do you want to see my stone? [wonder] It is a secret stone.
+[wonder] Now two people know. [amused] That is the most I can allow.
+[amused] It is looking at me!
+[sad] Nobody tells us. They always say: later. Later is never.
+[wonder] Promise? With the stone?

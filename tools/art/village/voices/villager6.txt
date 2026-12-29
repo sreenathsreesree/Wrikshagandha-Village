@@ -1,0 +1,28 @@
+[call] Come to the cows! [amused] Gauri has no flowers yet, and she will not hold still for me.
+[wonder] Will you help me? [plain] I hold the flowers, and you hold the cow.
+[wonder] Now the horns. [amused] She only moves them when I do it.
+[plain] And the bells. [wonder] Then everybody hears her before they see her.
+[wonder] Look at her. She knows. [amused] They always know.
+[call] Cold! [amused] You are very cold!
+[wonder] Warm! [call] You are very warm!
+[wonder] I was a stone. [amused] How did you see me?
+[call] We won! We won! [amused] You walked past me two times!
+[call] The wind is good now! Come to the field, [amused] I have one kite more than hands!
+[plain] Hold it like this. Not tight. [wonder] It wants to go up, you only tell it where.
+[wonder] You did not drop it even once. [amused] I drop it always.
+[wonder] It is going over the water! [call] Somebody over there will find it.
+[wonder] I found a frog. [amused] He is my minister.
+[low] If you stand very still, [amused] the egrets think you are a tree.
+[wonder] Is it true? About the lamps?
+[amused] girl
+[firm] Not that secret! The other one.
+[sad] We have never seen a Lamp Night. Everybody remembers it. We cannot even remember it.
+[amused] First you fold it here. Then here. Then it sinks.
+[wonder] From up there one can see the other side! My kite has seen it. It does not tell me.
+[plain] Here, tie this on. A red thread. Then everybody knows that it is ours.
+[wonder] Did you see them? Are there people?
+[call] Smoke? Where there is smoke, there is food. Where there is food, there is a mother!
+[call] Then they eat! Then they are there! They are there!
+[call] I must tell it to everybody! Everybody!
+[call] What does it see? What does it see?
+[call] The string! It is going over the water!

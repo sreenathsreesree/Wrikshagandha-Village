@@ -31,6 +31,10 @@ func _ready() -> void:
 	add_child(_sound)
 	set_physics_process(false)
 
+func _get_interaction_verbs() -> Array[Verb]:
+	var none: Array[Verb] = []
+	return none if VillageStory.forbids("pot") else super()
+
 func set_occupied(on: bool) -> void:
 	super(on)
 	turn(on)

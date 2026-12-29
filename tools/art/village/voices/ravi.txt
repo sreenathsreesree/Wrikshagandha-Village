@@ -1,0 +1,29 @@
+[call] Come in, come in. [amused] It is only mud, it does not bite. Take a handful of seedlings.
+[plain] One here, one there. [amused] Do not hurry the rice. It has never once hurried for me.
+[wonder] A whole row. [tender] When it turns gold, you will know which one is yours.
+[plain] Take this ear, from last year. [tender] Keep it dry, and it keeps its smell.
+[plain] The sun is high. Go and sit with the Keeper. [amused] Everybody does, and nobody can say why.
+[amused] Your row is asking about you. [plain] Come and see it, and plant the next.
+[tender] The water is warm today. [amused] My feet told me before the sun did.
+[wonder] Look how the first one stands up already. [amused] It is showing off for you.
+[plain] Good. Now comes the hardest part of farming. [amused] We wait.
+[plain] Let me see. [wonder] Yes. That is my field, on a leaf.
+[plain] Enough. [tender] Now it has come home.
+[plain] Last year this rice stood behind you, in the mud, [amused] up to my knees.
+[amused] The egrets were here before me again. One day I will be first.
+[wonder] Look at that green. [tender] I never get used to it, and I hope I never do.
+[plain] It is an old one. Somebody lost it, long ago.
+[plain] The rice does not wait for anybody.
+[plain] meera
+[call] Where is it burning?
+[amused] Careful, the edge is soft. Everything here is soft, only the work is not.
+[plain] I know why you come. Leave it. In the evening my back is broken, and I sleep. That is my festival.
+[amused] You? In these clothes? Well. Pull them up to the knee, and come.
+[firm] Humming? I do not hum. Take a bundle, and come in.
+[wonder] Wait. What was that? What we did just now, you with your hands, and I with my mouth?
+[low] That was the lamp song. From the beginning to the end.
+[tender] My father sang it in this field, loudly, so that they heard it over there. And they sang it back.
+[wonder] I thought that I had forgotten it. And my mouth has known it all day long.
+[amused] I? Before people? Only if the frogs come too.
+[amused] Then I had better practise the end.
+[wonder] Listen. They sing. That is the end of the song.

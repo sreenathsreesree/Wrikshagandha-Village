@@ -47,4 +47,11 @@ stories = [{
 "thing": "mango_leaf",
 "lines": ["A young woman planted a mango, and dug it up every week to see if it was growing.", "It was not growing. It was busy being dug up.", "I told her to give it water in the morning, and then to go and do something else all day.", "She found that very hard. The water was easy.", "She has mangoes now. She sends me two every summer, and one is always sour. She does not say which."],
 "keep": "Do your part each day, and then leave it alone. Growing does not like to be watched."
+}, {
+"id": "talk_shores",
+"title": "Two shores",
+"thing": "lotus",
+"feast": true,
+"lines": ["When my grandmother was small there were two villages. One here, and one on the other side of the water.", "It was not much water then. Children shouted across. Cows swam across. People married across.", "Then came a year when it rained, and did not stop. In the morning the lake was as wide as you see it now.", "Nobody could hear anybody any more.", "So on the first clear night, when the moon was round, somebody here set a lamp on the water.", "Only to say: we are here. Are you there?", "We have sent our lamps ever since. Nobody remembers their names. We remember that there were names."],
+"keep": "Put out a light, even when you do not know for whom."
 }]

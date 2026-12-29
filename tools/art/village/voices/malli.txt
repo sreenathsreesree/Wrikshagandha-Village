@@ -87,3 +87,29 @@
 [firm] Choose the hour you stop, and stop. [amused] Tired work is done twice.
 [call] You have come a long way. [tender] Drink some water first.
 [plain] Everyone who comes here goes to the tree first. [wonder] You will see why.
+[plain] Go and see Meera when you have had your water. [wonder] In the morning, her doorstep is the prettiest thing here.
+[tender] You have come a long way. Your feet say it before you do.
+[firm] First water. Names can wait.
+[amused] Slowly, slowly. It does not run away. And what do you carry there, like a small bird?
+[wonder] Oh. No. No, that cannot be.
+[wonder] In the river. So it came down with the water. All that way, and it did not sink.
+[sad] Do I know? Child, I have folded a hundred of them. With these two hands.
+[sad] It is a leaf lamp. We set them on the lake, at the full moon. We have not done it for seven years.
+[wonder] But look at the leaf. It is red. And this blue flower… it does not grow here. Not one.
+[low] It grows on the other side of the lake.
+[wonder] Then somebody over there still lights a lamp.
+[call] The Keeper must see this. Now! Anu! Where is that girl when one needs her? Anu!
+[firm] Take this traveller to the Keeper, under the great tree. Quickly!
+[sad] So. They all went home again.
+[sad] I am no better. I sat here and tied flowers, and I said nothing.
+[low] What do I miss? That is not a small question, child.
+[low] For the great tree. That is what I tell them.
+[low] Every day I tie one garland too many. It is not for the tree.
+[tender] There was a girl on the other side. We both sold flowers, she over there and I here.
+[amused] When the river was small, we threw them across to each other. She could throw! I never could.
+[plain] Bring me five flowers. Any five. Today we tie it together, you and I.
+[amused] Good ones! Now watch my hands. No, do not watch. Do it.
+[amused] Look at that. Your knots are terrible. It will hold for ever.
+[tender] Take it to the tree. And when you lay it down, tell it… no. Tell it nothing. It knows.
+[tender] This one is for you, over there. Catch it.
+[call] Tomorrow night? Tomorrow night! I need more thread!

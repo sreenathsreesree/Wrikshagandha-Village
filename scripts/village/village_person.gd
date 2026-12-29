@@ -4,8 +4,9 @@ class_name VillagePerson
 ## One of the village's people: goes round their own places by day, waiting a
 ## while at each; towards evening they come, one by one, to the great tree, sit
 ## down where they always sit, and listen to the Banyan Keeper until it is late
-## (founder, 27 December 2026). Whoever passes near is looked at. They cannot be
-## talked with yet. Their bodies are temporary (tools/art/village/villagers).
+## (founder, 27 December 2026). Whoever passes near is looked at. Some of them wait
+## for one at their own work for a while and say a few words (VillageFriend). Later
+## in the evening everybody goes down to the lake (VillageLamps). Their bodies are temporary (tools/art/village/villagers).
 
 ## Places to go round, in the area: x, z, and how long to stay (s).
 @export var stops: PackedVector3Array = PackedVector3Array()
@@ -19,17 +20,27 @@ class_name VillagePerson
 @export var child: bool = false
 ## Their skin and clothes, one for each part of the body's shape.
 @export var wears: Array[Material] = []
+## Their house: before its steps, and at its door (in the area); INF for none.
+@export var home_front: Vector3 = Vector3.INF
+@export var home_door: Vector3 = Vector3.INF
 
 ## They come between these hours, each a little apart, and go home after the last.
-const COMES := Vector2(16.9, 17.9)
-const LEAVES := 21.2
+const COMES_WITHIN := 1.0
+## From this hour on (later on a festival evening, when there is more to do first).
+static var sits_from := 16.9
+const LEAVES := 19.5
 ## The clock was put to another time: they are where they belong at once.
 const JUMP := 0.4
 const WALK_CLIP := 1.30
+## The running clip's own speed (m/s), for the full-size body.
+const RUN_CLIP := 3.45
+const RUNS_AT := 3.1
 const SEAT_IN_CLIP := 0.46
 const NEAR := 3.4
 const AWAKE_WITHIN := 62.0
 const PATH_EVERY := 4.0
+## So far (m) they leave the paths to stand where they were asked to: into the water of a field, to the edge of the lake.
+const OFF_THE_PATHS := 5.0
 
 enum Doing { WAITS, GOES, COMES_TO_SIT, SITS }
 
@@ -54,6 +65,31 @@ var _elder: VillageElder
 var _owed := 0.0
 var _tick := 0
 var _size := 1.0
+## Somewhere they were asked to be, and which way to look there (VillageFriend, VillageLamps).
+var _asked_to := Vector3.INF
+## Everybody is going, and nobody wants to be the last.
+var in_a_hurry := false
+## Running, not walking.
+var runs := false
+var _looks := Vector3.ZERO
+var _stands_there := false
+var _off_the_paths := false
+var _hands := [-1, -1]
+## A light in both palms, on the way and standing.
+var carries_a_lamp := false
+## Another way of standing or walking for a while (a clip's name), for whoever asks it of them.
+var stands_as := &""
+var walks_as := &""
+## Busy with a moment of the day (VillageFestival): nobody else calls them away.
+var taken := false
+## Led step by step by whoever has them dance or serve: where they are is not their own affair.
+var led := false
+## They look where they were asked to, whoever comes near.
+var keeps_looking := false
+var _homeward := 0                                       # 1 on the way, 2 up to the door, 3 inside
+var _act := &""
+var _act_left := 0.0
+var voice: VillageVoice
 
 func _ready() -> void:
 	_rng.seed = hash(name)
@@ -67,6 +103,7 @@ func _ready() -> void:
 		body.set_surface_override_material(i, wears[i])
 	_neck = _skeleton.find_bone("neck_01")
 	_head = _skeleton.find_bone("Head")
+	_hands = [_skeleton.find_bone("middle_01_l"), _skeleton.find_bone("middle_01_r")]
 	if child:
 		_skeleton.set_bone_pose_scale(_head, Vector3.ONE * 1.26)
 	_animation = AnimationPlayer.new()
@@ -78,10 +115,119 @@ func _ready() -> void:
 	_animation.seek(_rng.randf() * 3.0, true)
 	_faces = rotation.y
 
+## Sitting somewhere, wherever it is: they speak without getting up for it.
+func is_down() -> bool:
+	return _doing == Doing.SITS or stands_as in [&"ground", &"eat", &"hide"]
+
 func is_sitting() -> bool:
 	return _doing == Doing.SITS
 
+## Go there (a place in the area) and wait, looking that way; INF lets them go again.
+func be_at(place: Vector3, looks: Vector3 = Vector3.ZERO) -> void:
+	if place.is_finite() and _asked_to.is_finite() and place.distance_to(_asked_to) < 0.02:
+		_looks = looks
+		return
+	var a_step := _stands_there and place.is_finite() and Vector2(place.x - position.x, place.z - position.z).length() < 1.3
+	_asked_to = place
+	_looks = looks
+	if not place.is_finite() and _doing in [Doing.SITS, Doing.COMES_TO_SIT]:
+		return                                           # already where the evening has them
+	if a_step:                                           # a step to the side or back: no need to turn round for it
+		return
+	_stands_there = false
+	_off_the_paths = false
+	_path_age = 99.0
+	if not place.is_finite():
+		_doing = Doing.WAITS
+		_wait = 2.0
+
+## At once, for when the clock was put on.
+func put_at(place: Vector3, looks: Vector3) -> void:
+	be_at(place, looks)
+	_ground = NAN
+	position = Vector3(place.x, place.y + 0.3, place.z)
+	_faces = atan2(looks.x, looks.z)
+	rotation.y = _faces
+
+func has_come() -> bool:
+	return _stands_there
+
+## Between the two palms, in the world: a small lamp is carried there (VillageLamps).
+func palms() -> Vector3:
+	return _skeleton.global_transform * ((_skeleton.get_bone_global_pose(_hands[0]).origin + _skeleton.get_bone_global_pose(_hands[1]).origin) * 0.5) + Vector3.UP * 0.035
+
+## The hand a string is held in, in the world.
+func right_hand() -> Vector3:
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(_hands[1]).origin
+
+## Home for the night: along the lanes, up to the door, and in.
+func go_home() -> void:
+	if _homeward > 0 or not home_front.is_finite():
+		return
+	_homeward = 1
+	stands_as = &""
+	var in_ := home_door - home_front
+	be_at(home_front, Vector3(in_.x, 0, in_.z))
+
+## At once, for when the clock was put on or one comes back late.
+func be_inside() -> void:
+	if home_front.is_finite():
+		_homeward = 3
+		visible = false
+		carries_a_lamp = false
+		_asked_to = Vector3.INF
+		position = home_door
+
+func is_home() -> bool:
+	return _homeward == 3
+
+## A new morning: out of the door and to the day's own places.
+func come_out() -> void:
+	if _homeward == 0:
+		return
+	if _homeward == 3:
+		position = home_front
+		_ground = NAN
+	_homeward = 0
+	visible = true
+	carries_a_lamp = false
+	in_a_hurry = false
+	_doing = Doing.WAITS
+	_wait = _rng.randf_range(0.5, 5.0)
+	be_at(Vector3.INF)
+
+func _homewards() -> void:
+	if _homeward == 1 and _stands_there:
+		_homeward = 2
+		be_at(home_door, home_door - home_front)
+		_off_the_paths = true
+		_stands_there = false
+	elif _homeward == 2 and (_stands_there or Vector2(home_door.x - position.x, home_door.z - position.z).length() < 0.35):
+		be_inside()
+
+## Does something with the body for so long (s): "greet", "talk", "plant", "offer".
+func act(clip: StringName, seconds: float) -> void:
+	_act = clip
+	_act_left = seconds
+	_play(clip, 0.25)
+
+## Says it aloud, with the hands; how long it takes (s).
+func says(words: String) -> float:
+	if voice == null:
+		voice = VillageVoice.of(String(name).to_lower(), 1.5 * _size)
+		add_child(voice)
+	var takes := voice.say(words)
+	if takes <= 0.0:
+		takes = 1.5 + words.length() * 0.055
+	if _animation.has_animation(&"talk") and not is_down():
+		act(&"talk", takes)
+	return takes
+
 func _process(delta: float) -> void:
+	if _homeward == 3:
+		return
+	if _homeward > 0:
+		_homewards()
 	var lens := get_viewport().get_camera_3d()
 	var far := lens.global_position.distance_to(global_position) if lens != null else 0.0
 	_live(delta)
@@ -98,12 +244,22 @@ func _process(delta: float) -> void:
 
 func _live(delta: float) -> void:
 	var hour := TimePreview.presented(WorldClock.get_fraction()) * 24.0
-	var comes := lerpf(COMES.x, COMES.y, _mine)
-	var evening := hour >= comes and hour < LEAVES + 0.4 * _mine
+	var comes := sits_from + (COMES_WITHIN if sits_from < 18.0 else 0.06) * _mine
+	var evening := hour >= comes and hour < LEAVES + 0.05 * _mine
 	if _hour < 0.0 or absf(hour - _hour) > JUMP:
 		_put_where_i_belong(evening)
 	_hour = hour
 	_path_age += delta
+	if led:
+		_find_footing(delta)
+		_beat(delta)
+		return
+	if taken and _doing in [Doing.SITS, Doing.COMES_TO_SIT] and _asked_to.is_finite():
+		_doing = Doing.WAITS                             # called away from their seat
+		_ground = NAN
+	if _asked_to.is_finite() and not (_doing == Doing.SITS and evening):
+		_be_there(delta)
+		return
 	match _doing:
 		Doing.WAITS:
 			_wait -= delta
@@ -140,12 +296,83 @@ func _live(delta: float) -> void:
 				_ground = NAN
 				_play("idle", 1.0)
 
+func _be_there(delta: float) -> void:
+	if not _stands_there:
+		_doing = Doing.GOES
+		var rest := Vector3(_asked_to.x - position.x, 0.0, _asked_to.z - position.z)
+		if rest.length() < OFF_THE_PATHS and _off_the_paths:                     # the last steps, off the paths
+			_stands_there = rest.length() < 0.10
+			if not _stands_there:
+				position += rest.limit_length(_pace() * delta)
+				_turn_to(rest, delta)
+				_play("walk")
+				_find_footing(delta)
+		else:
+			var at_the_end := _walk_to(_asked_to, 0.22, delta)
+			_off_the_paths = rest.length() < OFF_THE_PATHS and (at_the_end or _way.size() == 1 and _path_age < 90.0 and Vector2(_way[0].x - position.x, _way[0].z - position.z).length() < 0.3)
+			_stands_there = at_the_end and rest.length() >= OFF_THE_PATHS       # as near as there is a way
+		if _stands_there:
+			_play("idle")
+		return
+	_doing = Doing.WAITS
+	var off := Vector3(_asked_to.x - position.x, 0.0, _asked_to.z - position.z)
+	if off.length() > 0.02 and (_act != &"plant" or _act_left < 0.35):
+		position += off.limit_length(0.9 * delta)
+	_find_footing(delta)
+	if _act_left > 0.0:
+		_act_left -= delta
+		if _act_left <= 0.0:
+			_play("idle", 0.4)
+	else:
+		_play("idle", 0.4)
+	var near := stands_as == &"" and not keeps_looking and _find_player() != null and _player.global_position.distance_to(global_position) < 4.2 and _act != &"plant"
+	var way := _player.global_position - global_position if near else _looks
+	way.y = 0.0
+	if way.length() > 0.1:
+		_turn_to(way, delta * 0.7)
+
+## In the ring: in time with the others, whatever the clip.
+func _beat(delta: float) -> void:
+	if _act_left > 0.0:
+		_act_left -= delta
+	elif stands_as != &"" and _animation.current_animation != stands_as:
+		_animation.play(stands_as, 0.35, 1.0)
+
+func lead(on: bool) -> void:
+	led = on
+	_act_left = 0.0
+
+## Put exactly here for this frame (in the area), looking that way.
+func step_to(at: Vector3, way: Vector3) -> void:
+	position.x = at.x
+	position.z = at.z
+	if is_nan(_ground):
+		position.y = at.y
+	_faces = atan2(way.x, way.z)
+	rotation.y = _faces
+
+func keep_time(seconds: float) -> void:
+	if _animation.current_animation == stands_as and _animation.has_animation(stands_as):
+		var long := _animation.get_animation(stands_as).length
+		if absf(wrapf(_animation.current_animation_position - fmod(seconds, long), -long * 0.5, long * 0.5)) > 0.05:
+			_animation.seek(fmod(seconds, long), false)
+
+## Down on the ground where they stand, and up again.
+func sit_down_here(on: bool) -> void:
+	if on == (stands_as in [&"ground", &"eat"]):
+		return
+	stands_as = &"ground" if on else &""
+	act(&"ground_down" if on else &"ground_up", 1.85 if on else 1.65)
+
 func _sit(blend: float) -> void:
 	_doing = Doing.SITS
 	_play("ground" if on_the_ground else "sitting", blend)
 
 func _put_where_i_belong(evening: bool) -> void:
 	_ground = NAN
+	if _asked_to.is_finite() and not evening:
+		put_at(_asked_to, _looks)
+		return
 	if evening:
 		_sit(0.0)
 		position = evening_place.origin - Vector3(0, 0.0 if on_the_ground else SEAT_IN_CLIP * _size, 0)
@@ -160,10 +387,18 @@ func _put_where_i_belong(evening: bool) -> void:
 	_animation.advance(_rng.randf_range(0.0, 3.0))
 
 func _play(clip: StringName, blend := 0.35) -> void:
+	var walks := clip == &"walk"
+	if walks:
+		clip = walks_as if walks_as != &"" else &"lamp_walk" if carries_a_lamp else &"jog" if runs else &"walk"
+	elif clip == &"idle":
+		clip = stands_as if stands_as != &"" else &"lamp" if carries_a_lamp else &"idle"
 	if _animation.current_animation != clip:
-		_animation.play(clip, blend, pace / (WALK_CLIP * _size) if clip == &"walk" else _rng.randf_range(0.9, 1.1))
+		_animation.play(clip, blend, _pace() / ((RUN_CLIP if clip == &"jog" else WALK_CLIP) * _size) if walks else _rng.randf_range(0.9, 1.1))
 
 # ------------------------------------------------------------------ their way
+func _pace() -> float:
+	return RUNS_AT if runs and pace < RUNS_AT else pace * 1.32 if in_a_hurry else pace
+
 func _walk_to(there: Vector3, near: float, delta: float) -> bool:
 	if Vector2(there.x - position.x, there.z - position.z).length() < near:
 		return true
@@ -180,22 +415,24 @@ func _walk_to(there: Vector3, near: float, delta: float) -> bool:
 	var flat := Vector3(_way[0].x - position.x, 0.0, _way[0].z - position.z)
 	if flat.length() < 0.12:
 		return _way.size() <= 1
-	if _someone_is_in_the_way(flat.normalized()):
-		_play("idle")
-		_find_footing(delta)
-		return false
+	var goes := _round_whoever_stands_there(flat.normalized())
 	_play("walk")
-	_turn_to(flat, delta)
-	position += flat.normalized() * minf(pace * delta, flat.length())
+	_turn_to(goes, delta)
+	position += goes * minf(_pace() * delta, flat.length())
 	_find_footing(delta)
 	return false
 
-func _someone_is_in_the_way(way: Vector3) -> bool:
+## Nobody waits for the newcomer to step aside: they go round, on the nearer side.
+func _round_whoever_stands_there(way: Vector3) -> Vector3:
 	if _find_player() == null:
-		return false
+		return way
 	var to := _player.global_position - global_position
 	to.y = 0.0
-	return to.length() < 0.95 and to.normalized().dot(way) > 0.55
+	var far := to.length()
+	if far > 1.5 or far < 0.01 or to.normalized().dot(way) < 0.35:
+		return way
+	var side := way.cross(Vector3.UP) * (-1.0 if to.dot(way.cross(Vector3.UP)) > 0.0 else 1.0)
+	return (way * (0.35 if far > 0.8 else 0.0) + side * smoothstep(1.5, 0.7, far)).normalized() if far < 1.3 else (way + side * 0.4).normalized()
 
 func _find_footing(delta: float) -> void:
 	_look_down -= 1
